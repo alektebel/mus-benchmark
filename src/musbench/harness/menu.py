@@ -466,6 +466,7 @@ def choose(agent, prompt: str, options: list) -> tuple[int | None, str]:
         schema = menu_schema(n)
     ask = prompt
     raw = ""
+    agent.last_retries = []        # every unusable reply, kept for the trace
     for attempt in range(ASKS):
         if is_jev:
             c = _jev_choose(agent, ask, [label for label, _ in options])
@@ -486,6 +487,7 @@ def choose(agent, prompt: str, options: list) -> tuple[int | None, str]:
         if c is not None:
             return c, raw
         agent.reasks = getattr(agent, "reasks", 0) + 1
+        agent.last_retries.append({"problem": str(problem)[:300], "reply": str(reply)[:600]})
         ask = _reask(prompt, n, problem, reply)
     return None, raw
 
@@ -588,6 +590,8 @@ def run_menu_match(models: list, hands: int = 8, seed: int = 0,
                     rec["thought"] = None if auto else getattr(agent, "last_why", None)
                     if agent.is_llm and not auto:
                         rec["options"] = [label for label, _ in options]
+                        if getattr(agent, "last_retries", None):
+                            rec["retries"] = agent.last_retries
                     rec["menu_size"] = n_options
                     # replay fields: what the table saw, cards drawn, score move
                     rec["public"] = public

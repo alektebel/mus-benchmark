@@ -283,6 +283,10 @@ def _make_agent(spec, seat: int, team: int, seed: int = 0):
             if model == "jev":
                 model = DEFAULT_MODEL
             return JevAgent(f"{'A' if team == 0 else 'B'}{seat}", model, seat, team)
+        if s.startswith("qdiv:"):
+            from musbench.agents.qdiv_seat import QdivAgent
+            return QdivAgent(f"{'A' if team == 0 else 'B'}{seat}", s.split(":", 1)[1],
+                             seat, team)
         if s.startswith("anthropic:") or s.startswith("claude"):
             from musbench.agents.anthropic_seat import AnthropicAgent
             model = s.split(":", 1)[-1] if ":" in s else s

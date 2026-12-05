@@ -231,6 +231,14 @@ def run_jobs(cfg, jobs, workers, outdir: Path, job_timeout: float,
             print(f"  seed {s} {a} vs {b}: {status}"
                   + (f" piedras {r.get('piedras_a')}-{r.get('piedras_b')}" if r else ""),
                   flush=True)
+            why = _guard_check(status, r)
+            if why and not GUARD["stopped"]:
+                GUARD["stopped"] = why
+                dropped = sum(f.cancel() for f in futs)
+                print(f"[guard] STOP: {why}; {dropped} queued match(es) cancelled, "
+                      "matches already running finish and are kept", flush=True)
+    if GUARD["stopped"]:
+        return ok
     if failed and retry:
         print(f"[leaderboard] replaying {len(failed)} provider failure(s) in 60 s", flush=True)
         time.sleep(60)
@@ -369,11 +377,62 @@ def spent_usd(out) -> float:
     return total
 
 
+def api_usage(out) -> tuple[float, int]:
+    """(USD, LLM calls) recorded by every match result under `out`."""
+    usd, calls = 0.0, 0
+    for f in Path(out).rglob("*.json") if out and Path(out).exists() else []:
+        try:
+            d = json.loads(f.read_text())
+        except (OSError, ValueError):
+            continue
+        if isinstance(d, dict):
+            for a in d.get("agents") or []:
+                usd += float(a.get("cost_usd") or 0)
+                calls += int(a.get("calls") or 0)
+    return usd, calls
+
+
+# Run guard (swiss --strict): the first match that does not finish cleanly
+# (no answer from an API, provider error, crash, or any fallback move) stops
+# the run, and so does crossing --budget / --max-calls. Checked after every
+# match, not only between rounds.
+GUARD: dict = {"strict": False, "out": None, "budget": None, "max_calls": None,
+               "stopped": None}
+
+
+def _guard_check(status: str, result: dict | None) -> str | None:
+    if not GUARD["strict"]:
+        return None
+    r = result or {}
+    fb = int((r.get("usage") or {}).get("fallbacks") or 0) + sum(
+        int(a.get("fallbacks") or 0) for a in r.get("agents") or [])
+    if status not in ("done", "finished"):
+        return f"a match ended '{status}'"
+    if fb:
+        return f"{fb} fallback move(s) in a match"
+    usd, calls = api_usage(GUARD["out"])
+    if GUARD["budget"] is not None and usd >= GUARD["budget"]:
+        return f"API spend ${usd:.2f} reached the ${GUARD['budget']:.2f} budget"
+    if GUARD["max_calls"] is not None and calls >= GUARD["max_calls"]:
+        return f"{calls} API calls reached the {GUARD['max_calls']} cap"
+    return None
+
+
 def cmd_swiss(cfg, ledger, args):
     from musbench.leaderboard import elo
     exclude = set(_split(args.exclude))
     roster = [m for m in cfg["models"] if m not in exclude]
+    GUARD.update(strict=bool(getattr(args, "strict", False)), out=args.out,
+                 budget=getattr(args, "budget", None),
+                 max_calls=getattr(args, "max_calls", None), stopped=None)
     for rnd in range(1, args.rounds + 1):
+        if GUARD["stopped"]:
+            print(f"[guard] run stopped: {GUARD['stopped']}", flush=True)
+            break
+        mc = getattr(args, "max_calls", None)
+        if mc is not None and api_usage(args.out)[1] >= mc:
+            print("[swiss] API call cap reached; stopping before the next round", flush=True)
+            break
         budget = getattr(args, "budget", None)
         if budget is not None:
             spent = spent_usd(args.out)
@@ -611,6 +670,12 @@ def main(argv=None):
     sw.add_argument("--workers", type=int, default=4)
     sw.add_argument("--job-timeout", type=float, default=7500)
     sw.add_argument("--out", default=None)
+    sw.add_argument("--strict", action="store_true",
+                    help="stop the whole run at the first match that does not finish "
+                         "cleanly (no API answer, provider error, fallback) or when a "
+                         "limit is crossed; checked after every match")
+    sw.add_argument("--max-calls", type=int, default=None,
+                    help="stop once LLM API calls recorded under --out reach this")
     sw.add_argument("--budget", type=float, default=None,
                     help="stop before a new round once API spend under --out reaches this (USD)")
     e = sub.add_parser("elo", help="print the Elo table")

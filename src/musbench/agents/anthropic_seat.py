@@ -5,8 +5,8 @@ Spec forms:
     anthropic:claude-opus-5-5@low     -> output_config.effort = "low"
 
 Key: read at call time from the environment, never logged or written:
-`QDIV_key` (the user's benchmark key in ~/.bashrc), then `ANTHROPIC_API_KEY`,
-then the legacy `ANTHROPIC_key`.
+`ANTHROPIC_API_KEY`, then the legacy `ANTHROPIC_key`. (`QDIV_key` belongs to a
+different provider and must never be sent to Anthropic.)
 
 The system prompt is the same one the Claude Code seats pass with
 --system-prompt, so an API seat and a claude-cli seat of the same model and
@@ -22,7 +22,7 @@ import time
 from musbench.agents.core import SeatBase
 from musbench.live.apifail import FatalAPIError, LLMCallFailure, MatchTimeout
 
-KEY_ENVS = ("QDIV_key", "ANTHROPIC_API_KEY", "ANTHROPIC_key")
+KEY_ENVS = ("ANTHROPIC_API_KEY", "ANTHROPIC_key")
 EFFORTS = ("low", "medium", "high", "xhigh", "max")
 MAX_TOKENS = int(os.environ.get("ANTHROPIC_SEAT_MAX_TOKENS", "16000"))
 TIMEOUT = float(os.environ.get("ANTHROPIC_SEAT_TIMEOUT", "240"))
@@ -74,7 +74,7 @@ class AnthropicAgent(SeatBase):
         self.deadline = None
         self.cost_usd = 0.0
         if not anthropic_api_key():
-            raise FatalAPIError("no Anthropic key: set QDIV_key or ANTHROPIC_API_KEY")
+            raise FatalAPIError("no Anthropic key: set ANTHROPIC_API_KEY (or ANTHROPIC_key)")
         self._client = _client()
         self._init_state()
 

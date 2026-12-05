@@ -27,7 +27,7 @@ from musbench.leaderboard.icons import BRAND  # noqa: E402
 
 KEEP = ("seat", "phase", "stage", "lance", "action", "cards", "drew", "public",
         "thought", "stake", "auto", "points_after", "would_win", "options",
-        "facing_bet", "strength")
+        "facing_bet", "strength", "retries")
 
 
 def trim(rp: dict) -> dict:
@@ -77,16 +77,23 @@ def main():
     rated_ids = {r.get("match_id") for r in rated}
     full = []
     matches = []
+    stopped = []
     for row in ledger:
         if row.get("tournament") != cfg.get("tournament") or not row.get("replay"):
             continue
-        if row.get("match_id") not in rated_ids:
-            continue
         path = ROOT / row["replay"]
-        if path.exists():
-            rp = replay.read(path)
+        if not path.exists():
+            continue
+        rp = replay.read(path)
+        if row.get("match_id") in rated_ids:
             full.append(rp)
             matches.append(trim(rp))
+        else:
+            # stopped matches (no answer, provider error, partial): not rated,
+            # but their trace is published so anyone can see what happened
+            t = trim(rp)
+            t["status"] = row.get("status") or t.get("status")
+            stopped.append(t)
     matches.sort(key=lambda m: m.get("finished_at") or "")
 
     # a public page lists only models that have played
@@ -100,7 +107,7 @@ def main():
             "start_elo": cfg["start_elo"], "models": models,
             "leaderboard": [dict(r, live=round(live.get(r["model"], cfg["start_elo"]), 1))
                             for r in rows],
-            "history": hist, "matches": matches,
+            "history": hist, "matches": matches, "stopped": stopped,
             "skills": skills.compute(full),
             "skill_defs": {k: {"name": n, "unit": u, "def": d}
                            for k, (n, u, d) in skills.SKILLS.items()},

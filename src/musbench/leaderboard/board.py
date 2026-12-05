@@ -49,7 +49,8 @@ SKILL_KEYS = {"fold_accuracy": "fold_n", "read_accuracy": "read_n", "call_accura
               "partner": "why_n", "lance_Grande": "lance_Grande_n",
               "lance_Chica": "lance_Chica_n", "lance_Pares": "lance_Pares_n",
               "lance_Juego": "lance_Juego_n"}
-HARNESS = {"claude-cli": "Claude Code", "codex-cli": "Codex CLI", "cursor-cli": "Cursor CLI"}
+HARNESS = {"claude-cli": "Claude Code", "codex-cli": "Codex CLI", "cursor-cli": "Cursor CLI",
+           "anthropic": "Claude API", "qdiv": "QDivZero API", "typesafe": "TypeSafe API"}
 
 
 def esc(s) -> str:

@@ -49,7 +49,7 @@ def run_job(pairing: tuple[str, str], hands: int, seed: int, outdir: Path,
     env = dict(os.environ,
                **{"ALLOW_SEÑA_BLUFFS":
                   os.environ.get("ALLOW_SEÑA_BLUFFS", "1")},
-               MATCH_TIMEOUT="7200",
+               MATCH_TIMEOUT=os.environ.get("MATCH_TIMEOUT", "7200"),
                NAN_TIMEOUT=os.environ.get("NAN_TIMEOUT", "75"),
                # truncated samples (finish=length) are stochastic: give each
                # decision a couple of extra resamples before falling back

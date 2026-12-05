@@ -26,7 +26,8 @@ FORMAT = "mus-replay/1"
 _EVENT_KEYS = ("turn", "t", "wall", "seat", "team", "phase", "stage", "lance",
                "action", "public", "thought", "options", "menu_size", "auto",
                "fallback", "drew", "stake", "holder", "facing_bet",
-               "points_after", "points_delta", "would_win", "strength")
+               "points_after", "points_delta", "would_win", "strength",
+               "retries")
 
 
 def build(result: dict, decisions: list[dict], *, match_id: str,

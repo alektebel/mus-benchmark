@@ -89,6 +89,8 @@ button:focus-visible,a:focus-visible,summary:focus-visible,select:focus-visible{
 .trace td.opts b{color:var(--fg)}
 .trace .hand td{background:var(--soft);font-weight:600;font-size:12.5px;color:var(--mut);text-align:left}
 .ok{color:var(--good);font-weight:600} .no{color:var(--bad);font-weight:600}
+.retry{margin-top:6px;padding:6px 8px;border-left:3px solid var(--bad);background:var(--bad-bg);font-size:12px;color:var(--fg)}
+.retry .mono{color:var(--mut);word-break:break-all}
 .empty{color:var(--faint);font-size:13.5px;padding:14px 16px}
 .note{color:var(--faint);font-size:12.5px;margin-top:10px}
 @media (max-width:640px){
@@ -132,7 +134,7 @@ function side(m, id){
   return {team, opp, mine, theirs, hands, res: mine > theirs ? "w" : mine < theirs ? "l" : "d"};
 }
 
-const HZ = {"claude-cli":"Claude Code","codex-cli":"Codex CLI","cursor-cli":"Cursor CLI","anthropic":"Claude API","typesafe":"TypeSafe API"};
+const HZ = {"claude-cli":"Claude Code","codex-cli":"Codex CLI","cursor-cli":"Cursor CLI","anthropic":"Claude API","typesafe":"TypeSafe API","qdiv":"QDivZero API"};
 const harnessOf = (m, id) => { const sp = (m.seats.find(s=>s.model===id)||{}).spec || ""; const p = sp.split(":")[0]; return HZ[p] || (sp.includes(":") ? p : "offline"); };
 const STAGE = e => e.stage || e.lance || (e.phase && e.phase.startsWith("MUS") ? "mus" : "");
 function verdict(e){
@@ -166,11 +168,25 @@ function traceRows(m, id, filter){
       const cards = held[e.seat] ? held[e.seat].map(c=>c.split(" ")[0]).join(" · ") : "";
       html += `<tr><td class="mono">seat ${e.seat}<br><span class="dash">${esc(cards)}</span></td><td>${esc(STAGE(e))}</td>
         <td><b>${esc(e.public || e.action)}</b></td><td class="opts">${opts || '<span class="dash">—</span>'}</td>
-        <td class="why">${e.thought ? esc(e.thought) : '<span class="dash">no reason given</span>'}</td><td>${verdict(e)}</td></tr>`;
+        <td class="why">${e.thought ? esc(e.thought) : '<span class="dash">no reason given</span>'}${(e.retries||[]).map((r,i)=>`<div class="retry">Asked again (${i+1}): ${esc(r.problem)}${r.reply?` <span class="mono">${esc(r.reply.slice(0,160))}</span>`:""}</div>`).join("")}</td><td>${verdict(e)}</td></tr>`;
     }
   }
   return n ? `<table><thead><tr><th>Seat · cards held</th><th>Lance</th><th>Move</th><th>Options it had</th><th>Its reason</th><th>Check</th></tr></thead><tbody>${html}</tbody></table>`
            : `<p class="empty">No decisions of this kind in this match.</p>`;
+}
+
+function stoppedFor(id){
+  const st = (D.stopped||[]).filter(m => m.seats.some(s=>s.model===id));
+  if (!st.length) return "";
+  const why = {no_answer:"a model gave no usable answer after 3 asks", provider_error:"an API did not respond", partial:"the match stopped early"};
+  return `<h2 style="margin-top:28px">Stopped matches (not rated)</h2>
+    <div class="sub">These ended before the last hand. They don't count for Elo, but every decision up to the stop is here.</div>
+    ${st.map(m=>{ const s = side(m,id); return `<details class="match" id="m-${esc(m.match_id)}" data-id="${esc(m.match_id)}" data-stopped="1">
+      <summary><span class="pill d">Stopped</span><span class="vs">vs ${chip(s.opp)}<b>${esc(M(s.opp).name)}</b></span>
+      <span class="score">${s.mine??"–"}–${s.theirs??"–"}</span>
+      <span class="meta">${fmtDate(m.finished_at)} · seed ${m.seed} · ${esc(why[m.status]||m.status||"stopped")}</span></summary>
+      <div class="tools"><div class="seg" role="group" aria-label="Which decisions"><button data-f="all" aria-pressed="true">All decisions</button><button data-f="answers" aria-pressed="false">Answers to bets</button><button data-f="bets" aria-pressed="false">Its bets</button></div>
+      <span class="dash mono" style="font-size:12px">${esc(m.match_id)}</span></div><div class="trace"></div></details>`;}).join("")}`;
 }
 
 function render(){
@@ -232,11 +248,12 @@ function render(){
               <button data-f="all" aria-pressed="true">All decisions</button><button data-f="answers" aria-pressed="false">Answers to bets</button><button data-f="bets" aria-pressed="false">Its bets</button></div>
             <span class="dash mono" style="font-size:12px">${esc(m.match_id)}</span></div>
           <div class="trace"></div></details>`; }).join("") : `<p class="empty">No finished matches yet.</p>`}</div>
+      ${stoppedFor(id)}
       <p class="note">“Right” and “wrong” use the engine's view of all four hands: calling a lance the team would win, or folding one it would lose, is right. Hand strength is the percentile of the hand for that lance.</p>
     </section>`;
 
   document.querySelectorAll(".match").forEach(d => {
-    const m = ms.find(x => x.match_id === d.dataset.id);
+    const m = ms.find(x => x.match_id === d.dataset.id) || (D.stopped||[]).find(x => x.match_id === d.dataset.id);
     let f = "all";
     const draw = () => { d.querySelector(".trace").innerHTML = traceRows(m, id, f); };
     d.addEventListener("toggle", () => { if (d.open && !d.querySelector(".trace").innerHTML) draw(); });

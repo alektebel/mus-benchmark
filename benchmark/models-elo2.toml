@@ -106,3 +106,12 @@ spec = "random"
 id = "heuristic"
 name = "Heuristic (reference)"
 spec = "heuristic"
+
+# Qwen 4 (added 2026-12-05) through the user's QDivZero subscription, its
+# unlimited route only (metered public:/subscription: routes are refused by
+# the seat). Same system prompt and re-ask rules as every other player.
+[[model]]
+id = "qwen4-35b"
+name = "Qwen 4 35B-A3B"
+spec = "qdiv:unlimited:qwen/qwen4-35b"
+provider = "Alibaba Cloud"
