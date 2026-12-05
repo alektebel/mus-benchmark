@@ -355,11 +355,33 @@ def choose_bye(pool: list[str], games: dict[str, int], seed: int) -> str:
     return max(pool, key=lambda m: (games.get(m, 0), rng.random()))
 
 
+def spent_usd(out) -> float:
+    """API dollars spent by the matches under `out` (Claude API seats report
+    cost_usd; CLI and offline seats report 0)."""
+    total = 0.0
+    for f in Path(out).rglob("*.json") if out and Path(out).exists() else []:
+        try:
+            d = json.loads(f.read_text())
+        except (OSError, ValueError):
+            continue
+        if isinstance(d, dict):
+            total += sum(float(a.get("cost_usd") or 0) for a in d.get("agents") or [])
+    return total
+
+
 def cmd_swiss(cfg, ledger, args):
     from musbench.leaderboard import elo
     exclude = set(_split(args.exclude))
     roster = [m for m in cfg["models"] if m not in exclude]
     for rnd in range(1, args.rounds + 1):
+        budget = getattr(args, "budget", None)
+        if budget is not None:
+            spent = spent_usd(args.out)
+            print(f"[swiss] API spend so far in {args.out}: ${spent:.2f} of ${budget:.2f}",
+                  flush=True)
+            if spent >= budget:
+                print("[swiss] budget reached; stopping before the next round", flush=True)
+                break
         ledger = load_ledger()
         rated = rated_matches(cfg, ledger)
         games = elo.pair_games(rated)
@@ -589,6 +611,8 @@ def main(argv=None):
     sw.add_argument("--workers", type=int, default=4)
     sw.add_argument("--job-timeout", type=float, default=7500)
     sw.add_argument("--out", default=None)
+    sw.add_argument("--budget", type=float, default=None,
+                    help="stop before a new round once API spend under --out reaches this (USD)")
     e = sub.add_parser("elo", help="print the Elo table")
     e.add_argument("--boot", type=int, default=500)
     sub.add_parser("check", help="probe every roster model once (credentials, quota)")

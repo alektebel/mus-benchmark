@@ -26,7 +26,8 @@ from musbench.leaderboard.board import harness  # noqa: E402
 from musbench.leaderboard.icons import BRAND  # noqa: E402
 
 KEEP = ("seat", "phase", "stage", "lance", "action", "cards", "drew", "public",
-        "thought", "stake", "auto", "points_after", "would_win", "options")
+        "thought", "stake", "auto", "points_after", "would_win", "options",
+        "facing_bet", "strength")
 
 
 def trim(rp: dict) -> dict:
@@ -113,14 +114,18 @@ def main():
         "<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>\n"
         + viewer.replace('<div class="wrap">', '</head><body>\n<div class="wrap">', 1)
         + "\n</body></html>\n")
-    page = (ROOT / "publish" / "leaderboard_site" / "index.html").read_text()
-    if args.standalone:
-        page = ("<!doctype html>\n<html lang=\"en\"><head><meta name=\"viewport\" "
+    def doc(page: str, marker: str) -> str:
+        if not args.standalone:
+            return page
+        return ("<!doctype html>\n<html lang=\"en\"><head><meta name=\"viewport\" "
                 "content=\"width=device-width,initial-scale=1,viewport-fit=cover\">\n"
                 "<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>\n"
-                + page.replace('<div class="banner">', '</head><body>\n<div class="banner">', 1)
+                + page.replace(marker, '</head><body>\n' + marker, 1)
                 + "\n</body></html>\n")
-    (out / "index.html").write_text(page)
+    site = ROOT / "publish" / "leaderboard_site"
+    (out / "index.html").write_text(doc((site / "index.html").read_text(), '<div class="banner">'))
+    # one page per model, routed by #<model id>: matches, opponents, decision traces
+    (out / "model.html").write_text(doc((site / "model.html").read_text(), '<div class="wrap">'))
     print(f"{len(matches)} matches, {len(hist)} games -> {out}")
 
 

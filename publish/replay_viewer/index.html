@@ -440,7 +440,12 @@ async function boot(){
     document.body.dataset.ready = "1";
     return;
   }
-  load(D.matches.length-1); pick.value = D.matches.length-1;
+  // ?id=<match_id> (or #<match_id>) opens that match: model pages link here
+  const want = q.get("id") || decodeURIComponent(location.hash.slice(1));
+  let start = D.matches.findIndex(m => m.match_id === want);
+  if (start < 0) start = D.matches.length-1;
+  load(start); pick.value = start;
+  if (want && start >= 0) document.getElementById("sec-match").scrollIntoView();
   const auto = q.get("autoplay");
   if (auto !== null){ speed = +auto || 2; $("#speed").textContent = speed+"×"; play(); }
 }

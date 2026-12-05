@@ -8,6 +8,10 @@
 # @effort suffix is passed to the CLI (claude --effort, codex
 # model_reasoning_effort). Cursor and Jev have no effort setting here.
 
+# From round 3 (2026-12-05) the Claude players are reached through the Messages API
+# (anthropic:...@effort) instead of Claude Code; same model, effort and system
+# prompt, so they stay the same players. Each replay records the spec it used.
+
 [benchmark]
 protocol = "v4-menu"
 harness = "menu"
@@ -21,42 +25,42 @@ bootstrap = 2000
 [[model]]
 id = "claude-fable-5-2-low"
 name = "Claude Fable 5.2 · low"
-spec = "claude-cli:claude-fable-5-2@low"
+spec = "anthropic:claude-fable-5-2@low"
 
 [[model]]
 id = "claude-fable-5-2-high"
 name = "Claude Fable 5.2 · high"
-spec = "claude-cli:claude-fable-5-2@high"
+spec = "anthropic:claude-fable-5-2@high"
 
 [[model]]
 id = "claude-opus-5-5-low"
 name = "Claude Opus 5.5 · low"
-spec = "claude-cli:claude-opus-5-5@low"
+spec = "anthropic:claude-opus-5-5@low"
 
 [[model]]
 id = "claude-opus-5-5-high"
 name = "Claude Opus 5.5 · high"
-spec = "claude-cli:claude-opus-5-5@high"
+spec = "anthropic:claude-opus-5-5@high"
 
 [[model]]
 id = "claude-sonnet-5-5-low"
 name = "Claude Sonnet 5.5 · low"
-spec = "claude-cli:claude-sonnet-5-5@low"
+spec = "anthropic:claude-sonnet-5-5@low"
 
 [[model]]
 id = "claude-sonnet-5-5-high"
 name = "Claude Sonnet 5.5 · high"
-spec = "claude-cli:claude-sonnet-5-5@high"
+spec = "anthropic:claude-sonnet-5-5@high"
 
 [[model]]
 id = "claude-haiku-5-5-low"
 name = "Claude Haiku 5.5 · low"
-spec = "claude-cli:claude-haiku-5-5@low"
+spec = "anthropic:claude-haiku-5-5@low"
 
 [[model]]
 id = "claude-haiku-5-5-high"
 name = "Claude Haiku 5.5 · high"
-spec = "claude-cli:claude-haiku-5-5@high"
+spec = "anthropic:claude-haiku-5-5@high"
 
 [[model]]
 id = "gpt-6-sol-low"
