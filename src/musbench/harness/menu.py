@@ -461,7 +461,11 @@ def choose(agent, prompt: str, options: list) -> tuple[int | None, str]:
     n = len(options)
     is_jev = getattr(agent, "provider", "") == "typesafe"
     schema = None
-    if SCHEMA and getattr(agent, "provider", "") in ("claude-cli", "codex-cli"):
+    prov = getattr(agent, "provider", "")
+    # API seats always answer through structured output, the way a tool call
+    # returns its arguments: the reply can only be the move object, so prose
+    # around the JSON can no longer make an answer ambiguous.
+    if prov == "anthropic" or (SCHEMA and prov in ("claude-cli", "codex-cli")):
         from musbench.agents.cli_seat import menu_schema
         schema = menu_schema(n)
     ask = prompt

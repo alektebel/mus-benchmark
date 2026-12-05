@@ -95,7 +95,11 @@ class AnthropicAgent(SeatBase):
         if self.effort:
             output_config["effort"] = self.effort
         if schema:
-            output_config["format"] = {"type": "json_schema", "schema": schema}
+            # numeric bounds are left to the harness (an out-of-range choice
+            # is sent back like any unusable reply)
+            props = {k: {kk: vv for kk, vv in v.items() if kk not in ("minimum", "maximum")}
+                     for k, v in schema.get("properties", {}).items()}
+            output_config["format"] = {"type": "json_schema", "schema": dict(schema, properties=props)}
         kw = {"output_config": output_config} if output_config else {}
         try:
             r = self._client.with_options(timeout=timeout).messages.create(
