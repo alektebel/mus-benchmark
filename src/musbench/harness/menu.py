@@ -471,6 +471,7 @@ def choose(agent, prompt: str, options: list) -> tuple[int | None, str]:
     ask = prompt
     raw = ""
     agent.last_retries = []        # every unusable reply, kept for the trace
+    agent.last_prompt = prompt     # local decision log only (not in public replays)
     for attempt in range(ASKS):
         if is_jev:
             c = _jev_choose(agent, ask, [label for label, _ in options])
@@ -596,6 +597,10 @@ def run_menu_match(models: list, hands: int = 8, seed: int = 0,
                         rec["options"] = [label for label, _ in options]
                         if getattr(agent, "last_retries", None):
                             rec["retries"] = agent.last_retries
+                        # exact prompt and raw reply, for trace analysis
+                        # (results/ only: replay.build keeps a fixed key list)
+                        rec["prompt"] = getattr(agent, "last_prompt", None)
+                        rec["reply_raw"] = (getattr(agent, "last_io", None) or {}).get("raw")
                     rec["menu_size"] = n_options
                     # replay fields: what the table saw, cards drawn, score move
                     rec["public"] = public
