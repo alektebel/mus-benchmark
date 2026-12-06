@@ -107,6 +107,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible,select:focus-visible{
     <a class="brand" href="index.html"><i><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="2" width="9" height="13" rx="2" fill="#d7f77d"/><rect x="8" y="5" width="9" height="13" rx="2" fill="#fff"/></svg></i>mus·bench</a>
     <a class="back" href="index.html#standings">← Standings</a>
     <a class="back" href="replays.html">All replays</a>
+    <a class="back" href="explorer.html">Trace explorer</a>
     <select id="pickm" aria-label="Choose a model"></select>
   </nav>
 
@@ -236,6 +237,7 @@ function render(){
 
     <section>
       <h2>Every match, with its decisions</h2>
+      <p class="sub"><a class="mlink" href="explorer.html#model=${encodeURIComponent(id)}">Explore its decisions by situation →</a> prompts, equity and points gained per answer.</p>
       <div class="sub">Open a match to read each move ${esc(mm.name)} made: the cards it held, the options it had, the one it picked, its stated reason, and whether the engine says the call or fold was right.</div>
       <div id="mlist">${ms.length ? ms.map(m=>{ const s = side(m,id);
         return `<details class="match" id="m-${esc(m.match_id)}" data-id="${esc(m.match_id)}">

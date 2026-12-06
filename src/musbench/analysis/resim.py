@@ -30,6 +30,8 @@ class Turn:
     options: list[str]
     choice: int                  # 1-based
     reask_prompts: list[str] = field(default_factory=list)
+    equity: float | None = None      # P(team wins the lance), cards-only info set
+    break_even: float | None = None  # equity needed to call the bet faced
 
 
 def _events(rp):
@@ -66,7 +68,7 @@ def _pick(engine, seat, options, ev) -> int:
     return hits[0] + 1
 
 
-def resimulate(rp: dict) -> list[Turn]:
+def resimulate(rp: dict, with_equity: bool = False) -> list[Turn]:
     from random import Random  # noqa: F401  (engine seeding lives in the harness)
     import musbench.harness.menu as menu
     from musbench.mus.engine import Phase  # noqa: F401
@@ -79,6 +81,8 @@ def resimulate(rp: dict) -> list[Turn]:
     llm_seats = {s["seat"] for s in rp["seats"]
                  if s["spec"] not in ("random", "heuristic") and not s["spec"].startswith("eps:")}
 
+    discards: dict[tuple, list[str]] = {}
+
     def next_event(seat):
         if pos["i"] >= len(script):
             raise menu.NoAnswer("script exhausted (the recorded match stopped here)")
@@ -87,6 +91,27 @@ def resimulate(rp: dict) -> list[Turn]:
             raise Mismatch(f"hand {hand}: harness asks seat {seat}, record has seat {ev['seat']}")
         pos["i"] += 1
         return hand, ev
+
+    def judge(hand, seat, i):
+        """Equity and break-even at this decision (before the move)."""
+        if not with_equity:
+            return None, None
+        from musbench.analysis.equity import equity, break_even
+        from musbench.observe.decision_log import lance_of
+        e = engines["e"]
+        lance = lance_of(e)
+        if (lance is None and e.phase == menu.Phase.ORDAGO_RESPONSE
+                and e.ordago_context == "mus_request"):
+            lance = "hand"            # pre-draw órdago: the whole hand decides
+        if lance is None:
+            return None, None
+        q = equity(e, seat, lance, discards.get((hand, seat), []),
+                   key=f"{rp['match_id']}/{i}")
+        return q, break_even(e)
+
+    def note_discard(hand, seat, ev):
+        if ev.get("action") == "discard":
+            discards.setdefault((hand, seat), []).extend(ev.get("cards") or [])
 
     class Scripted:
         def __init__(self, seat, team):
@@ -100,14 +125,18 @@ def resimulate(rp: dict) -> list[Turn]:
 
         def act(self, engine, seat, legal):          # offline seats
             options = menu.menu_options(engine, seat)
+            i = pos["i"]
             hand, ev = next_event(seat)
             c = _pick(engine, seat, options, ev)
-            turns.append(Turn(hand, seat, None, [l for l, _ in options], c))
+            q, be = judge(hand, seat, i)
+            turns.append(Turn(hand, seat, None, [l for l, _ in options], c, [], q, be))
+            note_discard(hand, seat, ev)
             return options[c - 1][1]
 
     engines = {}
 
     def scripted_choose(agent, prompt, options):
+        i = pos["i"]
         hand, ev = next_event(agent.seat)
         labels = [l for l, _ in options]
         if ev.get("options") and ev["options"] != labels:
@@ -117,7 +146,9 @@ def resimulate(rp: dict) -> list[Turn]:
         for r in ev.get("retries") or []:
             ask = menu._reask(prompt, len(options), r["problem"], r["reply"])
             reasks.append(ask)
-        turns.append(Turn(hand, agent.seat, prompt, labels, c, reasks))
+        q, be = judge(hand, agent.seat, i)
+        turns.append(Turn(hand, agent.seat, prompt, labels, c, reasks, q, be))
+        note_discard(hand, agent.seat, ev)
         agent.last_retries = []
         return c, ev.get("thought") or ""
 

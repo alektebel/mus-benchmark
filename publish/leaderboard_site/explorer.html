@@ -1,0 +1,313 @@
+<meta charset="utf-8">
+<title>Mus Trace Explorer</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@500;600;700&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: a workbench. Scoring note, answer value per model (with a segment pivot), betting profile, then a filterable list of every decision with its full trace on demand. Same tokens as the leaderboard and model pages. */
+:root{
+  --bg:#ffffff; --panel:#ffffff; --soft:#f6f7f3; --line:#e5e7e0; --line-2:#d7dad1;
+  --fg:#181c21; --mut:#5d646d; --faint:#676e77;
+  --lime:#d7f77d; --ink:#16191d; --ink-fg:#ffffff;
+  --good:#2d7a3e; --bad:#b3372f; --good-bg:#e7f4e9; --bad-bg:#fbe9e7; --warn-bg:#fff4dc; --warn:#8a5a00;
+  --display:"Inter Tight","Inter",system-ui,sans-serif;
+  --body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace; --r:14px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0d0f11; --panel:#121518; --soft:#171b1f; --line:#252a30; --line-2:#323840;
+  --fg:#eceef1; --mut:#a7aeb7; --faint:#8b929c; --lime:#c9ef5f; --ink:#eceef1; --ink-fg:#121518;
+  --good:#7cd18d; --bad:#f08a80; --good-bg:#16291b; --bad-bg:#2e1715; --warn-bg:#2b2310; --warn:#e6bb5c; color-scheme:dark}}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:14.5px;line-height:1.5;margin:0}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding-block:0 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+nav.top{display:flex;align-items:center;gap:18px;padding-block:16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:8px;font-family:var(--display);font-weight:700;font-size:19px;text-decoration:none}
+.brand i{width:26px;height:26px;border-radius:7px;background:var(--ink);display:grid;place-items:center}
+.brand i svg{width:16px;height:16px}
+.back{color:var(--mut);text-decoration:none;font-size:13.5px}
+h1{font-family:var(--display);font-weight:600;font-size:clamp(30px,5vw,44px);letter-spacing:-.02em;margin:36px 0 6px;line-height:1.05;text-wrap:balance}
+h2{font-family:var(--display);font-weight:600;font-size:21px;margin:0;text-wrap:balance}
+.sub{color:var(--mut);font-size:13.5px;margin-top:4px;max-width:78ch}
+section{margin-top:44px}
+.note{border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;margin-top:18px;background:var(--soft);display:grid;gap:8px;font-size:13.5px;max-width:92ch}
+.note b{font-weight:600}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);margin-top:14px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{padding:9px 12px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:middle}
+th{font-size:11.5px;font-weight:600;color:var(--faint);text-transform:uppercase;letter-spacing:.05em;background:var(--soft)}
+th:first-child,td:first-child{text-align:left}
+td{font-variant-numeric:tabular-nums}
+tr:last-child td{border-bottom:0}
+.nm{display:inline-flex;gap:8px;align-items:center}
+.chip{width:22px;height:22px;border-radius:6px;background:#fff;border:1px solid var(--line);display:inline-grid;place-items:center;flex:none}
+.chip img{width:15px;height:15px}
+a.mlink{text-decoration:none;font-weight:600;border-bottom:1px solid var(--line-2)}
+a.mlink:hover{border-bottom-color:var(--fg)}
+.mono{font-family:var(--mono)} .dash{color:var(--faint)}
+.pos{color:var(--good)} .neg{color:var(--bad)}
+/* CI dot plot */
+.ci{position:relative;width:200px;height:16px;display:inline-block;vertical-align:middle}
+.ci .ax{position:absolute;top:7px;left:0;right:0;height:2px;background:var(--line)}
+.ci .zero{position:absolute;top:1px;width:1px;height:14px;background:var(--faint)}
+.ci .bar{position:absolute;top:5px;height:6px;border-radius:3px;background:color-mix(in srgb,var(--fg) 25%,transparent)}
+.ci .dot{position:absolute;top:3px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--fg)}
+button.cell{all:unset;cursor:pointer;display:block;text-align:right;border-radius:6px;padding:2px 4px;margin:-2px -4px}
+button.cell:hover{background:var(--soft)}
+button.cell:focus-visible{outline:2px solid var(--fg)}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+select,input[type=search]{font:inherit;font-size:13px;padding:6px 9px;border:1px solid var(--line-2);border-radius:8px;background:var(--panel);color:var(--fg);max-width:100%}
+label.f{display:grid;gap:3px;font-size:11.5px;color:var(--faint);text-transform:uppercase;letter-spacing:.04em}
+.btn{font:inherit;font-size:13px;font-weight:600;text-decoration:none;background:var(--ink);color:var(--ink-fg);padding:7px 13px;border-radius:8px;border:0;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--fg);border:1px solid var(--line-2)}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.pill{display:inline-block;font-size:11.5px;font-weight:600;border-radius:6px;padding:2px 8px;white-space:nowrap}
+.pill.g{background:var(--good-bg);color:var(--good)} .pill.c{background:var(--bad-bg);color:var(--bad)} .pill.n{background:var(--soft);color:var(--mut)} .pill.w{background:var(--warn-bg);color:var(--warn)}
+/* decision list */
+.dec{border:1px solid var(--line);border-radius:12px;margin-top:8px;overflow:hidden}
+.dec>summary{display:grid;grid-template-columns:minmax(150px,1.1fr) 92px minmax(120px,.9fr) 130px minmax(0,2.4fr) auto;gap:12px;align-items:center;padding:10px 14px;cursor:pointer;list-style:none;font-size:13.5px}
+.dec>summary::-webkit-details-marker{display:none}
+.dec[open]>summary{background:var(--soft);border-bottom:1px solid var(--line)}
+.why{color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.eq{display:grid;gap:2px;font-size:11.5px;color:var(--faint)}
+.eqbar{position:relative;height:6px;border-radius:3px;background:var(--line);width:110px}
+.eqbar i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--fg)}
+.eqbar b{position:absolute;top:-3px;width:2px;height:12px;background:var(--bad)}
+.detail{padding:14px 16px;display:grid;gap:14px}
+.kv{display:flex;gap:18px;flex-wrap:wrap;font-size:13px}
+.kv div small{display:block;color:var(--faint);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+.kv div b{font-family:var(--mono);font-weight:600}
+pre.prompt{margin:0;white-space:pre-wrap;word-break:break-word;font-family:var(--mono);font-size:12px;line-height:1.55;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:12px 14px;max-height:420px;overflow:auto}
+details.head summary{cursor:pointer;color:var(--mut);font-size:12.5px}
+ol.opts{margin:0;padding-left:22px;font-size:13px;display:grid;gap:2px}
+ol.opts li.ch{font-weight:700}
+.ask{border-left:3px solid var(--bad);background:var(--bad-bg);padding:8px 10px;border-radius:0 8px 8px 0;font-size:12.5px}
+.twin{border:1px dashed var(--line-2);border-radius:10px;padding:10px 12px;font-size:13px}
+.links{display:flex;gap:10px;flex-wrap:wrap}
+.empty{color:var(--faint);font-size:13.5px;padding:14px 0}
+.pager{display:flex;gap:10px;align-items:center;margin-top:12px;font-size:13px;color:var(--mut)}
+@media (max-width:820px){
+  .dec>summary{grid-template-columns:minmax(0,1fr) auto}
+  .dec>summary .hide-s{display:none}
+  .ci{width:120px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <nav class="top" aria-label="Main">
+    <a class="brand" href="index.html"><i><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="2" width="9" height="13" rx="2" fill="#d7f77d"/><rect x="8" y="5" width="9" height="13" rx="2" fill="#fff"/></svg></i>mus·bench</a>
+    <a class="back" href="index.html#standings">← Standings</a>
+    <a class="back" href="replays.html">Replays</a>
+  </nav>
+
+  <h1>Trace explorer</h1>
+  <p class="sub">Every decision every model made in this tournament: the exact prompt it saw, the options, its choice and its reason, scored against the cards everyone really held. Filter by situation to see where each model gains or leaks points.</p>
+
+  <div class="note" id="method">
+    <div><b>How answers to bets are scored.</b> For every call or fold we compare the points the answer earned with what the other answer would have earned with the real cards. One answer can be lucky or unlucky, so read averages: the ranges below show how sure each average is.</div>
+    <div><b>Equity is shown as context, not as a verdict.</b> It is the team's chance to win the lance from the seat's own cards and the public pares/juego declarations, estimated by sampling the hidden hands. Facing a bet we also show it adjusted for what bets usually mean in this tournament. We tried grading answers by equity alone and dropped it: the strongest models read the table in ways equity can't see, and it marked their profitable folds as mistakes.</div>
+    <div><b>Open bets</b> are labelled by equity, which is well calibrated when no bet is faced: <span class="pill c">bluff</span> under 33%, <span class="pill g">value</span> 67% or more, a pass with 67% or more is a <span class="pill w">slow-play</span>.</div>
+  </div>
+
+  <section id="answers">
+    <h2>Answering bets: points gained per answer</h2>
+    <div class="sub">Average points each answer gained over the other answer. Above zero means its calls and folds paid. Choose a split to see it by situation; click a number to list those decisions.</div>
+    <div class="tools">
+      <label class="f">Split by<select id="split">
+        <option value="">Nothing (overall)</option><option value="stage">Lance</option><option value="position">Seat position</option>
+        <option value="pressure">Score situation</option><option value="band">Hand strength (bet-aware equity)</option><option value="action">Called or folded</option></select></label>
+    </div>
+    <div class="tablewrap"><table id="anst"></table></div>
+  </section>
+
+  <section id="betting">
+    <h2>Betting: bluffs, value bets and slow-plays</h2>
+    <div class="sub">Open bets and raises when no bet was faced, labelled by the equity the seat had. Click a number to list them.</div>
+    <div class="tablewrap"><table id="bett"></table></div>
+  </section>
+
+  <section id="browse">
+    <h2>Every decision</h2>
+    <div class="tools" id="filters"></div>
+    <div class="pager" id="count"></div>
+    <div id="list"></div>
+    <div class="pager" id="pager"></div>
+  </section>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const pct = v => v == null ? "—" : Math.round(v*100) + "%";
+const sgn = v => (v > 0 ? "+" : "") + v.toFixed(2);
+let D, X, R = [];
+const M = id => (D.models||{})[id] || {name: id, provider: ""};
+const icon = id => M(id).model_icon || M(id).provider_icon;
+const chip = id => icon(id) ? `<span class="chip"><img src="icons/${icon(id)}.svg" alt=""></span>` : `<span class="chip" style="font-size:11px;font-weight:700;color:#333">${esc((M(id).name||"?")[0])}</span>`;
+const mlink = id => `<a class="mlink" href="model.html#${encodeURIComponent(id)}">${esc(M(id).name)}</a>`;
+const STAGES = ["mus","Grande","Chica","Pares","Juego","Punto"];
+const LABEL = {stage:"Lance", position:"Position", pressure:"Score", band:"Hand", action:"Answer"};
+const VAL = {action: v => v === "quiero" ? "called" : v === "no-quiero" ? "folded" : v};
+
+/* ---------- state in the URL hash: #model=..&stage=.. ---------- */
+const F = {model:"", stage:"", kind:"", verdict:"", bet:"", position:"", pressure:"", retried:"", q:""};
+function readHash(){ const h = new URLSearchParams(location.hash.slice(1)); for (const k in F) F[k] = h.get(k) || ""; }
+function writeHash(){ const h = new URLSearchParams(); for (const k in F) if (F[k]) h.set(k, F[k]); history.replaceState(null, "", "#" + h.toString()); }
+
+/* ---------- stats ---------- */
+function meanCI(v){ const n = v.length; if (!n) return null; const m = v.reduce((a,b)=>a+b,0)/n;
+  const sd = n > 1 ? Math.sqrt(v.reduce((a,b)=>a+(b-m)**2,0)/(n-1)) : 0; const h = 1.96*sd/Math.sqrt(n); return {m, lo:m-h, hi:m+h, n}; }
+const ranked = () => [...new Set(R.filter(r=>r.status==="done").map(r=>r.model))]
+  .sort((a,b) => (eloOf(b) - eloOf(a)));
+const eloOf = m => (D.leaderboard.find(r=>r.model===m)||{}).elo || 0;
+
+function ciPlot(s, lo, hi){
+  const x = v => ((Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * 100).toFixed(1) + "%";
+  return `<span class="ci" aria-hidden="true"><span class="ax"></span><span class="zero" style="left:${x(0)}"></span>
+    <span class="bar" style="left:${x(s.lo)};width:calc(${x(s.hi)} - ${x(s.lo)})"></span><span class="dot" style="left:${x(s.m)}"></span></span>`;
+}
+
+function drawAnswers(){
+  const split = $("#split").value;
+  const ans = R.filter(r => r.status === "done" && r.gain != null);
+  const models = ranked().filter(m => ans.some(r => r.model === m));
+  const keys = split ? [...new Set(ans.map(r => VAL[split] ? VAL[split](r[split]) : r[split]))].filter(k=>k!=null)
+      .sort((a,b) => split==="stage" ? STAGES.indexOf(a)-STAGES.indexOf(b) : String(a).localeCompare(String(b))) : [];
+  const link = (m, k, txt) => `<button class="cell" data-go='${esc(JSON.stringify({model:m, kind:"answer", ...(split&&k!=null?{[split==="action"?"verdict_action":split]:k}:{})}))}'>${txt}</button>`;
+  let head = `<thead><tr><th>Model</th><th>Elo</th><th>Answers</th><th>Points gained per answer</th><th></th>${keys.map(k=>`<th>${esc(k)}</th>`).join("")}</tr></thead>`;
+  const body = models.map(m => {
+    const mine = ans.filter(r => r.model === m), s = meanCI(mine.map(r => r.gain));
+    const cells = keys.map(k => { const v = mine.filter(r => (VAL[split] ? VAL[split](r[split]) : r[split]) === k).map(r=>r.gain);
+      const c = meanCI(v); return `<td>${c ? link(m, k, `<span class="${c.m>0?"pos":c.m<0?"neg":""}">${sgn(c.m)}</span> <span class="dash">n=${c.n}</span>`) : '<span class="dash">—</span>'}</td>`; }).join("");
+    return `<tr><td><span class="nm">${chip(m)}${mlink(m)}</span></td><td class="mono">${Math.round(eloOf(m))||"—"}</td>
+      <td>${link(m, null, s.n)}</td><td class="mono"><span class="${s.m>0?"pos":"neg"}">${sgn(s.m)}</span> <span class="dash">(${sgn(s.lo)} to ${sgn(s.hi)})</span></td>
+      <td>${ciPlot(s, -2, 2)}</td>${cells}</tr>`; }).join("");
+  $("#anst").innerHTML = head + `<tbody>${body}</tbody>`;
+}
+
+function drawBetting(){
+  const open = R.filter(r => r.status === "done" && !r.facing && r.equity != null && r.is_llm !== false);
+  const models = ranked().filter(m => open.some(r => r.model === m));
+  const go = (m, b, n) => `<button class="cell" data-go='${esc(JSON.stringify({model:m, bet:b}))}'>${n}</button>`;
+  $("#bett").innerHTML = `<thead><tr><th>Model</th><th>Open bets</th><th>Bluffs</th><th>Middle</th><th>Value bets</th><th>Slow-plays</th></tr></thead><tbody>` +
+    models.map(m => { const mine = open.filter(r=>r.model===m), bets = mine.filter(r => ["bluff","middle","value"].includes(r.bet_eq));
+      const c = b => mine.filter(r=>r.bet_eq===b).length, sh = b => bets.length ? ` <span class="dash">${pct(c(b)/bets.length)}</span>` : "";
+      return `<tr><td><span class="nm">${chip(m)}${mlink(m)}</span></td><td>${bets.length}</td><td>${go(m,"bluff",c("bluff"))}${sh("bluff")}</td>
+        <td>${go(m,"middle",c("middle"))}${sh("middle")}</td><td>${go(m,"value",c("value"))}${sh("value")}</td><td>${go(m,"slowplay",c("slowplay"))}</td></tr>`; }).join("") + "</tbody>";
+}
+
+/* ---------- filters + list ---------- */
+const KIND = {answer:"Answers to bets", bet:"Open bets", pass:"Open passes", mus:"Mus and discards"};
+const kindOf = r => r.stage === "mus" && r.kind !== "quiero" && r.kind !== "no-quiero" ? "mus"
+  : r.facing ? "answer" : ["envido","y-yo","reenvido","ordago"].includes(r.action) ? "bet" : "pass";
+function buildFilters(){
+  const opt = (k, label, vals) => `<label class="f">${label}<select data-f="${k}"><option value="">All</option>${vals.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join("")}</select></label>`;
+  const uniq = k => [...new Set(R.map(r=>r[k]).filter(v=>v!=null))];
+  $("#filters").innerHTML =
+    opt("model","Model", ranked().map(m=>[m, M(m).name])) +
+    opt("stage","Lance", STAGES.filter(s=>uniq("stage").includes(s)).map(s=>[s,s])) +
+    opt("kind","Decision", Object.entries(KIND)) +
+    opt("verdict","Answer result", [["gained","Gained points"],["cost","Cost points"]]) +
+    opt("bet","Bet type", [["bluff","Bluff"],["middle","Middle"],["value","Value"],["slowplay","Slow-play"]]) +
+    opt("position","Position", ["mano","second","third","postre"].map(v=>[v,v])) +
+    opt("pressure","Score", ["level","ahead","behind","endgame"].map(v=>[v,v])) +
+    opt("retried","Re-asked", [["1","Only re-asked"]]) +
+    `<label class="f">Reason contains<input type="search" data-f="q" placeholder="e.g. partner, bluff"></label>` +
+    `<button class="btn ghost" id="clear" style="align-self:end">Clear</button>`;
+  $("#filters").querySelectorAll("[data-f]").forEach(el => { el.value = F[el.dataset.f] || "";
+    el.addEventListener(el.tagName==="INPUT"?"input":"change", () => { F[el.dataset.f] = el.value; page = 0; writeHash(); drawList(); }); });
+  $("#clear").onclick = () => { for (const k in F) F[k] = ""; buildFilters(); page = 0; writeHash(); drawList(); };
+}
+let page = 0; const PER = 40;
+function filtered(){
+  const q = F.q.trim().toLowerCase();
+  return R.filter(r => (!F.model || r.model===F.model) && (!F.stage || r.stage===F.stage) && (!F.kind || kindOf(r)===F.kind)
+    && (!F.verdict || r.verdict===F.verdict) && (!F.bet || r.bet_eq===F.bet) && (!F.position || r.position===F.position)
+    && (!F.pressure || r.pressure===F.pressure) && (!F.retried || r.retries>0) && (!q || (r.reason||"").toLowerCase().includes(q))
+    && (!F.band || r.band===F.band) && (!F.verdict_action || (F.verdict_action==="called" ? r.action==="quiero" : r.action==="no-quiero")));
+}
+function eqCell(r){
+  if (r.equity == null) return '<span class="dash">no lance</span>';
+  const q = r.facing && r.equity_bet != null ? r.equity_bet : r.equity;
+  return `<div class="eq"><span>${r.facing?"bet-aware ":""}equity ${pct(q)}</span><span class="eqbar"><i style="width:${q*100}%"></i>${r.break_even!=null?`<b style="left:${r.break_even*100}%" title="break-even to call"></b>`:""}</span></div>`;
+}
+function verdictPill(r){
+  if (r.verdict) return `<span class="pill ${r.verdict==="gained"?"g":r.verdict==="cost"?"c":"n"}">${r.action==="quiero"?"called":"folded"} ${sgn(r.gain)}</span>`;
+  if (r.bet_eq) return `<span class="pill ${r.bet_eq==="value"?"g":r.bet_eq==="bluff"?"c":r.bet_eq==="slowplay"?"w":"n"}">${r.bet_eq}</span>`;
+  return `<span class="pill n">${esc(r.kind||r.action)}</span>`;
+}
+function drawList(){
+  const rows = filtered(), n = rows.length, pages = Math.max(1, Math.ceil(n/PER)); page = Math.min(page, pages-1);
+  const g = rows.filter(r=>r.gain!=null).map(r=>r.gain), s = meanCI(g);
+  $("#count").innerHTML = `<b>${n.toLocaleString("en")}</b> decisions${s?` · answers among them: ${s.n}, average gain <span class="${s.m>0?"pos":"neg"}">${sgn(s.m)}</span> (${sgn(s.lo)} to ${sgn(s.hi)})`:""}`;
+  $("#list").innerHTML = rows.slice(page*PER, page*PER+PER).map(r => `
+    <details class="dec" data-id="${esc(r.id)}"><summary>
+      <span class="nm">${chip(r.model)}<span><b>${esc(M(r.model).name)}</b><br><span class="dash" style="font-size:12px">vs ${esc(M(r.opponent).name)} · hand ${r.hand}</span></span></span>
+      <span class="hide-s"><b>${esc(r.stage)}</b><br><span class="dash" style="font-size:12px">${esc(r.position)}${r.facing?" · facing "+(r.stake||""):""}</span></span>
+      <span class="hide-s mono" style="font-size:12.5px">${esc((r.cards||[]).join(" "))}</span>
+      <span class="hide-s">${eqCell(r)}</span>
+      <span class="why">${r.retries?'<span class="pill c">re-asked</span> ':""}${esc(r.reason||"")}</span>
+      ${verdictPill(r)}</summary><div class="detail"><p class="empty">Loading the trace…</p></div></details>`).join("") || `<p class="empty">No decisions match these filters.</p>`;
+  $("#pager").innerHTML = pages > 1 ? `<button class="btn ghost" id="prev" ${page?"":"disabled"}>← Previous</button> page ${page+1} of ${pages} <button class="btn ghost" id="next" ${page<pages-1?"":"disabled"}>Next →</button>` : "";
+  if ($("#prev")) { $("#prev").onclick = () => { page--; drawList(); $("#browse").scrollIntoView(); }; $("#next").onclick = () => { page++; drawList(); $("#browse").scrollIntoView(); }; }
+  document.querySelectorAll(".dec").forEach(d => d.addEventListener("toggle", () => { if (d.open && !d.dataset.done) openDetail(d); }));
+}
+
+/* ---------- one decision: prompt, asks, numbers, same cards ---------- */
+const PROMPTS = {};
+async function prompts(match){ return PROMPTS[match] ||= fetch(`prompts/${encodeURIComponent(match)}.json`).then(r => r.ok ? r.json() : null).catch(()=>null); }
+function twinOf(r){
+  const base = r.match.replace(/-r\d+$/, ""), a = M(r.model), parts = base.split(`-vs-`);
+  // same deal, seats swapped: the other model held these cards in the twin match
+  return R.filter(x => x.seed === r.seed && x.hand === r.hand && x.seat === r.seat && x.match !== r.match
+    && x.model === r.opponent && x.opponent === r.model && x.stage === r.stage);
+}
+async function openDetail(d){
+  d.dataset.done = 1;
+  const r = R.find(x => x.id === d.dataset.id), idx = +r.id.split("#")[1];
+  const P = r.has_prompt ? await prompts(r.match) : null, t = P && P.decisions[idx];
+  const tw = twinOf(r);
+  const callWould = r.stake && r.would_win != null ? (r.would_win ? `would have won ${r.stake}` : `would have lost ${r.stake}`) : null;
+  d.querySelector(".detail").innerHTML = `
+    <div class="kv">
+      <div><small>Cards</small><b>${esc((r.cards||[]).join(" · ")||"—")}</b></div>
+      <div><small>Equity, cards only</small><b>${pct(r.equity)}</b></div>
+      ${r.facing?`<div><small>Equity, bet-aware</small><b>${pct(r.equity_bet)}</b></div><div><small>Break-even to call</small><b>${pct(r.break_even)}</b></div>`:""}
+      <div><small>Lance outcome (all cards)</small><b>${r.would_win==null?"—":r.would_win?"team wins":"team loses"}</b></div>
+      ${callWould?`<div><small>Calling</small><b>${callWould}</b></div>`:""}
+      ${r.gain!=null?`<div><small>Gain vs the other answer</small><b class="${r.gain>0?"pos":"neg"}">${sgn(r.gain)}</b></div>`:""}
+      <div><small>Score before</small><b>${esc(r.pressure)}</b></div>
+      ${r.partner_last?`<div><small>Partner's last move here</small><b>${esc(r.partner_last)}</b></div>`:""}
+    </div>
+    <div><b>Its reason:</b> ${esc(r.reason || "—")}</div>
+    ${t ? `<div><b>Options it was offered</b><ol class="opts">${t.options.map((o,i)=>`<li class="${i+1===t.choice?"ch":""}">${i+1===t.choice?"▸ ":""}${esc(o)}</li>`).join("")}</ol></div>
+      ${t.retries.map((x,i)=>`<div class="ask"><b>Ask ${i+1} sent back:</b> ${esc(x.problem)}<br><span class="mono">${esc(x.reply)}</span></div>`).join("")}
+      <details class="head"><summary>Show the full prompt it saw (${(P.head.length+t.prompt.length).toLocaleString("en")} characters)</summary><pre class="prompt">${esc(P.head)}${esc(t.prompt)}</pre></details>
+      <pre class="prompt">${esc(t.prompt)}</pre>`
+      : `<p class="empty">${r.is_llm===false?"Reference player: no prompt.":"Prompt not available for this decision."}</p>`}
+    <div class="twin"><b>Same cards, other model.</b> ${tw.length ? `In the mirrored match ${esc(M(r.opponent).name)} held these cards in this seat (the moves before may differ): ` +
+      tw.map(x=>`<a class="mlink" href="#" data-open="${esc(x.id)}">${esc(x.public||x.action)}</a>`).join(", ") : `No mirrored decision at this lance.`}</div>
+    <div class="links"><a class="btn" href="replays.html?id=${encodeURIComponent(r.match)}">▶ Replay this match</a>
+      <a class="btn ghost" href="model.html#${encodeURIComponent(r.model)}">${esc(M(r.model).name)}'s page</a></div>`;
+  d.querySelectorAll("[data-open]").forEach(a => a.onclick = e => { e.preventDefault(); for (const k in F) F[k]=""; F.model = r.opponent; F.stage = r.stage;
+    buildFilters(); const all = filtered(); page = Math.floor(all.findIndex(x=>x.id===a.dataset.open)/PER); writeHash(); drawList();
+    const el = document.querySelector(`.dec[data-id="${CSS.escape(a.dataset.open)}"]`); if (el){ el.open = true; el.scrollIntoView({block:"start"}); } });
+}
+
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-go]"); if (!b) return;
+  for (const k in F) F[k] = ""; const g = JSON.parse(b.dataset.go);
+  Object.assign(F, g); buildFilters(); page = 0; writeHash(); drawList(); $("#browse").scrollIntoView();
+});
+F.band = ""; F.verdict_action = "";
+
+async function boot(){
+  try { [D, X] = await Promise.all([fetch("data.json").then(r=>r.json()), fetch("explorer.json").then(r=>r.json())]); }
+  catch(e){ $("#list").innerHTML = '<p class="empty">Could not load the data.</p>'; return; }
+  R = X.rows.map(a => Object.fromEntries(X.cols.map((c,i)=>[c,a[i]])));
+  readHash(); buildFilters(); drawAnswers(); drawBetting(); drawList();
+  $("#split").onchange = drawAnswers;
+}
+boot();
+</script>

@@ -66,7 +66,7 @@ def lance_of(engine) -> str | None:
     """The lance this decision belongs to, or None outside the lance phases."""
     if engine.phase not in _CARDS_FINAL:
         return None
-    if engine.phase == Phase.ORDAGO_RESPONSE and engine.ordago_context == "mus":
+    if engine.phase == Phase.ORDAGO_RESPONSE and engine.ordago_context == "mus_request":
         return None               # pre-draw ordago: no lance, cards not final
     if not 0 <= engine.lance_index < len(LANCE_NAMES):
         return None
@@ -81,7 +81,7 @@ def jugada_truth(engine) -> dict[str, int | None] | None:
     """
     if engine.phase not in _CARDS_FINAL:
         return None
-    if engine.phase == Phase.ORDAGO_RESPONSE and engine.ordago_context == "mus":
+    if engine.phase == Phase.ORDAGO_RESPONSE and engine.ordago_context == "mus_request":
         return None
     return {j.name: j.winner_team for j in engine.compare_jugadas()}
 

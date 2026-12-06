@@ -62,6 +62,8 @@ def rows(rp: dict) -> list[dict]:
             facing = e.get("phase") == "ORDAGO_RESPONSE" or (
                 e.get("phase") == "ENVITE" and (e.get("stake") or 0) > 0)
             ww, st, a = e.get("would_win"), e.get("strength"), e.get("action")
+            if e.get("phase") == "ORDAGO_RESPONSE" and stage == "mus":
+                ww = st = None     # pre-draw órdago, mis-graded as Grande in old replays
             after = e.get("points_after") or [None, None]
             delta = e.get("points_delta") or [0, 0]
             before = [after[0] - delta[0], after[1] - delta[1]] if None not in after else [None, None]

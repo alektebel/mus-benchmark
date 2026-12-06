@@ -78,6 +78,10 @@ def compute(replays: list[dict]) -> dict[str, dict]:
                     c[m]["sec_n"] += 1
                 prev_t = t if t is not None else prev_t
                 a, ww, st = e.get("action"), e.get("would_win"), e.get("strength")
+                if e.get("phase") == "ORDAGO_RESPONSE" and e.get("stage") == "mus":
+                    # pre-draw órdago: the whole hand decides it, but replays
+                    # recorded before the lance_of fix graded it as Grande
+                    ww = st = None
                 c[m]["moves"] += 1
                 facing = e.get("phase") == "ORDAGO_RESPONSE" or (
                     e.get("phase") == "ENVITE" and (e.get("stake") or 0) > 0)

@@ -133,6 +133,11 @@ def main():
     (out / "index.html").write_text(doc((site / "index.html").read_text(), '<div class="banner">'))
     # one page per model, routed by #<model id>: matches, opponents, decision traces
     (out / "model.html").write_text(doc((site / "model.html").read_text(), '<div class="wrap">'))
+    # trace explorer: frozen prompts + equity (python -m musbench.analysis.explorer <t>)
+    from musbench.analysis import explorer
+    if (explorer.CACHE / (cfg.get("tournament") or "")).exists():
+        print("explorer:", explorer.build(cfg["tournament"], out))
+        (out / "explorer.html").write_text(doc((site / "explorer.html").read_text(), '<div class="wrap">'))
     print(f"{len(matches)} matches, {len(hist)} games -> {out}")
 
 

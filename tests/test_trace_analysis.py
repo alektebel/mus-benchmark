@@ -47,3 +47,28 @@ class CasuisticsTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class EquityTest(unittest.TestCase):
+    def test_break_even_and_hand_winner(self):
+        from random import Random
+        from musbench.mus.engine import MusEngine, Phase
+        from musbench.analysis.equity import break_even, equity, hand_winner
+        e = MusEngine(rng=Random(3))
+        e.deal()
+        self.assertIn(hand_winner(e, e.hands), (0, 1))
+        e.phase = Phase.ENVITE
+        e.envite.current, e.envite.previous = 2, 0
+        self.assertAlmostEqual(break_even(e), 0.25)      # fold costs 1, call risks 2
+        e.phase = Phase.ORDAGO_RESPONSE
+        self.assertEqual(break_even(e), 0.5)
+        q = equity(e, 0, "Grande", [], key="t", samples=200)
+        self.assertTrue(0.0 <= q <= 1.0)
+
+    def test_answer_gain(self):
+        from musbench.analysis.explorer import verdict
+        base = {"facing_bet": True, "phase": "ENVITE", "stake": 2, "break_even": 0.25}
+        # fold costs 1; calling would have lost 2 -> the fold gained 1
+        self.assertEqual(verdict({**base, "action": "no-quiero", "would_win": False})["gain"], 1)
+        # calling and winning 2 instead of conceding 1 -> +3
+        self.assertEqual(verdict({**base, "action": "quiero", "would_win": True})["gain"], 3)
