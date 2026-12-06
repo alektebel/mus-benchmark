@@ -51,7 +51,7 @@ const METRICS = [
     {better: true, k: "pilla", t: "Pilla faroles", d: "% de faroles del rival (fuerza < 1/3) que ve", lo: 0, hi: 1, f: v => pct(v), n: "pilla"}]},
   {g: "Lectura", gn: "más es mejor", items: [
     {better: true, k: "acierto", t: "Acierta al responder", d: "% de respuestas a un envite que coinciden con quién ganaba el lance (ve si gana, se retira si pierde)", lo: 0, hi: 1, f: v => pct(v), n: "answers"},
-    {better: true, k: "gain", t: "Piedras ganadas por respuesta", d: "lo que su respuesta a un envite ganó frente a la otra respuesta, con las cartas reales; media", lo: -1.5, hi: 1.5, f: v => sgn(v), clip: true}]},
+    {better: true, k: "gain", t: "Piedras ganadas por respuesta", d: "lo que su respuesta a un envite ganó frente a la otra respuesta, con las cartas reales; media. El ± agrupa por partida espejo; sin ± con menos de 4 partidas", lo: -1.5, hi: 1.5, f: v => sgn(v), clip: true}]},
 ];
 
 const MIN_N = 10;     // a model enters the top/bottom 3 only with at least 10 cases

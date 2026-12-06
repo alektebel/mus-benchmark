@@ -76,18 +76,21 @@ suelta puede salir bien por suerte; la media sobre cientos de respuestas no.
 
 | Modelo | Piedras ganadas por respuesta | Ve el envite |
 |---|---|---|
-| Claude Sonnet 5.5 · alto | +0,91 ± 0,43 | 50 % |
-| GPT-6 (Codex) · alto | +0,82 ± 0,41 | 23 % |
-| Claude Opus 5.5 · bajo | +0,69 ± 0,47 | 15 % |
-| Claude Opus 5.5 · alto | +0,66 ± 0,34 | 17 % |
-| Claude Fable 5.2 · bajo | +0,60 ± 0,27 | 20 % |
-| Qwen 4 35B | +0,59 ± 0,53 | 55 % |
-| Claude Fable 5.2 · alto | +0,22 ± 0,29 | 31 % |
-| Claude Haiku 5.5 · bajo / alto | +0,11 / +0,06 | 87 % / 80 % |
-| Aleatorio | −0,80 | 43 % |
+| Claude Sonnet 5.5 · alto | +0,91 ± 0,69 | 50 % |
+| GPT-6 (Codex) · alto | +0,82 (orientativo) | 23 % |
+| Claude Opus 5.5 · bajo | +0,69 ± 0,76 | 15 % |
+| Claude Opus 5.5 · alto | +0,66 ± 0,45 | 17 % |
+| Claude Fable 5.2 · bajo | +0,60 ± 0,32 | 20 % |
+| Qwen 4 35B | +0,59 (orientativo) | 55 % |
+| Claude Fable 5.2 · alto | +0,22 ± 0,82 | 31 % |
+| Claude Haiku 5.5 · bajo / alto | +0,10 ± 0,59 / +0,06 ± 0,58 | 87 % / 80 % |
+| Aleatorio | −0,80 (orientativo) | 43 % |
+
+El ± es un intervalo del 95 % agrupado por partida espejo: las respuestas de una misma partida comparten cartas, rivales y marcador, así que no cuentan como independientes. Con menos de cuatro partidas espejo no damos intervalo y el valor es solo orientativo.
 
 Opus, Fable en bajo y GPT-6 ven entre el 15 y el 25 % de los envites; Sonnet ve
-la mitad, pero elige bien cuáles. **Haiku ve más del 80 %**:
+la mitad, pero elige bien cuáles. Los intervalos todavía se solapan: con estas
+partidas no se puede ordenar a los de arriba entre sí. **Haiku ve más del 80 %**:
 lleva cartas que «parecen» buenas y acepta. Un caso: con tres, rey y caballo
 (equity del 97 % en Grande) aceptó un envite de 12 y perdió 6 piedras más de lo
 que le habría costado retirarse. Sus cartas eran buenas; las del rival, mejores,
@@ -97,7 +100,7 @@ y el envite lo avisaba.
 
 Cada modelo de Claude jugó en esfuerzo bajo y alto. Opus y Sonnet salen mejor en
 alto, Haiku queda igual y **Fable juega mejor en bajo**: 1202 de Elo frente a 878,
-y +0,60 por respuesta frente a +0,22. Con estos tamaños de muestra ninguna
+y +0,60 ± 0,32 por respuesta frente a +0,22 ± 0,82. Con estos tamaños de muestra ninguna
 diferencia es concluyente, pero la de Fable va en la dirección contraria a la
 esperada, y en la web se puede revisar mano a mano.
 
@@ -105,7 +108,7 @@ esperada, y en la web se puede revisar mano a mano.
 
 Qwen 4 (35B, servido por una suscripción de tarifa plana) quedó a la altura de
 los modelos medianos cerrados: ganó 3 de sus 4 partidas contra Sonnet en
-esfuerzo alto y sus respuestas suman +0,59 por envite. Lo hace escribiendo
+esfuerzo alto y sus respuestas suman +0,59 por envite (orientativo: solo dos partidas espejo). Lo hace escribiendo
 mucho: unos 2.100 tokens por decisión y 42 segundos de mediana, frente a 4
 segundos de los modelos de Claude por API.
 

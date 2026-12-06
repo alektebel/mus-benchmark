@@ -21,14 +21,52 @@ LANCES = ["Grande", "Chica", "Pares", "Juego"]
 OPEN_WEIGHTS = ("qwen", "jev", "typesafe")
 
 
-def _ci(xs):
-    """mean and 95% half-width (normal approximation)."""
+MIN_GAMES = 4          # fewer mirrored games: no interval, value is indicative
+# two-sided 95% Student t quantiles by degrees of freedom (normal past 30)
+_T975 = {1: 12.71, 2: 4.30, 3: 3.18, 4: 2.78, 5: 2.57, 6: 2.45, 7: 2.36, 8: 2.31,
+         9: 2.26, 10: 2.23, 12: 2.18, 15: 2.13, 20: 2.09, 25: 2.06, 30: 2.04}
+
+
+def _t975(df: int) -> float:
+    if df > 30:
+        return 1.96
+    return _T975[max(k for k in _T975 if k <= df)]
+
+
+def _ci(xs, groups=None):
+    """Mean and 95% half-width, clustered by mirrored game.
+
+    Decisions (or hands) of one game are not independent: they share cards,
+    rivals and score. `groups` gives each value's game; the variance is the
+    cluster-robust one, sum over games of (S_g - n_g * mean)^2 / n^2 *
+    G / (G - 1), with a t quantile on G - 1 degrees of freedom. A model with
+    fewer than MIN_GAMES games gets no interval (its value is indicative). Without `groups`, every value is its own
+    cluster (the old i.i.d. interval, but with a t quantile)."""
     if not xs:
         return None, None
-    m = sum(xs) / len(xs)
-    if len(xs) < 2:
+    n = len(xs)
+    m = sum(xs) / n
+    if groups is None:
+        groups = range(n)
+    by: dict = defaultdict(float)
+    cnt: dict = defaultdict(int)
+    for x, g in zip(xs, groups):
+        by[g] += x
+        cnt[g] += 1
+    G = len(by)
+    if G < MIN_GAMES:
         return m, None
-    return m, 1.96 * statistics.stdev(xs) / math.sqrt(len(xs))
+    var = sum((by[g] - cnt[g] * m) ** 2 for g in by) / n ** 2 * G / (G - 1)
+    iid = statistics.stdev(xs) / math.sqrt(n) if n > 1 else 0.0
+    # with few games the cluster estimate itself is noisy and can come out
+    # far too small; never report less than the independent-values interval
+    return m, _t975(G - 1) * max(math.sqrt(var), iid)
+
+
+def game_key(a: str, b: str, seed) -> tuple:
+    """The mirrored game a match belongs to: both matches of a pair (and any
+    replay of it) share one key."""
+    return (*sorted((a, b)), seed)
 
 
 def _pct(a, b):
@@ -82,12 +120,14 @@ def build(cfg, ledger, rated, full, games, res, xrows) -> dict:
     # ---- per replay: hands, positions, latency, órdagos, caught bluffs
     hands_n = defaultdict(int)
     pos_gain = defaultdict(lambda: {"mano": [], "postre": []})
+    pos_grp = defaultdict(lambda: {"mano": [], "postre": []})
     lat = defaultdict(list)
     ordagos = defaultdict(int)
     caught = defaultdict(lambda: [0, 0])               # calls vs rival weak bets
     lance_w = defaultdict(lambda: defaultdict(lambda: [0, 0]))
     for rp in full:
         seats = {s["seat"]: s["model"] for s in rp["seats"]}
+        gk = game_key(seats[0], seats[1], rp.get("seed"))
         for h in rp["hands"]:
             gain = h.get("gain") or [0, 0]
             mano_team = (h.get("mano") or 0) % 2
@@ -96,7 +136,9 @@ def build(cfg, ledger, rated, full, games, res, xrows) -> dict:
                 m = seats[team]
                 hands_n[m] += 1
                 d = gain[team] - gain[1 - team]
-                pos_gain[m]["mano" if team == mano_team else "postre"].append(d)
+                k = "mano" if team == mano_team else "postre"
+                pos_gain[m][k].append(d)
+                pos_grp[m][k].append(gk)
                 for L in LANCES:
                     if lances.get(L) is not None:
                         lance_w[m][L][1] += 1
@@ -139,12 +181,15 @@ def build(cfg, ledger, rated, full, games, res, xrows) -> dict:
         bluffs = [r for r in bets if r["bet_eq"] == "bluff"]
         ans = [r for r in rs if r["facing"] and r["action"] in ("quiero", "no-quiero")
                and r["stage"] in LANCES]
-        gains = [r["gain"] for r in rs if r["gain"] is not None]
-        g_mean, g_pm = _ci(gains)
+        gk = lambda r: game_key(r["model"], r["opponent"], r["seed"])  # noqa: E731
+        gr = [r for r in rs if r["gain"] is not None]
+        gains = [r["gain"] for r in gr]
+        g_mean, g_pm = _ci(gains, [gk(r) for r in gr])
+        g_games = len({gk(r) for r in gr})
         by_lance = {}
         for L in LANCES:
-            gl = [r["gain"] for r in rs if r["gain"] is not None and r["stage"] == L]
-            mu, pm = _ci(gl)
+            gl = [r for r in gr if r["stage"] == L]
+            mu, pm = _ci([r["gain"] for r in gl], [gk(r) for r in gl])
             by_lance[L] = {"gain": mu, "pm": pm, "n": len(gl),
                            "won": _pct(*lance_w[m][L])}
         # decision curve: P(bet | equity decile) on open decisions
@@ -170,7 +215,7 @@ def build(cfg, ledger, rated, full, games, res, xrows) -> dict:
                                        if r.get("lance_won") is not None),
                                    sum(r.get("lance_won") is not None for r in bluffs)),
                 "pilla": _pct(*caught[m]),
-                "gain": g_mean, "gain_pm": g_pm, "gain_n": len(gains),
+                "gain": g_mean, "gain_pm": g_pm, "gain_n": len(gains), "gain_games": g_games,
                 "acierto": _pct(sum((r["action"] == "quiero") == bool(r["would_win"])
                                     for r in ans if r["would_win"] is not None),
                                 sum(r["would_win"] is not None for r in ans)),
@@ -178,7 +223,7 @@ def build(cfg, ledger, rated, full, games, res, xrows) -> dict:
             "n": {"mus": len(mus), "open": len(open_env), "bets": len(bets),
                   "bluffs": len(bluffs), "answers": len(ans), "pilla": caught[m][1]},
             "by_lance": by_lance,
-            "pos": {k: {"mean": _ci(v)[0], "pm": _ci(v)[1], "n": len(v)}
+            "pos": {k: dict(zip(("mean", "pm"), _ci(v, pos_grp[m][k])), n=len(v))
                     for k, v in pos_gain[m].items()},
             "curve": curve,
             "exec": {
