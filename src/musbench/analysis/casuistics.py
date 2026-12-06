@@ -47,11 +47,15 @@ def rows(rp: dict) -> list[dict]:
     for h in rp["hands"]:
         lances = h.get("lances") or {}
         mano = h.get("mano", 0)
-        held_mus = h.get("dealt") or {}
-        held_play = h.get("showdown") or held_mus
+        # cards each seat holds right now: dealt, then updated at every
+        # discard (a second round of mus happens after the first draw)
+        held = {int(k): list(v) for k, v in (h.get("dealt") or {}).items()}
         last_by_seat_stage: dict[tuple, str] = {}
         for i, e in enumerate(h["events"]):
             seat = e.get("seat")
+            cards_now = list(held.get(seat) or [])
+            if e.get("action") == "discard" and seat in held:
+                held[seat] = [c for c in held[seat] if c not in (e.get("cards") or [])] + list(e.get("drew") or [])
             stage = e.get("stage") or e.get("lance") or ""
             if e.get("auto"):
                 last_by_seat_stage[(seat, stage)] = e.get("action") or ""
@@ -74,9 +78,7 @@ def rows(rp: dict) -> list[dict]:
                         "ahead" if mine - theirs >= 10 else "level")
             pos = POSITION[(seat - mano) % 4]
             band = _strength_band(st)
-            in_mus = (e.get("phase") or "").startswith("MUS")
-            cards = (held_mus if in_mus else held_play)
-            cards = cards.get(str(seat)) or cards.get(seat) or []
+            cards = cards_now
             partner_last = last_by_seat_stage.get(((seat + 2) % 4, stage))
             correct = None
             if facing and ww is not None and a in ("quiero", "no-quiero"):
