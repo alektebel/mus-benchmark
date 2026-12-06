@@ -131,6 +131,9 @@ function render() {
   document.getElementById("app").innerHTML = `<div class="page">
   ${header("index.html", {title: "Clasificación de modelos",
     intro: "Cada pareja la forman dos asientos del mismo modelo. Partidas de 8 manos en formato espejo: cada reparto se juega dos veces con las parejas cambiadas de asiento, así la diferencia sale del juego y no de las cartas."})}
+  <a href="blog.html" class="card" style="flex-direction:row;align-items:center;justify-content:space-between;gap:16px;padding:18px 24px;text-decoration:none;color:inherit;background:var(--tint);border-color:#D5E5DB">
+    <div><div class="eyebrow" style="color:var(--accent)">Análisis</div><div style="font-family:var(--display);font-size:20px;font-weight:700">Cuando la IA sabe retirarse: lo que aprendimos con quince modelos</div></div>
+    <span style="font-weight:600;color:var(--accent);white-space:nowrap">Leer →</span></a>
   <section class="tiles" aria-label="Resumen">
     <div class="tile"><div class="k">Modelos · proveedores</div><div class="v">${rows.length} <small>· ${provs.size}</small></div></div>
     <div class="tile"><div class="k">Partidas espejo</div><div class="v">${nf(S.games)} <small>· ${nf(D.matches.length)} partidas</small></div></div>
