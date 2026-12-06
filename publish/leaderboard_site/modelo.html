@@ -122,7 +122,7 @@ function marked(id) {
     }
     const uniq = [...new Map(marks.map(m => [m[1], m])).values()];
     if (!uniq.length && Math.abs(net) < 6) continue;
-    out.push({...h, net, marks: uniq, what: what.length ? what.slice(0, 2).join("; ") : (net > 0 ? "mano grande a favor" : "mano grande en contra"), score: Math.abs(net) + 3 * uniq.length});
+    out.push({...h, net, marks: uniq, what: what.length ? [...new Set(what)].join("; ") : (net > 0 ? "mano grande a favor" : "mano grande en contra"), score: Math.abs(net) + 3 * uniq.length});
   }
   return out.sort((a, b) => b.score - a.score).slice(0, 14);
 }
