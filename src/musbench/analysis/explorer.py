@@ -144,7 +144,7 @@ def _common_head(prompts: list[str]) -> str:
 COLS = ["id", "match", "hand", "seat", "model", "opponent", "harness", "effort", "stage",
         "facing", "band", "position", "pressure", "kind", "action", "public", "reason",
         "retries", "equity", "equity_bet", "break_even", "would_win", "verdict", "gain", "bet_eq",
-        "points", "cards", "status", "is_llm", "partner_last", "seed", "has_prompt", "stake"]
+        "points", "cards", "status", "is_llm", "partner_last", "seed", "has_prompt", "stake", "lance_won"]
 
 
 def build(tournament: str, out: Path) -> dict:
@@ -176,7 +176,7 @@ def build(tournament: str, out: Path) -> dict:
                              d["reason"], d["retries"], d.get("equity"), d.get("equity_bet"), d.get("break_even"),
                              d.get("would_win"), v["verdict"], v["gain"], v["bet_eq"],
                              d["points_delta_mine"], d["cards"], d["status"], d["is_llm"],
-                             d["partner_last"], m["seed"], bool(d.get("prompt")), d.get("stake")])
+                             d["partner_last"], m["seed"], bool(d.get("prompt")), d.get("stake"), d.get("lance_won")])
             if d.get("prompt"):
                 n_prompts += 1
                 tails[i] = {"prompt": d["prompt"][len(head):], "options": d["options"],

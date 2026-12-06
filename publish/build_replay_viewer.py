@@ -19,6 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT / "publish"))
 
 from musbench.leaderboard import cli, elo, render, replay, skills  # noqa: E402
 
@@ -103,6 +104,15 @@ def main():
     for h in hist:
         h["elo_live"] = {k: v for k, v in h["elo_live"].items() if k in seen}
         h["elo_fit"] = {k: v for k, v in h["elo_fit"].items() if k in seen}
+    # trace explorer rows: frozen prompts + equity (python -m musbench.analysis.explorer <t>)
+    from musbench.analysis import explorer
+    import site_stats
+    xrows = []
+    if (explorer.CACHE / (cfg.get("tournament") or "")).exists():
+        print("explorer:", explorer.build(cfg["tournament"], out))
+        xj = json.loads((out / "explorer.json").read_text())
+        xrows = [dict(zip(xj["cols"], r)) for r in xj["rows"]]
+    stats = site_stats.build(cfg, ledger, rated, full, games, res, xrows)
     data = {"tournament": cfg.get("tournament"), "protocol": cfg["protocol"],
             "start_elo": cfg["start_elo"], "models": models,
             "leaderboard": [dict(r, live=round(live.get(r["model"], cfg["start_elo"]), 1))
@@ -111,33 +121,21 @@ def main():
             "skills": skills.compute(full),
             "skill_defs": {k: {"name": n, "unit": u, "def": d}
                            for k, (n, u, d) in skills.SKILLS.items()},
+            "stats": stats,
             "updated": max((r.get("finished_at") or "" for r in rated), default="")}
     (out / "data.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
-    viewer = (ROOT / "publish" / "replay_viewer" / "index.html").read_text()
-    # the leaderboard is the site's page; the viewer is a second, standalone page
-    (out / "replays.html").write_text(
-        "<!doctype html>\n<html lang=\"en\"><head><meta name=\"viewport\" "
-        "content=\"width=device-width,initial-scale=1,viewport-fit=cover\">\n"
-        "<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>\n"
-        + viewer.replace('<div class="wrap">', '</head><body>\n<div class="wrap">', 1)
-        + "\n</body></html>\n")
-    def doc(page: str, marker: str) -> str:
-        if not args.standalone:
-            return page
-        return ("<!doctype html>\n<html lang=\"en\"><head><meta name=\"viewport\" "
-                "content=\"width=device-width,initial-scale=1,viewport-fit=cover\">\n"
-                "<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>\n"
-                + page.replace(marker, '</head><body>\n' + marker, 1)
-                + "\n</body></html>\n")
     site = ROOT / "publish" / "leaderboard_site"
-    (out / "index.html").write_text(doc((site / "index.html").read_text(), '<div class="banner">'))
-    # one page per model, routed by #<model id>: matches, opponents, decision traces
-    (out / "model.html").write_text(doc((site / "model.html").read_text(), '<div class="wrap">'))
-    # trace explorer: frozen prompts + equity (python -m musbench.analysis.explorer <t>)
-    from musbench.analysis import explorer
-    if (explorer.CACHE / (cfg.get("tournament") or "")).exists():
-        print("explorer:", explorer.build(cfg["tournament"], out))
-        (out / "explorer.html").write_text(doc((site / "explorer.html").read_text(), '<div class="wrap">'))
+    # four pages (Spanish design, 2026-12-06) sharing site.css + site.js
+    for f in ("index.html", "enfrentamientos.html", "modelo.html", "trazas.html",
+              "site.css", "site.js"):
+        shutil.copy(site / f, out / f)
+    # old addresses keep working
+    for old, new_page in (("model.html", "modelo.html"), ("explorer.html", "trazas.html"),
+                          ("replays.html", "trazas.html")):
+        (out / old).write_text(
+            "<!doctype html><meta charset=utf-8><title>Benchmark de mus</title>"
+            f"<script>location.replace('{new_page}'+location.hash)</script>"
+            f"<a href=\"{new_page}\">{new_page}</a>\n")
     print(f"{len(matches)} matches, {len(hist)} games -> {out}")
 
 

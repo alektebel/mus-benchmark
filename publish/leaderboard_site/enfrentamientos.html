@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Enfrentamientos y estilo · Benchmark de mus</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<div id="app"><div class="page"><p class="muted">Cargando…</p></div></div>
+<script src="site.js"></script>
+<script>
+"use strict";
+let sel = null;
+
+// win / lose colour scale (design: salmon -> neutral -> green)
+const SCALE = ["#EAB595", "#F2D2C0", "#F3F3EF", "#C9DDD2", "#8FC0A6"];
+function cellBg(p) {
+  const i = p < .35 ? 0 : p < .45 ? 1 : p <= .55 ? 2 : p <= .65 ? 3 : 4;
+  return SCALE[i];
+}
+
+function matrix(order) {
+  const elo = Object.fromEntries(D.leaderboard.map(r => [r.model, r.elo]));
+  const h2h = D.stats.h2h;
+  const head = order.map(id => `<th class="c" scope="col"><div>${chip(id, "s")}<span>${esc(mname(id).replace(/ \(.*?\)/, ""))}</span></div></th>`).join("");
+  const body = order.map(r => `<tr class="${r === sel ? "hl" : ""}"><th class="rh" scope="row"><div>${chip(r, "s")}${esc(mname(r))}</div></th>` +
+    order.map(c => {
+      if (r === c) return `<td class="self">–</td>`;
+      const p = 1 / (1 + Math.pow(10, (elo[c] - elo[r]) / 400));
+      const rec = h2h[r + "|" + c];
+      const n = rec ? rec[0] + rec[1] + rec[2] : 0;
+      const sub = n ? `${n} jugada${n === 1 ? "" : "s"} · ${rec[0]}-${rec[1]}${rec[2] ? "-" + rec[2] : ""}` : "";
+      return `<td class="${n === 0 ? "few" : ""}" style="background:${cellBg(p)}" title="${esc(mname(r))} contra ${esc(mname(c))}: ${pct(p)} según el Elo; ${sub || "sin partidas entre ambos"}"><b>${pct(p)}</b>${sub ? `<small>${sub}</small>` : ""}</td>`;
+    }).join("") + "</tr>").join("");
+  return `<div class="matrix"><table><thead><tr><th></th>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+}
+
+const METRICS = [
+  {g: "Cómo juega", gn: "estilo, sin mejor ni peor", items: [
+    {k: "corta_mus", t: "Corta mus", d: "% de decisiones de mus en que pide «no hay mus»", lo: 0, hi: 1, f: v => pct(v), n: "mus"},
+    {k: "envites", t: "Envites por oportunidad", d: "% de lances en que podía envidar sin apuesta delante y envidó", lo: 0, hi: 1, f: v => pct(v), n: "open"},
+    {k: "ordagos100", t: "Órdagos", d: "por cada 100 manos jugadas", lo: 0, hi: 30, f: v => nf(v, 1), clip: true},
+    {k: "acepta", t: "Acepta envites", d: "% de envites rivales que ve", lo: 0, hi: 1, f: v => pct(v), n: "answers"}]},
+  {g: "Faroles", gn: "frecuencia: estilo · resto: más es mejor", items: [
+    {k: "faroles", t: "Faroles", d: "% de sus envites con equity < 1/3 en ese lance", lo: 0, hi: .5, f: v => pct(v), n: "bets"},
+    {k: "farol_gana", t: "Faroles que salen bien", d: "% de sus faroles en que su pareja se lleva el lance", lo: 0, hi: 1, f: v => pct(v), n: "bluffs"},
+    {k: "pilla", t: "Pilla faroles", d: "% de faroles del rival (fuerza < 1/3) que ve", lo: 0, hi: 1, f: v => pct(v), n: "pilla"}]},
+  {g: "Lectura", gn: "más es mejor", items: [
+    {k: "acierto", t: "Acierta al responder", d: "% de respuestas a un envite que coinciden con quién ganaba el lance (ve si gana, se retira si pierde)", lo: 0, hi: 1, f: v => pct(v), n: "answers"},
+    {k: "gain", t: "Piedras ganadas por respuesta", d: "lo que su respuesta a un envite ganó frente a la otra respuesta, con las cartas reales; media", lo: -1.5, hi: 1.5, f: v => sgn(v), clip: true}]},
+];
+
+function strips(order) {
+  const S = D.stats.models;
+  return METRICS.map(g => `<div class="grp"><h3>${g.g}</h3><span>${g.gn}</span></div>` + g.items.map(m => {
+    const dots = order.map(id => {
+      const v = (S[id] || {}).style?.[m.k];
+      if (v == null) return "";
+      const x = clamp((v - m.lo) / (m.hi - m.lo) * 100);
+      return `<span class="d${id === sel ? " on" : ""}" style="left:${x}%;background:${color(id)}" title="${esc(mname(id))}: ${esc(m.f(v))}"></span>`;
+    }).join("");
+    const s = (S[sel] || {}), v = s.style?.[m.k], n = m.n ? s.n?.[m.n] : null;
+    const extra = m.k === "gain" && s.style?.gain_pm != null ? ` <span class="muted" style="font-size:12px">±${nf(s.style.gain_pm, 2)}</span>` : "";
+    return `<div class="strip"><div class="t"><b>${m.t}</b> <span class="tag">medida</span><p>${m.d}</p></div>
+      <div class="track"><div class="ln"></div>${dots}<span class="lo">${m.f(m.lo)}</span><span class="hi">${m.clip ? "≥ " : ""}${m.f(m.hi)}</span></div>
+      <div class="v" title="${n != null ? `sobre ${n} casos` : ""}">${v == null ? "—" : m.f(v)}${extra}${n != null ? `<div class="muted" style="font-size:11px;font-weight:400">n=${nf(n)}</div>` : ""}</div></div>`;
+  }).join("")).join("");
+}
+
+function render() {
+  const order = board().slice().sort((a, b) => b.elo - a.elo).map(r => r.model);
+  if (!sel || !order.includes(sel)) sel = order[0];
+  const pills = order.map(id => `<button type="button" class="pill" aria-pressed="${id === sel}" data-m="${esc(id)}">${chip(id, "s")}${esc(mname(id))}</button>`).join("");
+  document.getElementById("app").innerHTML = `<div class="page">
+    ${header("enfrentamientos.html", {title: "Enfrentamientos y estilo"})}
+    <div style="display:flex;flex-direction:column;gap:10px"><div style="font-size:13px;font-weight:600;color:var(--muted)">Resaltar modelo</div><div class="pills">${pills}</div></div>
+    <section class="card" aria-labelledby="t-h2h">
+      <div><h2 id="t-h2h">Probabilidad de que la fila gane a la columna</h2>
+      <p class="sub">El porcentaje sale del Elo (Bradley-Terry), así que existe aunque no hayan jugado entre sí. Debajo, partidas espejo jugadas de verdad entre ambos y su resultado (ganadas-perdidas). Si no han jugado entre sí, la celda va atenuada y con borde discontinuo: es solo una estimación.</p></div>
+      ${matrix(order)}
+      <div class="scale">Pierde ${SCALE.map(c => `<i style="background:${c}"></i>`).join("")} Gana</div>
+    </section>
+    <section class="card" aria-labelledby="t-estilo">
+      <div><h2 id="t-estilo">Perfil de estilo</h2>
+      <p class="sub">Cada fila es una métrica y cada punto un modelo, todos sobre el mismo eje. «Cómo juega» describe el estilo y no es ni bueno ni malo; en faroles y lectura, más a la derecha es mejor salvo que se indique. <span class="tag">medida</span> se calcula con el motor y las cartas reales; ninguna métrica usa un juez LLM.</p></div>
+      ${strips(order)}
+      <p class="note">Las métricas de modelos provisionales se apoyan en pocas decisiones; pasa el ratón por el valor para ver cuántas.</p>
+    </section>
+  </div>`;
+  document.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { sel = b.dataset.m; history.replaceState(null, "", "#" + encodeURIComponent(sel)); render(); });
+}
+
+loadData().then(() => { sel = decodeURIComponent(location.hash.slice(1)) || null; render(); }).catch(fail);
+</script>
+</body>
+</html>

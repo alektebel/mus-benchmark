@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trazas de manos · Benchmark de mus</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<div id="app"><div class="page"><p class="muted">Cargando…</p></div></div>
+<script src="site.js"></script>
+<script>
+"use strict";
+// the system prompt every LLM seat receives (src/musbench/agents/cli_seat.py: SYSTEM)
+const SYSTEM = "You are a mus (Spanish card game) player in a benchmark. Decide from the information given. Answer only with the requested JSON.";
+let XI = null, st = {m: null, h: 1, d: null, view: "todo", tab: "msg", tx: "marcas"};
+const promptCache = {};
+
+function allMatches() { return D.matches.concat(D.stopped); }
+function findMatch(id) { return allMatches().find(m => m.match_id === id); }
+
+function parseHash() {
+  const p = new URLSearchParams(location.hash.slice(1));
+  if (p.get("m")) st.m = p.get("m");
+  st.h = +(p.get("h") || 1);
+  st.d = p.has("d") ? +p.get("d") : null;
+}
+function writeHash() {
+  history.replaceState(null, "", `#m=${encodeURIComponent(st.m)}&h=${st.h}${st.d != null ? "&d=" + st.d : ""}`);
+}
+
+// decisions of a match, numbered like the explorer rows (non-auto events in order)
+function decisions(m) {
+  const out = []; let i = 0;
+  for (const h of m.hands) for (const e of h.events) {
+    if (e.auto) continue;
+    out.push({i, hand: h.hand, e, x: XI[m.match_id + "#" + i] || null});
+    i++;
+  }
+  return out;
+}
+
+function marksOf(d) {
+  const e = d.e, x = d.x || {}, out = [];
+  if (x.bet_eq === "bluff") out.push(["farol", "Farol", `Farol: ${pct(x.equity)} de equity`]);
+  if (e.action === "ordago") out.push(["ordago", "Órdago", "Órdago"]);
+  if ((e.retries || []).length) out.push(["reint", "Reintento", `${e.retries.length} reintento${e.retries.length > 1 ? "s" : ""}`]);
+  if (x.gain != null && x.gain >= 2) out.push(["bien", "Buena respuesta", `Ganó ${nf(x.gain)} piedras frente a la otra opción`]);
+  if (x.gain != null && x.gain <= -2) out.push(["mal", "Respuesta cara", `La otra opción daba ${nf(-x.gain)} piedras más`]);
+  return out;
+}
+
+function seatName(m, seat) { return m.seats.find(s => s.seat === seat)?.model; }
+
+function playersHtml(m, hd) {
+  return `<div class="players">${[0, 1, 2, 3].map(seat => {
+    const id = seatName(m, seat), pos = POS[(seat - hd.mano + 4) % 4];
+    const show = st.view === "todo" || st.view === String(seat);
+    const fin = (hd.showdown || hd.dealt || {})[seat], ini = (hd.dealt || {})[seat];
+    const changed = ini && fin && ini.join() !== fin.join();
+    return `<div class="player"><div class="who">${chip(id)}<div><div class="nm">J${seat + 1} · ${esc(mname(id))}</div>
+      <div class="ps">${pos} · Pareja ${seat % 2 + 1}${changed && show ? ` · repartidas: ${ini.map(c => RANK[c.split(" ")[0]]).join(" ")}` : ""}</div></div></div>
+      ${cardsHtml(fin, !show)}</div>`;
+  }).join("")}</div>`;
+}
+
+function grid(m, hd, decs) {
+  const cur = decs.find(d => d.i === st.d);
+  const rows = []; let lastStage = null, declRow = null;
+  for (const e of hd.events) {
+    const stage = e.stage || e.lance || "mus";
+    if (stage !== lastStage) { rows.push({sep: true, stage}); lastStage = stage; declRow = null; }
+    if (e.auto) {
+      if (!declRow) { declRow = {decl: true, cells: {}, stage, pts: e.points_after}; rows.push(declRow); }
+      declRow.cells[e.seat] = e; continue;
+    }
+    declRow = null;
+    rows.push({e, d: decs.find(d => d.e === e), stage, pts: e.points_after});
+  }
+  let html = `<div class="grid4"><div></div>${[0, 1, 2, 3].map(s => `<div class="hd">${chip(seatName(m, s), "s")}J${s + 1}</div>`).join("")}`;
+  let firstOfStage = false;
+  for (const r of rows) {
+    if (r.sep) { html += `<div class="stage-sep"></div>`; firstOfStage = true; continue; }
+    const label = `<div class="st">${firstOfStage ? `<b>${STAGE[r.stage] || r.stage}</b>` : ""}${r.pts ? r.pts.join("–") : ""}</div>`;
+    firstOfStage = false;
+    html += label;
+    for (const s of [0, 1, 2, 3]) {
+      if (r.decl) {
+        const e = r.cells[s];
+        html += `<div class="cell">${e ? `<span class="ev auto" title="Declaración automática del motor">${actLabel(e)}</span>` : ""}</div>`;
+      } else if (r.e.seat === s) {
+        const mk = marksOf(r.d), cls = mk[0] ? mk[0][0] : "";
+        html += `<div class="cell"><button type="button" class="ev ${cls}${r.d.i === st.d ? " on" : ""}" data-d="${r.d.i}">${esc(actLabel(r.e))}${mk.length ? `<small>${mk.map(x => x[1].toUpperCase()).slice(0, 2).join(" · ")}</small>` : ""}</button></div>`;
+      } else html += `<div class="cell"></div>`;
+    }
+  }
+  html += `</div><div class="legend" style="font-size:12px;margin-top:12px">
+    <div><span class="ev farol" style="min-width:0;width:14px;height:14px;padding:0"></span>farol</div>
+    <div><span class="ev bien" style="min-width:0;width:14px;height:14px;padding:0"></span>buena respuesta</div>
+    <div><span class="ev reint" style="min-width:0;width:14px;height:14px;padding:0"></span>reintento</div>
+    <div><span class="ev ordago" style="min-width:0;width:14px;height:14px;padding:0"></span>órdago</div>
+    <div><span class="ev auto" style="min-width:0;width:14px;height:14px;padding:0"></span>declaración automática</div></div>`;
+  return html;
+}
+
+function promptView(m, d) {
+  const P = promptCache[m.match_id];
+  const t = P && P.decisions && P.decisions[d.i];
+  const tabs = [["sys", "Sistema"], ["msg", "Mensaje de esta jugada"], ["opt", "Opciones"]];
+  if ((d.e.retries || []).length) tabs.push(["rej", "Respuestas rechazadas"]);
+  if (!tabs.find(x => x[0] === st.tab)) st.tab = "msg";
+  let body;
+  if (st.tab === "sys") body = `<pre class="prompt">${esc(SYSTEM)}</pre><p class="note">Igual para todos los asientos LLM. Los asientos por Claude Code o Codex lo reciben además envuelto en el prompt propio de la herramienta.</p>`;
+  else if (st.tab === "msg") body = P === undefined ? `<p class="muted">Cargando prompt…</p>` :
+    t ? `<pre class="prompt">${esc(P.head + t.prompt)}</pre>` :
+    `<p class="muted">Este prompt no se puede reconstruir exactamente (la partida se jugó con una versión del código que ya no coincide), así que no se muestra.</p>`;
+  else if (st.tab === "opt") body = `<ol style="margin:0;padding-left:22px;font-size:14px">${(d.e.options || []).map(o => {
+    const on = (o.split(" -- ")[0] || "").replace("órdago", "ordago") === d.e.action || (o.startsWith("discard") && d.e.action === "discard");
+    return `<li style="${on ? "font-weight:700" : ""}">${esc(o)}${on ? " ← elegida" : ""}</li>`;
+  }).join("")}</ol>`;
+  else body = (d.e.retries || []).map((r, k) => `<div style="margin-bottom:12px"><div class="mono" style="font-size:12px;color:var(--warn)">Intento ${k + 1}: ${esc(r.problem)}</div><pre class="prompt" style="max-height:220px;margin-top:6px">${esc(r.reply)}</pre></div>`).join("") +
+    (t && t.reasks && t.reasks.length ? `<p class="note">Tras cada intento fallido se volvió a pedir la jugada explicando el problema.</p>` : "");
+  return `<div style="display:flex;flex-direction:column;gap:10px"><div><b style="font-size:13px">Prompt completo de J${d.e.seat + 1} · ${esc(mname(seatName(m, d.e.seat)))}</b>
+    <div class="mono muted" style="font-size:11px">decisión ${d.i + 1} de la partida · cada decisión es una llamada nueva: el modelo no recuerda lo que pensó antes, solo ve el historial público</div></div>
+    <div class="seg" role="tablist" style="align-self:flex-start">${tabs.map(([k, l]) => `<button type="button" role="tab" aria-pressed="${st.tab === k}" data-tab="${k}">${l}</button>`).join("")}</div>${body}</div>`;
+}
+
+function detail(m, hd, decs) {
+  const hdDecs = decs.filter(d => d.hand === hd.hand);
+  const d = hdDecs.find(x => x.i === st.d) || hdDecs[0];
+  if (!d) return `<p class="muted">Esta mano no tiene decisiones de los modelos.</p>`;
+  st.d = d.i;
+  const k = hdDecs.indexOf(d), e = d.e, x = d.x || {}, id = seatName(m, e.seat), mk = marksOf(d);
+  const eqBar = x.equity != null ? `<div class="eqbar"><div style="width:${x.equity * 100}%"></div>${x.break_even != null ? `<i style="left:${x.break_even * 100}%" title="equity a partir de la que ver compensa"></i>` : ""}</div>` : "";
+  const truth = [];
+  if (x.equity != null) truth.push(`Equity con sus cartas y lo declarado: <b>${pct(x.equity)}</b>${x.equity_bet != null && x.facing ? ` · leída con el envite delante: <b>${pct(x.equity_bet)}</b>` : ""}${x.break_even != null ? ` · ver compensa por encima de ${pct(x.break_even)}` : ""}.`);
+  if (e.would_win != null && e.stage !== "mus") truth.push(e.would_win ? "Con las cartas reales, su pareja <b>ganaba</b> este lance." : "Con las cartas reales, su pareja <b>perdía</b> este lance.");
+  if (x.gain != null) truth.push(x.gain > 0 ? `Su respuesta ganó ${nf(x.gain)} piedras frente a la otra.` : x.gain < 0 ? `La otra respuesta habría dado ${nf(-x.gain)} piedras más.` : "Las dos respuestas daban lo mismo.");
+  return `<div class="detail" style="display:flex;flex-direction:column;gap:16px">
+    <div style="display:flex;justify-content:space-between;align-items:center"><span class="muted" style="font-size:13px">${STAGE[e.stage] || e.stage} · decisión ${k + 1} de ${hdDecs.length}</span>
+      <span style="display:flex;gap:6px"><button type="button" class="navbtn" data-nav="-1" aria-label="Anterior">‹</button><button type="button" class="navbtn dark" data-nav="1" aria-label="Siguiente">›</button></span></div>
+    <div class="who">${chip(id, "l")}<div><div class="muted" style="font-size:13px">J${e.seat + 1} · ${esc(mname(id))}</div><p class="act">${esc(actLabel(e))}</p></div></div>
+    ${mk.length ? `<div class="tags">${mk.map(([c, , l]) => `<span class="m-${c}">${esc(l)}</span>`).join("")}</div>` : ""}
+    <div><div style="display:flex;justify-content:space-between"><b style="font-size:13px">Qué pensó</b><span class="mono muted" style="font-size:11px">${e.public ? esc(e.public) : ""}</span></div>
+      <div class="thought" style="margin-top:6px">${e.thought ? esc(e.thought) : '<span class="muted">Sin razonamiento registrado.</span>'}</div></div>
+    ${truth.length ? `<div class="truth"><div style="display:flex;justify-content:space-between"><b style="font-size:13px">Qué pasaba de verdad</b>${x.equity != null ? `<span class="mono" style="font-size:12px">equity ${pct(x.equity)}</span>` : ""}</div>${eqBar}${truth.map(t => `<div>${t}</div>`).join("")}</div>` : ""}
+    ${promptView(m, d)}</div>`;
+}
+
+function transcript(m, hd, decs) {
+  const hdDecs = decs.filter(d => d.hand === hd.hand);
+  const list = st.tx === "marcas" ? hdDecs.filter(d => marksOf(d).length) : hdDecs;
+  return `<div class="head-row"><div><h2>Transcripción</h2><p class="sub">${st.tx === "marcas" ? "Solo las decisiones con marcas. Cambia a «Todo» para leer cada razonamiento." : "Todas las decisiones de la mano, con su razonamiento entero."}</p></div>
+    <div class="seg"><button type="button" aria-pressed="${st.tx === "marcas"}" data-tx="marcas">Solo con marcas</button><button type="button" aria-pressed="${st.tx === "todo"}" data-tx="todo">Todo</button></div></div>
+    <div>${list.length ? list.map(d => {
+      const id = seatName(m, d.e.seat), x = d.x || {};
+      const meta = [d.x && d.x.equity != null ? "equity " + pct(d.x.equity) : null, d.e.retries ? d.e.retries.length + " reintento(s)" : null, x.gain != null ? "ganancia " + sgn(x.gain, 0) : null].filter(Boolean);
+      return `<div class="tx${d.i === st.d ? " on" : ""}" data-d="${d.i}"><div class="who" style="align-items:flex-start">${chip(id, "s")}<div><b style="font-size:13px">J${d.e.seat + 1} · ${esc(mname(id))}</b><div class="muted" style="font-size:12px">${STAGE[d.e.stage] || d.e.stage}</div></div></div>
+        <div><div class="say${st.tx === "marcas" ? "" : ""}">${d.e.thought ? esc(d.e.thought) : '<span class="muted">Sin razonamiento.</span>'}</div>
+        <div class="meta"><b>→ ${esc(actLabel(d.e))}</b> ${meta.join(" · ")} ${marksOf(d).map(([c, l]) => `<span class="mk ${c}">${l}</span>`).join("")}</div></div></div>`;
+    }).join("") : `<p class="muted">Ninguna decisión con marcas en esta mano.</p>`}</div>`;
+}
+
+function summary(m, hd) {
+  const g = hd.gain || [0, 0], a = seatName(m, 0), b = seatName(m, 1);
+  if (g[0] === g[1]) return `Mano igualada: ${g[0]}–${g[1]}.`;
+  const w = g[0] > g[1] ? a : b;
+  return `${esc(mname(w))} se lleva la mano ${Math.max(...g)}–${Math.min(...g)}. Marcador tras la mano: ${(hd.points_after || []).join("–")}.`;
+}
+
+function render() {
+  const all = allMatches();
+  if (!st.m || !findMatch(st.m)) st.m = D.matches[D.matches.length - 1].match_id;
+  const m = findMatch(st.m);
+  const hd = m.hands.find(h => h.hand === st.h) || m.hands[0];
+  st.h = hd.hand;
+  const decs = decisions(m);
+  if (st.d != null && !decs.find(d => d.i === st.d && d.hand === hd.hand)) st.d = null;
+  const hdDecs = decs.filter(d => d.hand === hd.hand);
+  const moments = hdDecs.flatMap(d => marksOf(d).map(mk => ({d, mk}))).slice(0, 4);
+  const label = x => {
+    const a = seatName(x, 0), b = seatName(x, 1);
+    const stp = ["done", "finished", undefined, null].includes(x.status) ? "" : ` · parada (${x.status})`;
+    return `${mname(a)} vs ${mname(b)} · semilla ${x.seed}${stp}`;
+  };
+  const views = [["todo", "Todo"], ["0", "J1"], ["1", "J2"], ["2", "J3"], ["3", "J4"]];
+  document.getElementById("app").innerHTML = `<div class="page">
+  ${header("trazas.html", {eyebrow: "MUS CONTRA LLMs · TRAZA"})}
+  <div class="ctrls">
+    <label style="flex:1;min-width:280px">Partida<select id="s-m" class="sel" style="width:100%">${all.map(x => `<option value="${esc(x.match_id)}"${x.match_id === m.match_id ? " selected" : ""}>${esc(label(x))}</option>`).join("")}</select></label>
+    <label>Mano<select id="s-h" class="sel" style="min-width:120px">${m.hands.map(h => `<option value="${h.hand}"${h.hand === hd.hand ? " selected" : ""}>Mano ${h.hand}</option>`).join("")}</select></label>
+    <label>Ver la mano como<div class="seg">${views.map(([k, l]) => `<button type="button" aria-pressed="${st.view === k}" data-view="${k}">${l}</button>`).join("")}</div></label>
+  </div>
+  <div><h1>Mano ${hd.hand} <span class="mono muted" style="font-size:16px;font-weight:400">${esc(m.match_id)}</span></h1><p class="intro" style="margin-top:6px">${summary(m, hd)}</p></div>
+  ${playersHtml(m, hd)}
+  ${moments.length ? `<section><h2 style="font-family:var(--display);font-size:22px;margin:0 0 12px">Momentos clave</h2><div class="moments">${moments.map(({d, mk}) => `<button type="button" class="moment m-${mk[0]}${d.i === st.d ? " on" : ""}" data-d="${d.i}"><span class="k">${mk[1].toUpperCase()}</span><span class="t">J${d.e.seat + 1} ${esc(actLabel(d.e).toLowerCase())} en ${STAGE[d.e.stage] || d.e.stage}</span><span class="w">${esc(mk[2])} · ${esc(mname(seatName(m, d.e.seat)))}</span></button>`).join("")}</div></section>` : ""}
+  <div class="split">
+    <section class="card"><div><h2 style="font-size:20px">La mano, jugada a jugada</h2><p class="sub">Una columna por jugador. Los colores marcan lo que importa; pulsa una jugada para ver su traza.</p></div>${grid(m, hd, decs)}</section>
+    <section class="card">${detail(m, hd, decs)}</section>
+  </div>
+  <section class="card">${transcript(m, hd, decs)}</section>
+  <p class="note">Equity = probabilidad de que su pareja gane el lance, calculada solo con lo que el jugador podía saber (sus cartas, sus descartes y las declaraciones públicas). Las marcas salen del motor y de las cartas reales, no de un juez LLM. <a href="modelo.html#${encodeURIComponent(seatName(m, 0))}">Ficha de ${esc(mname(seatName(m, 0)))}</a> · <a href="modelo.html#${encodeURIComponent(seatName(m, 1))}">Ficha de ${esc(mname(seatName(m, 1)))}</a></p>
+  </div>`;
+
+  const app = document.getElementById("app");
+  app.querySelector("#s-m").onchange = e => { st.m = e.target.value; st.h = 1; st.d = null; go(); };
+  app.querySelector("#s-h").onchange = e => { st.h = +e.target.value; st.d = null; go(); };
+  app.querySelectorAll("[data-view]").forEach(b => b.onclick = () => { st.view = b.dataset.view; render(); });
+  app.querySelectorAll("[data-d]").forEach(b => b.onclick = () => { st.d = +b.dataset.d; go(false); });
+  app.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { st.tab = b.dataset.tab; render(); });
+  app.querySelectorAll("[data-tx]").forEach(b => b.onclick = () => { st.tx = b.dataset.tx; render(); });
+  app.querySelectorAll("[data-nav]").forEach(b => b.onclick = () => {
+    const k = hdDecs.findIndex(d => d.i === st.d) + +b.dataset.nav;
+    if (k >= 0 && k < hdDecs.length) { st.d = hdDecs[k].i; go(false); }
+    else if (k >= hdDecs.length && m.hands.find(h => h.hand === st.h + 1)) { st.h++; st.d = null; go(); }
+    else if (k < 0 && st.h > 1) { st.h--; st.d = null; go(); }
+  });
+}
+
+function go(top = true) {
+  writeHash();
+  if (promptCache[st.m] === undefined) {
+    fetch(`prompts/${encodeURIComponent(st.m)}.json`).then(r => r.ok ? r.json() : null).catch(() => null)
+      .then(p => { promptCache[st.m] = p || {head: "", decisions: {}}; render(); });
+  }
+  render();
+  if (top) window.scrollTo(0, 0);
+}
+
+Promise.all([loadData(), fetch("explorer.json").then(r => r.json())]).then(([, x]) => {
+  XI = {};
+  const c = x.cols, ix = Object.fromEntries(c.map((k, i) => [k, i]));
+  for (const r of x.rows) XI[r[ix.id]] = Object.fromEntries(c.map((k, i) => [k, r[i]]));
+  parseHash(); go(false);
+}).catch(fail);
+window.addEventListener("hashchange", () => { parseHash(); render(); });
+</script>
+</body>
+</html>

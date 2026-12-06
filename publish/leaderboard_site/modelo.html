@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ficha de modelo · Benchmark de mus</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<div id="app"><div class="page"><p class="muted">Cargando…</p></div></div>
+<script src="site.js"></script>
+<script>
+"use strict";
+let X = null, cur = null, rival = "";
+const LANCES = ["Grande", "Chica", "Pares", "Juego"];
+const AGGR = new Set(["envido", "y-yo", "reenvido", "ordago"]);
+
+function xrows() {
+  if (X._rows) return X._rows;
+  const c = X.cols;
+  X._rows = X.rows.map(r => Object.fromEntries(c.map((k, i) => [k, r[i]])));
+  return X._rows;
+}
+
+function median(a) { const s = a.slice().sort((x, y) => x - y); return s.length ? s[Math.floor((s.length - 1) / 2)] : null; }
+function q(a, p) { const s = a.slice().sort((x, y) => x - y); return s.length ? s[Math.round((s.length - 1) * p)] : null; }
+
+function lanceBars(s) {
+  const rows = LANCES.map(L => {
+    const b = s.by_lance[L] || {}, g = b.gain, pm = b.pm;
+    const sc = v => clamp((v + 1.5) / 3 * 100);
+    const fill = g == null ? "" : `<div class="fill" style="left:${Math.min(sc(0), sc(g))}%;width:${Math.abs(sc(g) - sc(0))}%;background:${g >= 0 ? "#8FC0A6" : "#EAB595"}"></div>`;
+    const err = g == null || pm == null ? "" : `<div class="err" style="left:${sc(g - pm)}%;width:${sc(g + pm) - sc(g - pm)}%"></div>`;
+    return `<div class="hbar"><div><b>${L === "Juego" ? "Juego / punto" : L}</b><div class="muted" style="font-size:12px">lances ganados ${pct(b.won)}</div></div>
+      <div class="tr"><div class="zero" style="left:50%"></div>${fill}${err}</div>
+      <div class="v" title="${b.n} respuestas">${g == null ? "—" : sgn(g)}<div class="muted" style="font-size:11px">n=${b.n || 0}</div></div></div>`;
+  }).join("");
+  return rows + `<div class="hbar"><div></div><div class="tr mono muted" style="font-size:11px;height:14px"><span style="position:absolute;left:0">−1,5</span><span style="position:absolute;left:50%;transform:translateX(-50%)">0</span><span style="position:absolute;right:0">+1,5</span></div><div></div></div>`;
+}
+
+function posPanel(id, s) {
+  const others = Object.entries(D.stats.models).filter(([k]) => k !== id && !isBaseline(k));
+  const med = k => median(others.map(([, v]) => v.pos?.[k]?.mean).filter(v => v != null));
+  const vals = ["mano", "postre"].map(k => s.pos?.[k]?.mean ?? 0);
+  const span = Math.max(4, ...vals.map(Math.abs));
+  const bar = k => {
+    const v = s.pos?.[k]?.mean, pm = s.pos?.[k]?.pm;
+    if (v == null) return `<div class="posbar"><b>${k === "mano" ? "Mano" : "Postre"}</b><div class="tr"></div><div class="mono">—</div></div>`;
+    const z = 50, x = 50 + v / span * 50;
+    return `<div class="posbar"><b>${k === "mano" ? "Mano" : "Postre"}</b><div class="tr"><div style="left:${Math.min(z, x)}%;width:${Math.abs(x - z)}%;background:${v >= 0 ? "var(--accent)" : "#C2552F"}"></div><div class="z" style="left:50%"></div></div>
+      <div class="mono" style="text-align:right;font-size:13px" title="±${nf(pm, 2)} · ${s.pos[k].n} manos">${sgn(v)}</div></div>`;
+  };
+  return `${bar("mano")}${bar("postre")}<div class="inset">Mediana del resto de modelos: mano ${sgn(med("mano"))} · postre ${sgn(med("postre"))}</div>`;
+}
+
+function curve(id, s) {
+  const others = Object.entries(D.stats.models).filter(([k]) => k !== id && !isBaseline(k));
+  const xs = i => 5 + i * 10, P = c => c && c.n >= 5 ? c.p : null;
+  const path = arr => { let d = "", pen = false; arr.forEach((v, i) => { if (v == null) { pen = false; return; } d += `${pen ? "L" : "M"}${xs(i)},${100 - v * 100} `; pen = true; }); return d; };
+  const stats = [...Array(10)].map((_, i) => {
+    const v = others.map(([, o]) => P(o.curve?.[i])).filter(v => v != null);
+    return v.length >= 3 ? {med: median(v), q1: q(v, .25), q3: q(v, .75), lo: Math.min(...v), hi: Math.max(...v)} : null;
+  });
+  const area = (a, b) => {
+    const pts = stats.map((st, i) => st ? [xs(i), st] : null).filter(Boolean);
+    if (!pts.length) return "";
+    return "M" + pts.map(([x, st]) => `${x},${100 - st[a] * 100}`).join(" L") + " L" + pts.reverse().map(([x, st]) => `${x},${100 - st[b] * 100}`).join(" L") + " Z";
+  };
+  const thin = others.map(([, o]) => `<path d="${path(o.curve.map(P))}" fill="none" stroke="#B9BBB4" stroke-width="1" vector-effect="non-scaling-stroke"/>`).join("");
+  const mine = path(s.curve.map(P));
+  const c = color(id);
+  return `<div class="legend" style="font-size:13px">
+      <div><span style="width:24px;height:4px;border-radius:2px;background:${c}"></span><b>${esc(mname(id))}</b></div>
+      <div><span style="width:24px;border-top:2px dashed #8a8f9e"></span>Mediana del resto</div>
+      <div><span style="width:22px;height:12px;background:#E4E5E0"></span>50 % central del resto</div>
+      <div><span style="width:22px;height:12px;background:#F3F3EF;border:1px solid #E4E5E0"></span>Mínimo a máximo</div>
+      <div><span style="width:24px;border-top:1px solid #B9BBB4"></span>Cada uno de los otros modelos</div></div>
+    <div style="display:flex;gap:8px"><div style="writing-mode:vertical-rl;transform:rotate(180deg);font-size:12px;color:var(--muted);text-align:center">P(envidar)</div>
+    <div style="flex:1;min-width:0"><div class="curve">
+      <div style="position:absolute;left:0;top:0;bottom:0;width:33.3%;background:#FBEDE4"><span style="position:absolute;left:8px;top:6px;font-size:12px;font-weight:600;color:#8A3A12">Zona de farol</span></div>
+      ${[0, .5, 1].map(v => `<div class="gl${v ? "" : " base"}" style="bottom:${v * 100}%"></div><div class="yt mono" style="position:absolute;left:-40px;bottom:${v * 100}%;transform:translateY(50%);font-size:11px;color:var(--muted)">${nf(v, v % 1 ? 1 : 0)}</div>`).join("")}
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-label="Curva de decisión">
+        <path d="${area("lo", "hi")}" fill="#F3F3EF" stroke="#E4E5E0" stroke-width="1" vector-effect="non-scaling-stroke"/>
+        <path d="${area("q1", "q3")}" fill="#E4E5E0"/>
+        ${thin}
+        <path d="${path(stats.map(st => st ? st.med : null))}" fill="none" stroke="#8a8f9e" stroke-width="1.5" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>
+        <path d="${mine}" fill="none" stroke="${c}" stroke-width="3.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
+      </svg></div>
+      <div class="mono" style="position:relative;height:18px;margin:6px 10px 0 44px;font-size:11px;color:var(--muted)">${[0, 33, 50, 100].map(v => `<span style="position:absolute;left:${v}%;transform:translateX(-50%)">${v} %</span>`).join("")}</div>
+      <div class="xl" style="margin-top:4px">Equity de la mano en el lance (con sus cartas y las declaraciones públicas)</div></div></div>
+    <p class="note">Cada punto agrupa las decisiones abiertas (sin envite delante) de un tramo de 10 % de equity; los tramos con menos de 5 decisiones no se dibujan. Este modelo: ${nf(s.n.open)} decisiones abiertas.</p>`;
+}
+
+let byMatchId = {};
+function marked(id) {
+  const rows = xrows().filter(r => r.model === id && (!rival || r.opponent === rival));
+  const byMatch = byMatchId = Object.fromEntries(D.matches.map(m => [m.match_id, m]));
+  const hands = new Map();
+  for (const r of rows) {
+    const k = r.match + "#" + r.hand;
+    if (!hands.has(k)) hands.set(k, {match: r.match, hand: r.hand, seat: r.seat, opp: r.opponent, rs: []});
+    hands.get(k).rs.push(r);
+  }
+  const out = [];
+  for (const h of hands.values()) {
+    const m = byMatch[h.match];
+    if (!m) continue;
+    const hd = m.hands.find(x => x.hand === h.hand);
+    if (!hd) continue;
+    const team = h.seat % 2, g = hd.gain || [0, 0], net = g[team] - g[1 - team];
+    const marks = [], what = [];
+    for (const r of h.rs) {
+      if (r.bet_eq === "bluff") { marks.push(["farol", "farol"]); what.push(`farol en ${r.stage} con ${pct(r.equity)} de equity`); }
+      if (r.action === "ordago") { marks.push(["ordago", "órdago"]); what.push(`lanza órdago en ${STAGE[r.stage] || r.stage}`); }
+      if (r.facing && r.stage === "mus" && r.action === "quiero") { marks.push(["ordago", "ve órdago"]); what.push("acepta un órdago antes del descarte"); }
+      if (r.retries) { marks.push(["reint", "reintento"]); what.push(`${r.retries} respuesta${r.retries > 1 ? "s" : ""} ilegible${r.retries > 1 ? "s" : ""}`); }
+      if (r.gain != null && r.gain >= 2) { marks.push(["bien", "buena respuesta"]); what.push(`${r.action === "quiero" ? "ve" : "se retira"} en ${r.stage} y gana ${nf(r.gain)} piedras frente a la otra opción`); }
+      if (r.gain != null && r.gain <= -2) { marks.push(["mal", "respuesta cara"]); what.push(`${r.action === "quiero" ? "ve" : "se retira"} en ${r.stage}: la otra opción daba ${nf(-r.gain)} piedras más`); }
+    }
+    const uniq = [...new Map(marks.map(m => [m[1], m])).values()];
+    if (!uniq.length && Math.abs(net) < 6) continue;
+    out.push({...h, net, marks: uniq, what: what.length ? what.slice(0, 2).join("; ") : (net > 0 ? "mano grande a favor" : "mano grande en contra"), score: Math.abs(net) + 3 * uniq.length});
+  }
+  return out.sort((a, b) => b.score - a.score).slice(0, 14);
+}
+
+function matchesOf(id) {
+  const ms = D.matches.filter(m => m.seats.some(s => s.model === id));
+  const st = D.stopped.filter(m => m.seats.some(s => s.model === id));
+  return {ms, st};
+}
+
+function render() {
+  const ids = board().slice().sort((a, b) => b.elo - a.elo).map(r => r.model);
+  if (!cur || !ids.includes(cur)) cur = ids[0];
+  const id = cur, r = board().find(x => x.model === id), s = D.stats.models[id];
+  const {ms, st} = matchesOf(id);
+  const rivals = [...new Set(ms.map(m => m.seats.find(x => x.model !== id)?.model).filter(Boolean))];
+  if (rival && !rivals.includes(rival)) rival = "";
+  const pm = Math.round((r.ci_high - r.ci_low) / 2);
+  const ex = s.exec;
+  const specs = [...new Set(ms.map(m => m.seats.find(x => x.model === id)?.spec))];
+  const harn = [...new Set(specs.map(sp => ({"claude-cli": "Claude Code", anthropic: "Claude API", "codex-cli": "Codex CLI", qdiv: "QDivZero API", typesafe: "TypeSafe API"})[sp.split(":")[0]] || "sin LLM"))];
+  const mk = marked(id);
+  const msF = ms.filter(m => !rival || m.seats.some(x => x.model === rival));
+  const hands = s.hands;
+
+  document.getElementById("app").innerHTML = `<div class="page">
+  ${header("modelo.html", {eyebrow: "MUS CONTRA LLMs · ANÁLISIS"})}
+  <div class="head-row" style="align-items:flex-end">
+    <div><div class="who" style="font-size:15px;color:var(--text2)">${chip(id)}<span>${esc(provLabel(id))} · ${esc(harn.join(" + "))} · <span class="mono" style="font-size:13px">${esc(M(id).spec)}</span> · prompt ${esc(D.protocol)}</span></div>
+      <h1 style="margin-top:8px">${esc(mname(id))}</h1></div>
+    <div class="ctrls">
+      <label>Modelo<select id="s-model" class="sel">${ids.map(k => `<option value="${esc(k)}"${k === id ? " selected" : ""}>${esc(mname(k))}</option>`).join("")}</select></label>
+      <label>Contra<select id="s-rival" class="sel"><option value="">Todos los rivales</option>${rivals.map(k => `<option value="${esc(k)}"${k === rival ? " selected" : ""}>${esc(mname(k))}</option>`).join("")}</select></label>
+    </div></div>
+
+  <section class="tiles">
+    <div class="tile"><div class="k">Elo</div><div class="v">${nf(r.elo)} <small>±${pm}</small></div></div>
+    <div class="tile"><div class="k">Puesto posible</div><div class="v">${r.rankTxt === "Prov." ? "Provisional" : r.rankTxt}</div>${r.prov ? `<div class="d">menos de ${PROV_GAMES} partidas espejo</div>` : ""}</div>
+    <div class="tile"><div class="k">Piedras / mano</div><div class="v">${sgn(r.per_hand)}</div><div class="d">diferencia media frente al rival</div></div>
+    <div class="tile"><div class="k">Partidas · manos</div><div class="v">${ms.length} <small>· ${nf(hands)}</small></div><div class="d">${r.games} espejo · récord ${esc(r.record)}</div></div>
+    <div class="tile"><div class="k">Coste / partida</div><div class="v">${ex.cost_match != null ? usd(ex.cost_match) : "—"}</div>${ex.cost_match == null ? `<div class="d">${isBaseline(id) ? "sin LLM" : "suscripción, sin coste informado"}</div>` : ""}</div>
+  </section>
+
+  <div class="two">
+    <section class="card"><div><h2>Dónde gana y dónde pierde</h2>
+      <p class="sub">Piedras ganadas por respuesta a un envite en cada lance, frente a la otra respuesta, con las cartas reales. Positivo: sus respuestas sumaron. La raya es el intervalo del 95 %.</p></div>
+      <div>${lanceBars(s)}</div></section>
+    <section class="card"><div><h2>Mano frente a postre</h2>
+      <p class="sub">Piedras netas por mano según su pareja tenga la mano (gana los empates) o el postre. Si la diferencia es mucho mayor que la del resto, el modelo depende de la posición.</p></div>
+      <div>${posPanel(id, s)}</div></section>
+  </div>
+
+  <section class="card"><div><h2>Curva de decisión: cuándo envida</h2>
+    <p class="sub">Probabilidad de envidar según la equity de su mano en ese lance. Un jugador sólido sube con fuerza a partir de cierta equity y envida poco por debajo, salvo en los faroles (zona sombreada). Una curva plana significa que envida sin mirar sus cartas.</p></div>
+    ${curve(id, s)}</section>
+
+  <section class="card"><div><h2>Calidad de ejecución</h2>
+    <p class="sub">Errores que no dependen de jugar bien o mal al mus, sino de que el modelo responda en el formato pedido y a tiempo.</p></div>
+    <div class="tiles">
+      <div class="tile"><div class="k">Reintentos</div><div class="v">${isBaseline(id) ? "—" : pct(ex.retry_rate, 1)}</div><div class="d">${nf(ex.retries)} de ${nf(s.decisions)} decisiones necesitaron repetir la pregunta</div></div>
+      <div class="tile"><div class="k">Jugada de respaldo</div><div class="v">0 manos</div><div class="d">Nunca se juega por el modelo</div></div>
+      <div class="tile"><div class="k">Partidas paradas</div><div class="v">${st.length}</div><div class="d">${st.length ? esc([...new Set(st.map(m => m.status))].join(", ")) + "; no puntúan" : "ninguna"}</div></div>
+      <div class="tile"><div class="k">Latencia p50 · p95</div><div class="v">${ex.lat_p50 ? nf(ex.lat_p50, 1) + " s · " + nf(ex.lat_p95, 1) + " s" : "—"}</div><div class="d">Por decisión</div></div>
+      <div class="tile"><div class="k">Tokens por decisión</div><div class="v">${ex.tok_out != null ? nf(ex.tok_out) : "—"}</div><div class="d">${ex.tok_in != null ? `salida (media); entrada ${nf(ex.tok_in)}` : "la herramienta no los informa"}</div></div>
+    </div></section>
+
+  <section class="card"><div><h2>Manos marcadas</h2>
+    <p class="sub">Manos con faroles, órdagos, reintentos o respuestas que cambiaron 2 piedras o más, y las de mayor diferencia. Pulsa una para ver su traza.</p></div>
+    ${mk.length ? `<div style="overflow-x:auto"><table class="ltbl"><thead><tr><th>Mano</th><th>Rival</th><th>Qué pasó</th><th>Marcas</th><th class="r">Piedras</th></tr></thead><tbody>
+      ${mk.map(h => `<tr><td><a href="trazas.html#m=${encodeURIComponent(h.match)}&h=${h.hand}">Mano ${h.hand}</a><div class="muted mono" style="font-size:11px">${esc(matchShort(byMatchId[h.match]))}</div></td>
+        <td><div class="who">${chip(h.opp, "s")}<span style="font-size:13px">${esc(mname(h.opp))}</span></div></td>
+        <td style="max-width:420px">${esc(h.what[0].toUpperCase() + h.what.slice(1))}</td>
+        <td>${h.marks.map(([c, l]) => `<span class="mk ${c}">${l}</span>`).join("")}</td>
+        <td class="r" style="color:${h.net < 0 ? "var(--warn)" : "inherit"}">${sgn(h.net, 0)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="muted">Sin manos marcadas${rival ? " contra este rival" : ""}.</p>`}
+  </section>
+
+  <section class="card"><div><h2>Partidas</h2><p class="sub">Todas las partidas puntuadas del modelo${rival ? " contra " + esc(mname(rival)) : ""}, con su compañero (el mismo modelo) y su rival. Las paradas no cuentan para el Elo, pero su traza se publica igual.</p></div>
+    <div style="overflow-x:auto"><table class="ltbl"><thead><tr><th>Partida</th><th>Rival</th><th>Herramienta</th><th class="r">Piedras</th><th>Resultado</th></tr></thead><tbody>
+    ${msF.concat(st.filter(m => !rival || m.seats.some(x => x.model === rival))).map(m => {
+      const me = m.seats.find(x => x.model === id), team = me.seat % 2, opp = m.seats.find(x => x.model !== id);
+      const res = m.result || {}, mine = team ? res.piedras_b : res.piedras_a, theirs = team ? res.piedras_a : res.piedras_b;
+      const stopped = !["done", "finished", undefined, null].includes(m.status);
+      const out = stopped ? `<span class="mk reint">parada: ${esc(m.status)}</span>` : mine > theirs ? `<span class="mk bien">gana</span>` : mine < theirs ? `<span class="mk mal">pierde</span>` : "empate";
+      const h = ({"claude-cli": "Claude Code", anthropic: "Claude API", "codex-cli": "Codex CLI", qdiv: "QDivZero API", typesafe: "TypeSafe API"})[me.spec.split(":")[0]] || "—";
+      return `<tr><td><a href="trazas.html#m=${encodeURIComponent(m.match_id)}">${esc(matchShort(m))}</a></td>
+        <td>${opp ? `<div class="who">${chip(opp.model, "s")}<span style="font-size:13px">${esc(mname(opp.model))}</span></div>` : "—"}</td>
+        <td style="font-size:13px">${esc(h)}</td><td class="r">${mine ?? "—"}–${theirs ?? "—"}</td><td>${out}</td></tr>`;
+    }).join("")}</tbody></table></div></section>
+  </div>`;
+  document.getElementById("s-model").onchange = e => { location.hash = encodeURIComponent(e.target.value); };
+  document.getElementById("s-rival").onchange = e => { rival = e.target.value; render(); };
+}
+
+window.addEventListener("hashchange", () => { cur = decodeURIComponent(location.hash.slice(1)); rival = ""; render(); window.scrollTo(0, 0); });
+Promise.all([loadData(), fetch("explorer.json").then(r => r.json())])
+  .then(([, x]) => { X = x; cur = decodeURIComponent(location.hash.slice(1)) || null; render(); }).catch(fail);
+</script>
+</body>
+</html>
