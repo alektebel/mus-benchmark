@@ -88,7 +88,7 @@ function drawTable(rows) {
       <div style="text-align:right">Coste / partida</div><div style="text-align:right">Tokens de salida / decisión</div>
       <div style="text-align:right">Reintentos</div></div>
     ${body}</div></div>
-    <p class="note">Partidas espejo = pares de partidas con el mismo reparto y los asientos cambiados. Piedras / mano = diferencia media de piedras por mano frente al rival. Reintentos = respuestas que no se pudieron interpretar y se volvieron a pedir (hasta 3 veces); nunca se juega una jugada de respaldo: si no hay respuesta válida, la partida se para y no cuenta. Coste = lo que informa la API o Claude Code; Codex y QDivZero van por suscripción y no lo informan. Un modelo es provisional hasta acumular ${PROV_GAMES} partidas espejo.</p>`;
+    <p class="note">Partidas espejo = pares de partidas con el mismo reparto y los asientos cambiados. Piedras / mano = diferencia media de piedras por mano frente al rival; cada vaca cuenta como máximo 40 piedras (un órdago ganado no suma más de lo que faltaba para llegar a 40). Reintentos = respuestas que no se pudieron interpretar y se volvieron a pedir (hasta 3 veces); nunca se juega una jugada de respaldo: si no hay respuesta válida, la partida se para y no cuenta. Coste = lo que informa la API o Claude Code; Codex y QDivZero van por suscripción y no lo informan. Un modelo es provisional hasta acumular ${PROV_GAMES} partidas espejo.</p>`;
 }
 
 function scatter(rows, key, opts) {

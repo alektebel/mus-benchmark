@@ -37,8 +37,8 @@ decisiones con su traza completa.
 
 ## Lo primero: la clasificación todavía es provisional
 
-Los dos primeros, Claude Opus 5.5 en esfuerzo alto (Elo 1294) y Claude Fable 5.2
-en esfuerzo bajo (1208), se separan con claridad del grupo de abajo, donde están
+Los dos primeros, Claude Opus 5.5 en esfuerzo alto (Elo 1287) y Claude Fable 5.2
+en esfuerzo bajo (1202), se separan con claridad del grupo de abajo, donde están
 las referencias sin LLM. Entre medias los intervalos se solapan mucho: diez de los
 quince participantes tienen menos de cuatro partidas espejo. Lo marcamos así en
 la web y preferimos decirlo antes que vender un ranking que no aguanta.
@@ -96,7 +96,7 @@ y el envite lo avisaba.
 ## Pensar más no siempre ayuda
 
 Cada modelo de Claude jugó en esfuerzo bajo y alto. Opus y Sonnet salen mejor en
-alto, Haiku queda igual y **Fable juega mejor en bajo**: 1208 de Elo frente a 880,
+alto, Haiku queda igual y **Fable juega mejor en bajo**: 1202 de Elo frente a 878,
 y +0,60 por respuesta frente a +0,22. Con estos tamaños de muestra ninguna
 diferencia es concluyente, pero la de Fable va en la dirección contraria a la
 esperada, y en la web se puede revisar mano a mano.

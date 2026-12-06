@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import os
 import subprocess
 import sys
@@ -71,8 +72,44 @@ def load_ledger(path: Path = LEDGER) -> list[dict]:
             if line.strip()]
 
 
+def vaca_capped(rp: dict) -> tuple[int, int]:
+    """Piedras per team with each vaca worth at most 40 (VACA_TARGET).
+
+    A hand that ends a vaca can overshoot: an accepted órdago scores the whole
+    game on top of what the winner already had (e.g. 36 + 44). Here the
+    winner of a vaca is credited only what it needed to reach 40, so winning
+    by órdago or by counting weighs the same."""
+    from musbench.mus.engine import VACA_TARGET
+    pts, vac, tot = [0, 0], [0, 0], [0, 0]
+    for h in rp["hands"]:
+        g = list(h.get("gain") or [0, 0])
+        va = h.get("vacas_after") or vac
+        for w in (0, 1):
+            if va[w] > vac[w]:
+                g[w] = min(g[w], max(0, VACA_TARGET - pts[w]))
+        tot = [tot[0] + g[0], tot[1] + g[1]]
+        pts, vac = list(h.get("points_after") or pts), list(va)
+    return tot[0], tot[1]
+
+
+_CAPPED: dict = {}
+
+
+def _with_vaca_cap(m: dict) -> dict:
+    path = m.get("replay")
+    if not path or not (ROOT / path).exists():
+        return m
+    if path not in _CAPPED:
+        from musbench.leaderboard import replay
+        _CAPPED[path] = vaca_capped(replay.read(ROOT / path))
+    a, b = _CAPPED[path]
+    return dict(m, piedras_a=a, piedras_b=b,
+                piedras_raw=(m.get("piedras_a"), m.get("piedras_b")))
+
+
 def rated_matches(cfg: dict, ledger: list[dict]) -> list[dict]:
-    """Same protocol, both teams on the roster, and a clean finish."""
+    """Same protocol, both teams on the roster, and a clean finish. Piedras
+    are re-counted with each vaca capped at 40 (see vaca_capped)."""
     roster = set(cfg["models"])
     out = []
     for m in ledger:
@@ -84,7 +121,7 @@ def rated_matches(cfg: dict, ledger: list[dict]) -> list[dict]:
             continue
         if cfg.get("tournament") and m.get("tournament") != cfg["tournament"]:
             continue                      # a fresh tournament: everyone starts level
-        out.append(m)
+        out.append(_with_vaca_cap(m))
     return out
 
 
@@ -192,9 +229,66 @@ def cmd_run(cfg, ledger, args):
           f"next: python -m musbench.leaderboard score")
 
 
+# Provider limits: once a route (codex-cli, anthropic, qdiv, ...) reports a
+# usage/quota/credit limit, no more matches are launched with it, in this run
+# or later ones, until the block file entry is removed (`unblock`).
+BLOCKS = ROOT / "benchmark" / "provider_blocks.json"
+LIMIT_RX = re.compile(r"usage limit|quota|credits|rate.?limit|too many requests|\b429\b|"
+                      r"insufficient|limit reached|billing|try again at", re.I)
+
+
+def load_blocks() -> dict:
+    try:
+        return json.loads(BLOCKS.read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def _route(spec: str) -> str:
+    return spec.split(":", 1)[0] if ":" in spec else spec
+
+
+def _limit_route(reason: str | None) -> str | None:
+    """'A0/codex-cli:gpt-6-sol: exit 1: ... purchase more credits' -> 'codex-cli'."""
+    if not reason or not LIMIT_RX.search(reason):
+        return None
+    m = re.match(r"\s*[AB]\d/([\w.-]+):", reason)
+    return m.group(1) if m else "unknown"
+
+
+def block_route(route: str, reason: str) -> None:
+    from datetime import datetime, timezone
+    b = load_blocks()
+    if route not in b:
+        b[route] = {"since": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                    "reason": reason[:300]}
+        BLOCKS.write_text(json.dumps(b, indent=1, ensure_ascii=False) + "\n")
+
+
+def cmd_limits(cfg, ledger, args):
+    b = load_blocks()
+    if args.clear:
+        if b.pop(args.clear, None) is not None:
+            BLOCKS.write_text(json.dumps(b, indent=1, ensure_ascii=False) + "\n")
+            print(f"unblocked {args.clear}")
+        else:
+            print(f"{args.clear} was not blocked")
+        return
+    print("\n".join(f"{k}: blocked since {v['since']} ({v['reason'][:120]})" for k, v in b.items())
+          or "no provider blocked")
+
+
 def run_jobs(cfg, jobs, workers, outdir: Path, job_timeout: float,
              retry: bool = True) -> int:
     """Play (team_a, team_b, seed) jobs, appending each finish to the ledger."""
+    blocked = set(load_blocks())
+    uses = lambda job: {_route(cfg["models"][job[0]]["spec"]),  # noqa: E731
+                        _route(cfg["models"][job[1]]["spec"])}
+    skip = [j for j in jobs if uses(j) & blocked]
+    if skip:
+        print(f"[limits] skipping {len(skip)} match(es) on blocked provider(s) "
+              f"{sorted(blocked)}; see {BLOCKS.name}", flush=True)
+        jobs = [j for j in jobs if not uses(j) & blocked]
     from concurrent.futures import ThreadPoolExecutor, as_completed
     from musbench.harness.tournament import run_job
     # subprocesses run `-m musbench.harness.*`; make src importable
@@ -231,6 +325,13 @@ def run_jobs(cfg, jobs, workers, outdir: Path, job_timeout: float,
             print(f"  seed {s} {a} vs {b}: {status}"
                   + (f" piedras {r.get('piedras_a')}-{r.get('piedras_b')}" if r else ""),
                   flush=True)
+            route = _limit_route((r or {}).get("abort_reason") or entry.get("error"))
+            if route and route not in blocked:
+                blocked.add(route)
+                block_route(route, (r or {}).get("abort_reason") or "")
+                dropped = sum(f.cancel() for f, job in futs.items() if route in uses(job))
+                print(f"[limits] {route} hit a usage limit: no more matches with it "
+                      f"({dropped} queued cancelled)", flush=True)
             why = _guard_check(status, r)
             if why and not GUARD["stopped"]:
                 GUARD["stopped"] = why
@@ -240,6 +341,9 @@ def run_jobs(cfg, jobs, workers, outdir: Path, job_timeout: float,
     if GUARD["stopped"]:
         return ok
     if failed and retry:
+        failed = [j for j in failed if not uses(j) & blocked]
+        if not failed:
+            return ok
         print(f"[leaderboard] replaying {len(failed)} provider failure(s) in 60 s", flush=True)
         time.sleep(60)
         ok += run_jobs(cfg, failed, workers, outdir / "retry", job_timeout, retry=False)
@@ -685,6 +789,8 @@ def main(argv=None):
     bf.add_argument("dir")
     i = sub.add_parser("icon", help="download a LobeHub logo, e.g. perplexity-color")
     i.add_argument("slug")
+    lim = sub.add_parser("limits", help="providers blocked after a usage limit")
+    lim.add_argument("--clear", metavar="ROUTE", help="unblock a route, e.g. codex-cli")
     s = sub.add_parser("score")
     s.add_argument("--readme", default="README.md")
     s.add_argument("--svg", default="docs/leaderboard.svg")
@@ -693,7 +799,7 @@ def main(argv=None):
     cfg, ledger = load_config(), load_ledger()
     {"list": cmd_list, "add": cmd_add, "schedule": cmd_schedule,
      "run": cmd_run, "score": cmd_score, "icon": cmd_icon,
-     "swiss": cmd_swiss, "elo": cmd_elo, "backfill": cmd_backfill,
+     "swiss": cmd_swiss, "elo": cmd_elo, "backfill": cmd_backfill, "limits": cmd_limits,
      "check": lambda cfg, ledger, args: print("available:", available(cfg, list(cfg["models"])))}[args.cmd](cfg, ledger, args)
 
 

@@ -57,3 +57,24 @@ class QdivRoutesTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ProviderLimitTest(unittest.TestCase):
+    def test_limit_reason_names_the_route(self):
+        from musbench.leaderboard import cli
+        r = ("A0/codex-cli:gpt-6-sol: exit 1: visit https://chatgpt.com/settings/usage "
+             "to purchase more credits or try again at Nov 25")
+        self.assertEqual(cli._limit_route(r), "codex-cli")
+        self.assertIsNone(cli._limit_route("B1/claude-cli:claude-sonnet-5-5: timeout"))
+        self.assertEqual(cli._limit_route("B1/anthropic:claude-opus-5-5: 429 Too Many Requests"),
+                         "anthropic")
+
+
+class VacaCapTest(unittest.TestCase):
+    def test_ordago_overshoot_is_capped_at_40(self):
+        from musbench.leaderboard import cli
+        rp = {"hands": [
+            {"gain": [36, 33], "points_after": [36, 33], "vacas_after": [0, 0]},
+            {"gain": [44, 2], "points_after": [0, 0], "vacas_after": [1, 0]},
+            {"gain": [5, 3], "points_after": [5, 3], "vacas_after": [1, 0]}]}
+        self.assertEqual(cli.vaca_capped(rp), (36 + 4 + 5, 33 + 2 + 3))
