@@ -1,28 +1,30 @@
 #!/usr/bin/env bash
 # Runs ON the live-table instance (piped over ssh): deploy one commit.
 #   ssh host 'bash -s' -- <sha> < deploy/live-remote.sh
-# Secrets are not handled here: the pipeline writes /etc/mus/secrets.env
-# (mode 600) beforehand; this only makes the service read it.
+# Secrets never pass through here: on every start the service runs
+# deploy/fetch-secrets.sh, which reads AWS Secrets Manager `mus/live` with the
+# instance role and writes /etc/mus/secrets.env (mode 600).
 set -euo pipefail
 SHA="${1:?commit sha}"
 APP=/opt/mus/app
 
+echo "--- code -> $SHA"
+sudo -u mus git -C "$APP" fetch -q origin
+sudo -u mus git -C "$APP" checkout -q master
+sudo -u mus git -C "$APP" reset -q --hard "$SHA"
 # service reads the pipeline's secrets and keeps the Claude spend total on
 # disk that survives reboots and deploys (/tmp does not)
 sudo mkdir -p /var/lib/mus /etc/systemd/system/mus-table.service.d
 sudo chown mus:mus /var/lib/mus
 sudo tee /etc/systemd/system/mus-table.service.d/10-pipeline.conf >/dev/null <<'CONF'
 [Service]
+ExecStartPre=+/opt/mus/app/deploy/fetch-secrets.sh
 EnvironmentFile=-/etc/mus/secrets.env
 Environment=MUS_ANTHROPIC_SPEND_STATE=/var/lib/mus/anthropic-spend.json
 Environment=MUS_ANTHROPIC_BUDGET_EUR=10
 CONF
 sudo systemctl daemon-reload
 
-echo "--- code -> $SHA"
-sudo -u mus git -C "$APP" fetch -q origin
-sudo -u mus git -C "$APP" checkout -q master
-sudo -u mus git -C "$APP" reset -q --hard "$SHA"
 echo "--- dependencies"
 sudo -u mus /opt/mus/venv/bin/pip install -q -r "$APP/requirements.txt"
 echo "--- restart"

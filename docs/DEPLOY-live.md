@@ -189,12 +189,14 @@ Every push to `master` runs `.github/workflows/ci.yml`: job `test`, then job
 the Actions tab or with `gh run watch`. Manual run: Actions > ci > Run workflow,
 or `gh workflow run ci`.
 
-`deploy-live` writes `/etc/mus/secrets.env` (mode 600) from the environment's
-secrets `QDIV_KEY` and `ANTHROPIC_API_KEY`, then pipes `deploy/live-remote.sh`
-over ssh: systemd drop-in that loads that file, `git reset` to the commit,
-`pip install -r requirements.txt`, restart, health check. Secret
-`MUS_EC2_SSH_KEY` is the ec2-user key; variables `MUS_EC2_HOST` and
-`MUS_EC2_HOST_KEY` pin the host. Port 22 must accept GitHub's runners.
+`deploy-live` pipes `deploy/live-remote.sh` over ssh: `git reset` to the
+commit, systemd drop-in, `pip install -r requirements.txt`, restart, health
+check. The API keys (`QDIV_key`, `ANTHROPIC_API_KEY`) live only in AWS Secrets
+Manager as `mus/live` (eu-west-1); the service's `ExecStartPre`
+(`deploy/fetch-secrets.sh`) reads it with the instance role `mus-table-role`
+(inline policy `read-mus-live-secret`, that one secret) into
+`/etc/mus/secrets.env`. Rotate a key: update the secret, restart `mus-table`.
+The job runs only when the `live` variable `MUS_DEPLOY_ENABLED` is `true`.
 
 Claude spend on the public table is capped at 10 EUR in total
 (`MUS_ANTHROPIC_BUDGET_EUR`), counted from the API's token usage and kept in
