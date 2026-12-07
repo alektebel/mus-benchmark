@@ -246,3 +246,8 @@ pre.prompt{background:#16181D;color:#E8E8E3;border-radius:10px;padding:16px;font
 .ext .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ext .vv{font-family:var(--mono);font-size:11px}
 @media (max-width:1100px){.strip{grid-template-columns:200px 1fr 80px}.strip .ext{grid-column:1/-1}}
+/* people at the live table (outside the Elo) */
+.trow.human{background:var(--tint);border-top:1px dashed var(--line)}
+.htable{width:100%;border-collapse:collapse;font-size:14px}
+.htable th{text-align:left;font-size:12px;font-weight:600;color:var(--muted);padding:0 8px 8px 0;border-bottom:1px solid var(--line)}
+.htable td{padding:8px 8px 8px 0;border-bottom:1px solid var(--grid);font-family:var(--mono);font-size:13px}

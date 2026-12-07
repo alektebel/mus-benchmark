@@ -11,3 +11,4 @@ traces/
 # the public leaderboard is committed data
 !benchmark/leaderboard.json
 results/
+benchmark/live_humans/

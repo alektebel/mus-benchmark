@@ -52,6 +52,49 @@ function drawBars(rows) {
     <p class="note">El eje empieza en ${y0} porque el Elo no tiene cero: la altura de una barra no es proporcional a su fuerza. Compara diferencias de puntos, no alturas. La raya vertical es el intervalo de confianza del 95 %. Barras rayadas: provisionales (menos de ${PROV_GAMES} partidas espejo).</p>`;
 }
 
+// people at the live table: one row, outside the Elo (different format)
+function wilson(k, n) {
+  if (!n) return [0, 0];
+  const z = 1.96, p = k / n, d = 1 + z * z / n;
+  const c = (p + z * z / (2 * n)) / d, h = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d;
+  return [Math.max(0, c - h), Math.min(1, c + h)];
+}
+function humanRow() {
+  const H = D.humans;
+  if (!H || !H.games) return "";
+  return `<div class="trow human">
+      <div class="rk" title="Fuera del Elo: otro formato de partida">—</div>
+      <div class="who"><span class="chip" style="background:#16181D;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:12px" aria-hidden="true">👤</span><div style="display:flex;flex-direction:column;min-width:0">
+        <a class="n" href="#t-personas">Personas</a>
+        <div class="p">Mesa en vivo · fuera del Elo</div></div></div>
+      <div class="ciwrap"><div class="cival" style="text-align:left">${H.wins}-${H.losses} <span class="muted">en ${H.games} partidas</span></div></div>
+      <div class="r"><span class="muted">—</span></div>
+      <div class="r"><span class="muted">—</span></div>
+      <div class="r"><span class="muted">—</span></div>
+      <div class="r"><span class="muted">—</span></div>
+      <div class="r"><span class="muted">—</span></div>
+    </div>`;
+}
+function humansCard() {
+  const H = D.humans;
+  if (!H || !H.games) return "";
+  const [lo, hi] = wilson(H.wins, H.games);
+  const rows = H.by_rival.map(r => `<tr><td>${esc(r.model)}</td><td class="muted">${esc(r.provider)}</td><td style="text-align:right">${r.games}</td><td style="text-align:right">${r.wins}-${r.losses}</td></tr>`).join("");
+  const d = s => s ? new Date(s).toLocaleDateString("es-ES", {day: "numeric", month: "short", year: "numeric"}) : "—";
+  return `<section class="card" aria-labelledby="t-personas">
+    <div><h2 id="t-personas">Personas contra modelos</h2>
+    <p class="sub">Partidas jugadas por visitantes en la <a href="/mus/">mesa en vivo</a>, entre el ${d(H.first)} y el ${d(H.last)}. Cada persona juega con un modelo de compañero contra dos modelos rivales.</p></div>
+    <section class="tiles" aria-label="Personas">
+      <div class="tile"><div class="k">Partidas</div><div class="v">${H.games} <small>· ${H.sessions} visitantes</small></div></div>
+      <div class="tile"><div class="k">Ganadas · perdidas</div><div class="v">${H.wins} <small>· ${H.losses}</small></div></div>
+      <div class="tile"><div class="k">Victorias</div><div class="v">${pct(H.wins / H.games)} <small>IC 95 % ${pct(lo)}–${pct(hi)}</small></div></div>
+      <div class="tile"><div class="k">Manos · jugadas propias</div><div class="v">${nf(H.hands)} <small>· ${nf(H.moves)}</small></div></div>
+    </section>
+    <table class="htable"><thead><tr><th>Modelo rival</th><th>Proveedor</th><th style="text-align:right">Partidas</th><th style="text-align:right">Ganadas-perdidas (personas)</th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="note">No entra en el Elo porque es otro formato: partidas cortas y sin espejo, la persona juega con un modelo de compañero, el prompt es el de la mesa en vivo y, si la API de un modelo falla, la mesa juega por él una jugada legal. Solo cuentan partidas terminadas con ganador, con dos rivales LLM y en las que la persona hizo al menos ${H.min_moves} jugadas propias (si tarda demasiado, la mesa juega por ella). «Visitantes» son sesiones de navegador: una persona puede contar más de una vez, y entre ellas puede haber partidas de prueba. Se guarda solo el recuento: ni apodos, ni chat, ni direcciones.</p>
+  </section>`;
+}
+
 function drawTable(rows) {
   const [x0, x1] = niceRange(Math.min(...rows.map(r => r.ci_low)) - 10, Math.max(...rows.map(r => r.ci_high)) + 10);
   const sc = v => clamp((v - x0) / (x1 - x0) * 100);
@@ -87,7 +130,7 @@ function drawTable(rows) {
       <div style="text-align:right">Partidas espejo</div><div style="text-align:right">Piedras / mano</div>
       <div style="text-align:right">Coste / partida</div><div style="text-align:right">Tokens de salida / decisión</div>
       <div style="text-align:right">Reintentos</div></div>
-    ${body}</div></div>
+    ${body}${humanRow()}</div></div>
     <p class="note">Partidas espejo = pares de partidas con el mismo reparto y los asientos cambiados. Piedras / mano = diferencia media de piedras por mano frente al rival; cada vaca cuenta como máximo 40 piedras (un órdago ganado no suma más de lo que faltaba para llegar a 40). Reintentos = respuestas que no se pudieron interpretar y se volvieron a pedir (hasta 3 veces); nunca se juega una jugada de respaldo: si no hay respuesta válida, la partida se para y no cuenta. Coste = lo que informa la API o Claude Code; Codex y QDivZero van por suscripción y no lo informan. Un modelo es provisional hasta acumular ${PROV_GAMES} partidas espejo.</p>`;
 }
 
@@ -156,6 +199,8 @@ function render() {
       <div class="note">Punto = Elo · barra = IC 95 %</div></div>
     ${drawTable(rows)}
   </section>
+
+  ${humansCard()}
 
   <section class="card" aria-labelledby="t-coste">
     <div><h2 id="t-coste">Cuánto juega por lo que cuesta</h2>

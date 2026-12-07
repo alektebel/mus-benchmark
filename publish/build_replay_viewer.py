@@ -122,6 +122,9 @@ def main():
             "skill_defs": {k: {"name": n, "unit": u, "def": d}
                            for k, (n, u, d) in skills.SKILLS.items()},
             "stats": stats,
+            # people at the live table, counts only (python -m musbench.leaderboard.humans)
+            "humans": (json.loads((ROOT / "benchmark" / "live_humans.json").read_text())
+                       if (ROOT / "benchmark" / "live_humans.json").exists() else None),
             "updated": max((r.get("finished_at") or "" for r in rated), default="")}
     (out / "data.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
     site = ROOT / "publish" / "leaderboard_site"
