@@ -21,7 +21,6 @@ jobs:
         run: |
           python -m pip install -U pip
           pip install -e .
-          pip install requests
 
       - name: Unit + live + e2e
         env:
@@ -44,3 +43,56 @@ jobs:
           MUS_BACKEND=https://example.test PAGES_DIR=/tmp/mus-pages-ci \
             bash publish/build_static_play.sh /tmp/mus-pages-ci/index.html
           grep -q "const API = 'https://example.test';" /tmp/mus-pages-ci/index.html
+
+  # Deploy the live table (diegoatencia.dev/mus/ backend) after the tests pass
+  # on master. Secrets live in the "live" environment (Settings > Environments):
+  #   MUS_EC2_SSH_KEY   private key for ec2-user on the instance
+  #   QDIV_KEY          QDivZero key (unlimited:* routes only)
+  #   ANTHROPIC_API_KEY Claude key; spend capped at 10 EUR by the server
+  # and variables MUS_EC2_HOST (IP) and MUS_EC2_HOST_KEY (ssh-keyscan line).
+  deploy-live:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: live
+      url: https://diegoatencia.dev/mus/
+    concurrency:
+      group: deploy-live
+      cancel-in-progress: false
+    env:
+      HOST: ${{ vars.MUS_EC2_HOST }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: SSH setup
+        env:
+          SSH_KEY: ${{ secrets.MUS_EC2_SSH_KEY }}
+          HOST_KEY: ${{ vars.MUS_EC2_HOST_KEY }}
+        run: |
+          test -n "$SSH_KEY" || { echo "::error::secret MUS_EC2_SSH_KEY is not set in environment 'live'"; exit 1; }
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_live && chmod 600 ~/.ssh/id_live
+          printf '%s\n' "$HOST_KEY" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/id_live -o ConnectTimeout=15 ec2-user@"$HOST" true \
+            || { echo "::error::cannot ssh to $HOST (port 22 closed to GitHub runners, or wrong key)"; exit 1; }
+
+      - name: Write secrets on the instance
+        env:
+          QDIV_KEY: ${{ secrets.QDIV_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          { [ -n "$QDIV_KEY" ] && printf 'QDIV_key=%s\n' "$QDIV_KEY"
+            [ -n "$ANTHROPIC_API_KEY" ] && printf 'ANTHROPIC_API_KEY=%s\n' "$ANTHROPIC_API_KEY"
+            true; } | ssh -i ~/.ssh/id_live ec2-user@"$HOST" \
+            'sudo install -m 600 -o root -g root /dev/stdin /etc/mus/secrets.env'
+          echo "secrets.env written (values not shown)"
+
+      - name: Deploy ${{ github.sha }}
+        run: ssh -i ~/.ssh/id_live ec2-user@"$HOST" 'bash -s' -- "$GITHUB_SHA" < deploy/live-remote.sh
+
+      - name: Public check
+        run: |
+          curl -fsS "https://$HOST.sslip.io/healthz" && echo
+          curl -fsS "https://$HOST.sslip.io/api/status" && echo

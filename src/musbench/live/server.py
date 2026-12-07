@@ -1407,6 +1407,11 @@ def _client_ip(handler) -> str:
         return "?"
 
 
+def live_public_mod():
+    import musbench.live.public as m
+    return m
+
+
 def _status_payload() -> dict:
     """Public health/'is it worth playing right now' summary."""
     if not _public:
@@ -1414,6 +1419,7 @@ def _status_payload() -> dict:
     out = {"public": True, "ok": True}
     out.update(_registry.status())
     out["budget"] = _budget.status()
+    out["claude"] = live_public_mod().anthropic_cap().status()
     return out
 
 

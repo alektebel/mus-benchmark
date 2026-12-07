@@ -7,7 +7,7 @@ name = "musbench"
 version = "0.1.0"
 description = "LLM cooperation in 2v2 mus under partial observability"
 requires-python = ">=3.10"
-dependencies = ["requests", "anthropic>=2.17", "tomli; python_version < '3.11'"]
+dependencies = ["requests", "anthropic>=2.17", "numpy", "tomli; python_version < '3.11'"]
 
 [project.optional-dependencies]
 # trace analysis in a self-hosted Langfuse (src/musbench/analysis/langfuse_export.py)

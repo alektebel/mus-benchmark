@@ -107,6 +107,8 @@ ANTHROPIC_LIVE = [s.strip() for s in os.environ.get(
 def _anthropic_live() -> list[str]:
     if not any(os.environ.get(k, "").strip() for k in ("ANTHROPIC_API_KEY", "ANTHROPIC_key")):
         return []
+    if anthropic_cap().exhausted(NEW_GAME_MARGIN_USD):
+        return []
     return [s for s in ANTHROPIC_LIVE if s.startswith("anthropic:")]
 
 
@@ -213,6 +215,73 @@ class Budget:
                     "daily": self.daily,
                     "remaining": max(0, self.daily - self._calls),
                     "exhausted": self._calls >= self.daily}
+
+
+# Claude (Anthropic API) spend cap for the public table, lifetime and not
+# daily. Counted in USD from the API's own token usage; the euro cap is turned
+# into dollars at USD_PER_EUR, 1.0 by default, which stops below 10 EUR at any
+# rate above parity. New games stop seating Claude NEW_GAME_MARGIN_USD before
+# the cap; once the cap itself is reached every Claude call is refused.
+ANTHROPIC_BUDGET_EUR = float(os.environ.get("MUS_ANTHROPIC_BUDGET_EUR", "10"))
+USD_PER_EUR = float(os.environ.get("MUS_USD_PER_EUR", "1.0"))
+NEW_GAME_MARGIN_USD = float(os.environ.get("MUS_ANTHROPIC_NEW_GAME_MARGIN_USD", "0.75"))
+SPEND_STATE = os.environ.get(
+    "MUS_ANTHROPIC_SPEND_STATE",
+    os.path.join(os.path.dirname(STATE_PATH) or ".", "mus-anthropic-spend.json"))
+
+
+class SpendCap:
+    """Persisted running total of Claude spend, in USD."""
+
+    def __init__(self, cap_usd: float, path: str):
+        self.cap_usd = cap_usd
+        self.path = path
+        self._lock = threading.Lock()
+        self._spent = 0.0
+        try:
+            with open(path) as fh:
+                self._spent = float(json.load(fh).get("spent_usd", 0.0))
+        except (OSError, ValueError, TypeError, AttributeError):
+            pass
+
+    def add(self, usd: float) -> None:
+        if not usd or usd <= 0:
+            return
+        with self._lock:
+            self._spent += usd
+            try:
+                tmp = f"{self.path}.tmp"
+                with open(tmp, "w") as fh:
+                    json.dump({"spent_usd": round(self._spent, 6),
+                               "cap_usd": self.cap_usd}, fh)
+                os.replace(tmp, self.path)
+            except OSError:
+                pass
+
+    def spent(self) -> float:
+        with self._lock:
+            return self._spent
+
+    def exhausted(self, margin: float = 0.0) -> bool:
+        return self.spent() >= self.cap_usd - margin
+
+    def status(self) -> dict:
+        sp = self.spent()
+        return {"cap_eur": ANTHROPIC_BUDGET_EUR, "spent_usd": round(sp, 2),
+                "seating": not self.exhausted(NEW_GAME_MARGIN_USD),
+                "exhausted": sp >= self.cap_usd}
+
+
+_anthropic_cap: SpendCap | None = None
+_cap_lock = threading.Lock()
+
+
+def anthropic_cap() -> SpendCap:
+    global _anthropic_cap
+    with _cap_lock:
+        if _anthropic_cap is None:
+            _anthropic_cap = SpendCap(ANTHROPIC_BUDGET_EUR * USD_PER_EUR, SPEND_STATE)
+        return _anthropic_cap
 
 
 class IPLimiter:
@@ -398,9 +467,19 @@ def budgeted_agent(agent, budget: Budget):
         return agent
     inner = agent.decide
 
-    def decide(prompt: str):
+    def decide(prompt: str, *a, **kw):
         budget.spend(1)
-        return inner(prompt)
+        if getattr(agent, "provider", None) != "anthropic":
+            return inner(prompt, *a, **kw)
+        cap = anthropic_cap()
+        if cap.exhausted():
+            from musbench.live.apifail import FatalAPIError
+            raise FatalAPIError("Claude budget for the public table is used up")
+        before = getattr(agent, "cost_usd", 0.0) or 0.0
+        try:
+            return inner(prompt, *a, **kw)
+        finally:
+            cap.add((getattr(agent, "cost_usd", 0.0) or 0.0) - before)
 
     agent.decide = decide
     return agent

@@ -85,13 +85,8 @@ _ssh() {
   ssh -o StrictHostKeyChecking=accept-new "${USER}@${HOST}" "$@"
 }
 
-_ssh "sudo -u mus git -C ${APP_DIR} fetch origin && \
-      sudo -u mus git -C ${APP_DIR} checkout -q master && \
-      sudo -u mus git -C ${APP_DIR} reset --hard ${remote_sha} && \
-      sudo -u mus /opt/mus/venv/bin/pip install -q -r ${APP_DIR}/requirements.txt && \
-      sudo systemctl restart mus-table && \
-      sleep 1 && \
-      curl -fsS ${BACKEND_URL}/healthz && echo"
+_ssh 'bash -s' -- "$remote_sha" < deploy/live-remote.sh
+curl -fsS "${BACKEND_URL}/healthz" && echo
 
 echo "==> backend healthy at ${BACKEND_URL}/healthz"
 

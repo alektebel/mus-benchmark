@@ -179,3 +179,23 @@ python -m musbench.live.server --port 8132 --seats human,heuristic,heuristic,heu
 
 python -m unittest tests.test_live_public -v
 ```
+
+---
+
+## Pipeline (since 2026-12-07)
+
+Every push to `master` runs `.github/workflows/ci.yml`: job `test`, then job
+`deploy-live` (GitHub environment `live`, restricted to `master`). Watch it in
+the Actions tab or with `gh run watch`. Manual run: Actions > ci > Run workflow,
+or `gh workflow run ci`.
+
+`deploy-live` writes `/etc/mus/secrets.env` (mode 600) from the environment's
+secrets `QDIV_KEY` and `ANTHROPIC_API_KEY`, then pipes `deploy/live-remote.sh`
+over ssh: systemd drop-in that loads that file, `git reset` to the commit,
+`pip install -r requirements.txt`, restart, health check. Secret
+`MUS_EC2_SSH_KEY` is the ec2-user key; variables `MUS_EC2_HOST` and
+`MUS_EC2_HOST_KEY` pin the host. Port 22 must accept GitHub's runners.
+
+Claude spend on the public table is capped at 10 EUR in total
+(`MUS_ANTHROPIC_BUDGET_EUR`), counted from the API's token usage and kept in
+`/var/lib/mus/anthropic-spend.json`; `GET /api/status` shows it under `claude`.

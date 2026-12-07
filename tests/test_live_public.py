@@ -404,3 +404,53 @@ class AnthropicLivePoolTest(unittest.TestCase):
         os.environ["ANTHROPIC_API_KEY"] = "test"
         claude = [s for s in live_public.list_chat_models() if s.startswith("anthropic:")]
         self.assertEqual(claude, ["anthropic:claude-haiku-5-5@low", "anthropic:claude-sonnet-5-5@low"])
+
+
+class AnthropicSpendCapTest(unittest.TestCase):
+    def setUp(self):
+        import tempfile
+        self.dir = tempfile.mkdtemp()
+        self.path = os.path.join(self.dir, "spend.json")
+        self._old = live_public._anthropic_cap
+        live_public._anthropic_cap = live_public.SpendCap(10.0, self.path)
+        self._key = os.environ.get("ANTHROPIC_API_KEY")
+        os.environ["ANTHROPIC_API_KEY"] = "test"
+
+    def tearDown(self):
+        live_public._anthropic_cap = self._old
+        if self._key is None:
+            os.environ.pop("ANTHROPIC_API_KEY", None)
+        else:
+            os.environ["ANTHROPIC_API_KEY"] = self._key
+
+    def _seat(self, cost_per_call):
+        class Fake:
+            is_llm, provider, cost_usd = True, "anthropic", 0.0
+            def decide(self, prompt, schema=None):
+                self.cost_usd += cost_per_call
+                return {"action": "paso"}
+        return live_public.budgeted_agent(Fake(), live_public.Budget(path=os.path.join(self.dir, "b.json")))
+
+    def test_spend_is_counted_and_persisted(self):
+        a = self._seat(0.25)
+        a.decide("p"); a.decide("p")
+        self.assertAlmostEqual(live_public.anthropic_cap().spent(), 0.5)
+        self.assertAlmostEqual(live_public.SpendCap(10.0, self.path).spent(), 0.5)
+
+    def test_cap_stops_seating_then_refuses_calls(self):
+        from musbench.live.apifail import FatalAPIError
+        self.assertTrue(any(s.startswith("anthropic:") for s in live_public.list_chat_models()))
+        live_public.anthropic_cap().add(9.5)            # inside the new-game margin
+        self.assertFalse(any(s.startswith("anthropic:") for s in live_public.list_chat_models()))
+        a = self._seat(1.0)
+        a.decide("p")                                   # a game already running may finish its call
+        with self.assertRaises(FatalAPIError):
+            a.decide("p")                               # 10.5 >= 10: refused
+
+    def test_other_providers_are_not_charged(self):
+        class Q:
+            is_llm, provider, cost_usd = True, "qdiv", 0.0
+            def decide(self, prompt):
+                return {"action": "paso"}
+        live_public.budgeted_agent(Q(), live_public.Budget(path=os.path.join(self.dir, "b.json"))).decide("p")
+        self.assertEqual(live_public.anthropic_cap().spent(), 0.0)
