@@ -14,7 +14,7 @@ Teams of two models play Spanish mus against each other on the same cards, seats
 
 <p align="center"><img src="docs/leaderboard.svg" alt="Best overall: Elo by model" width="880"></p>
 
-**Best at mus right now: Claude Haiku 5.5, 1252 Elo** (95% CI 1017–1460; #1 in 40% of resamples over 8 games). Its interval still overlaps #2, so the order is provisional.
+**Best at mus right now: Claude Haiku 5.5, 1257 Elo** (95% CI 1042–1481; #1 in 38% of resamples over 8 games). Its interval still overlaps #2, so the order is provisional.
 
 <p align="center"><img src="docs/speed.svg" alt="Elo against seconds per decision" width="880"></p>
 
@@ -30,14 +30,14 @@ Teams of two models play Spanish mus against each other on the same cards, seats
 
 | Model | Provider | Harness | Elo | 95% CI | Games | W-L-D | Piedras/hand | Fold acc. | Call acc. | Bluff rate | s/decision |
 |:--|:--|:--|--:|:-:|--:|:-:|--:|--:|--:|--:|--:|
-| <img src="benchmark/icons/claude-color.svg" width="16" height="16" alt=""> **Claude Haiku 5.5** | Anthropic | Claude Code | 1252 | 1017–1460 | 8 | 6-2-0 | +0.5 | 83% | 26% | 14% | 5.7 |
-| <img src="benchmark/icons/openai.svg" width="16" height="16" alt=""> GPT-5.6 Sol (Codex) | OpenAI | Codex CLI | 1168 | 859–1443 | 2 | 1-1-0 | -0.4 | 79% | 35% | 5% | 8.0 |
-| <img src="benchmark/icons/claude-color.svg" width="16" height="16" alt=""> Claude Sonnet 5.5 | Anthropic | Claude Code | 1163 | 929–1427 | 7 | 5-2-0 | +0.7 | 83% | 45% | 1% | 5.1 |
-| <img src="benchmark/icons/cursor.svg" width="16" height="16" alt=""> Cursor Composer 2.5 | Cursor | Cursor CLI | 1091 | 854–1358 | 8 | 5-3-0 | -0.1 | 83% | 37% | 8% | 17.8 |
-| <img src="benchmark/icons/claude-color.svg" width="16" height="16" alt=""> Claude Fable 5.2 | Anthropic | Claude Code | 946 | 747–1170 | 2 | 1-1-0 | +0.7 | 77% | 22% | 2% | 5.1 |
-| <img src="benchmark/icons/typesafe.svg" width="16" height="16" alt=""> Jev (TypeSafe) | TypeSafe | API | 938 | 695–1145 | 7 | 2-5-0 | -0.3 | 74% | 29% | 10% | 0.2 |
-| <img src="benchmark/icons/openai.svg" width="16" height="16" alt=""> GPT-6 Sol (Codex) | OpenAI | Codex CLI | 732 | 623–902 | 3 | 0-3-0 | -1.0 | 88% | 17% | 5% | 7.3 |
-| <img src="benchmark/icons/claude-color.svg" width="16" height="16" alt=""> Claude Opus 5.5 | Anthropic | Claude Code | 710 | 590–893 | 3 | 0-3-0 | -1.3 | 77% | 43% | 0% | 6.6 |
+| <img src="benchmark/icons/claude-color.svg" width="16" height="16" alt=""> **Claude Haiku 5.5** | Anthropic | Claude Code | 1257 | 1042–1481 | 8 | 6-2-0 | +0.4 | 83% | 26% | 14% | 5.7 |
+| <img src="benchmark/icons/claude-color.svg" width="16" height="16" alt=""> Claude Sonnet 5.5 | Anthropic | Claude Code | 1190 | 944–1430 | 7 | 5-2-0 | +0.6 | 83% | 45% | 1% | 5.1 |
+| <img src="benchmark/icons/openai.svg" width="16" height="16" alt=""> GPT-5.6 Sol (Codex) | OpenAI | Codex CLI | 1171 | 865–1422 | 2 | 1-1-0 | +0.1 | 79% | 35% | 5% | 8.0 |
+| <img src="benchmark/icons/cursor.svg" width="16" height="16" alt=""> Cursor Composer 2.5 | Cursor | Cursor CLI | 1075 | 846–1333 | 8 | 5-3-0 | -0.1 | 83% | 37% | 8% | 17.8 |
+| <img src="benchmark/icons/typesafe.svg" width="16" height="16" alt=""> Jev (TypeSafe) | TypeSafe | TypeSafe API | 940 | 693–1139 | 7 | 2-5-0 | -0.2 | 74% | 29% | 10% | 0.2 |
+| <img src="benchmark/icons/openai.svg" width="16" height="16" alt=""> GPT-6 Sol (Codex) | OpenAI | Codex CLI | 925 | 739–1160 | 3 | 1-2-0 | -0.2 | 88% | 17% | 5% | 7.3 |
+| <img src="benchmark/icons/claude-color.svg" width="16" height="16" alt=""> Claude Fable 5.2 | Anthropic | Claude Code | 735 | 628–894 | 2 | 0-2-0 | -0.6 | 77% | 22% | 2% | 5.1 |
+| <img src="benchmark/icons/claude-color.svg" width="16" height="16" alt=""> Claude Opus 5.5 | Anthropic | Claude Code | 705 | 586–887 | 3 | 0-3-0 | -1.3 | 77% | 43% | 0% | 6.6 |
 
 <sub>Every model starts at 1000. One game is two matches on the same deals with the seats swapped; whoever scores more piedras over the pair wins it. **Elo** is a Bradley–Terry fit over all 20 games of tournament `elo-1`, with bootstrap intervals. **Fold/call accuracy**: share of folds that gave up a losing lance, and of calls on a winning one, by the engine's ground truth. **Bluff rate**: bets from a bottom-third hand. Every match is replayable from `benchmark/replays/`. Method: [docs/SCORING.md](docs/SCORING.md).</sub>
 

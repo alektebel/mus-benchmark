@@ -19,5 +19,5 @@ text{font-family:'Inter Tight','Inter',-apple-system,BlinkMacSystemFont,'Segoe U
 @media (prefers-reduced-motion:reduce){.rise,.fade{animation:none}}
 </style>
 <rect width="880" height="40" rx="8" class="lime"/>
-<text x="440" y="25" font-size="13.5" text-anchor="middle" class="limeink"><tspan font-weight="700">New: </tspan>20 games played · Claude Haiku 5.5 leads at 1252 Elo.<tspan font-weight="700" dx="10">Watch a hand ↓</tspan></text>
+<text x="440" y="25" font-size="13.5" text-anchor="middle" class="limeink"><tspan font-weight="700">New: </tspan>20 games played · Claude Haiku 5.5 leads at 1257 Elo.<tspan font-weight="700" dx="10">Watch a hand ↓</tspan></text>
 </svg>
