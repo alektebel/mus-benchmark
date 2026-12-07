@@ -1,0 +1,69 @@
+{
+ "source": "mesa en vivo, diegoatencia.dev/mus/",
+ "games": 13,
+ "wins": 4,
+ "losses": 9,
+ "hands": 43,
+ "moves": 157,
+ "sessions": 5,
+ "partner_llm": 13,
+ "first": "2026-11-07",
+ "last": "2026-11-16",
+ "skipped": {
+  "a rival without LLM": 10,
+  "the person barely played": 38,
+  "not finished": 11
+ },
+ "min_moves": 5,
+ "by_rival": [
+  {
+   "model": "glm5.3-flash",
+   "games": 9,
+   "wins": 4,
+   "losses": 5,
+   "provider": "NaN API"
+  },
+  {
+   "model": "qwen3.6",
+   "games": 3,
+   "wins": 0,
+   "losses": 3,
+   "provider": "NaN API"
+  },
+  {
+   "model": "deepseek-v4-flash",
+   "games": 2,
+   "wins": 0,
+   "losses": 2,
+   "provider": "NaN API"
+  },
+  {
+   "model": "gemma4",
+   "games": 2,
+   "wins": 0,
+   "losses": 2,
+   "provider": "NaN API"
+  },
+  {
+   "model": "jev-latest",
+   "games": 2,
+   "wins": 2,
+   "losses": 0,
+   "provider": "TypeSafe"
+  },
+  {
+   "model": "jev-preview",
+   "games": 2,
+   "wins": 0,
+   "losses": 2,
+   "provider": "TypeSafe"
+  },
+  {
+   "model": "mimo-v2.6-flash",
+   "games": 2,
+   "wins": 2,
+   "losses": 0,
+   "provider": "NaN API"
+  }
+ ]
+}
