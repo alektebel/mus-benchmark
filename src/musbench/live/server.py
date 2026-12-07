@@ -1466,6 +1466,12 @@ def main():
     if args.public:
         import musbench.live.public as live_public
 
+        # live seats must answer in seconds, not the benchmark's minutes
+        os.environ.setdefault("QDIV_MAX_TOKENS", "4000")
+        os.environ.setdefault("QDIV_TIMEOUT", "60")
+        os.environ.setdefault("ANTHROPIC_SEAT_MAX_TOKENS", "4000")
+        os.environ.setdefault("ANTHROPIC_SEAT_TIMEOUT", "60")
+
         global _public, _registry, _budget, _iplimit, _allow_origins
         _public = True
         _budget = live_public.Budget()
@@ -1493,11 +1499,22 @@ def main():
                         game = original(*a, **kw)
                     except Exception as e:  # noqa: BLE001
                         last_err = e
-                        print(f"  [seats] drop failed models: {e}", flush=True)
-                        for s in chosen:
-                            if str(s).strip().lower() != "human":
-                                live_public.mark_bad_model(s)
-                                excluded.add(s)
+                        # ban only the seats that fail on their own; the
+                        # rest of the lineup was fine
+                        failed = []
+                        for i, s in enumerate(chosen):
+                            if live_public._is_fixed_seat(s):
+                                continue
+                            try:
+                                _make_agent_or_human(s, i)
+                            except Exception:  # noqa: BLE001
+                                failed.append(s)
+                        for s in failed or [s for s in chosen
+                                            if not live_public._is_fixed_seat(s)]:
+                            live_public.mark_bad_model(s)
+                            excluded.add(s)
+                        print(f"  [seats] drop failed models {failed or chosen}: "
+                              f"{e}", flush=True)
                         continue
                     game.agents = [live_public.budgeted_agent(ag, _budget)
                                    for ag in game.agents]

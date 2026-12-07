@@ -351,3 +351,56 @@ class OfflineFallbackTest(unittest.TestCase):
         sess, note = reg.create("sid")
         self.assertIsNone(sess)
         self.assertEqual(note, "offline")
+
+
+class QdivLivePoolTest(unittest.TestCase):
+    def setUp(self):
+        self._key = os.environ.pop("QDIV_key", None)
+        os.environ.pop("MUS_MODEL_POOL", None)
+
+    def tearDown(self):
+        os.environ.pop("QDIV_key", None)
+        if self._key is not None:
+            os.environ["QDIV_key"] = self._key
+        live_public.clear_bad_models()
+
+    def test_qdiv_seated_only_with_key(self):
+        self.assertFalse(any(s.startswith("qdiv:") for s in live_public.list_chat_models()))
+        os.environ["QDIV_key"] = "test"
+        pool = live_public.list_chat_models()
+        self.assertIn("qdiv:unlimited:qwen/qwen4-35b", pool)
+        self.assertTrue(all(s.startswith("qdiv:unlimited:") for s in pool if s.startswith("qdiv:")))
+
+    def test_pool_env_accepts_qdiv(self):
+        os.environ["MUS_MODEL_POOL"] = "qdiv:unlimited:qwen/qwen4-35b"
+        try:
+            self.assertEqual(live_public.list_chat_models(), ["qdiv:unlimited:qwen/qwen4-35b"])
+        finally:
+            os.environ.pop("MUS_MODEL_POOL", None)
+
+    def test_bad_model_ban_expires(self):
+        live_public.mark_bad_model("qdiv:unlimited:qwen/qwen4-35b")
+        self.assertIn("qdiv:unlimited:qwen/qwen4-35b", live_public.bad_models())
+        old = live_public.BAD_MODEL_TTL
+        live_public.BAD_MODEL_TTL = 0
+        try:
+            self.assertNotIn("qdiv:unlimited:qwen/qwen4-35b", live_public.bad_models())
+        finally:
+            live_public.BAD_MODEL_TTL = old
+
+
+class AnthropicLivePoolTest(unittest.TestCase):
+    def setUp(self):
+        self._saved = {k: os.environ.pop(k, None) for k in ("ANTHROPIC_API_KEY", "ANTHROPIC_key", "MUS_MODEL_POOL")}
+
+    def tearDown(self):
+        for k, v in self._saved.items():
+            os.environ.pop(k, None)
+            if v is not None:
+                os.environ[k] = v
+
+    def test_claude_seated_only_with_key_and_low_effort(self):
+        self.assertFalse(any(s.startswith("anthropic:") for s in live_public.list_chat_models()))
+        os.environ["ANTHROPIC_API_KEY"] = "test"
+        claude = [s for s in live_public.list_chat_models() if s.startswith("anthropic:")]
+        self.assertEqual(claude, ["anthropic:claude-haiku-5-5@low", "anthropic:claude-sonnet-5-5@low"])

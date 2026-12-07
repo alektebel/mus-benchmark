@@ -72,7 +72,6 @@ _VERIFIED_LIVE = [
     "nan:glm5.3-flash", "nan:deepseek-v4-flash", "nan:gemma4",
     "nan:qwen3.6", "nan:qwen3.8-flash", "nan:mimo-v2.6-flash",
     "typesafe:jev-latest", "typesafe:jev-preview",
-    "anthropic:claude-haiku-5-5", "anthropic:claude-sonnet-5-5",
 ]
 # OpenRouter: default to :free models so the live table stays cheap.
 OPENROUTER_FREE_ONLY = os.environ.get("OPENROUTER_FREE_ONLY", "1").strip().lower() \
@@ -82,9 +81,39 @@ USE_VERIFIED_LIVE_POOL = os.environ.get("MUS_USE_VERIFIED_POOL", "1").strip().lo
     in ("1", "true", "yes")
 _models_cache: dict = {"at": 0.0, "ids": []}
 _models_lock = threading.Lock()
-# Specs that failed to construct or answer — never seat them again this process.
-_bad_models: set[str] = set()
+# QDivZero subscription routes fast enough for a live table (measured
+# 2026-12-07: 4-16 s per decision). Seated only when QDIV_key is set; only
+# unlimited:* routes, which QdivAgent enforces as well.
+QDIV_LIVE = [s.strip() for s in os.environ.get(
+    "MUS_QDIV_POOL",
+    "qdiv:unlimited:qwen/qwen4-35b,qdiv:unlimited:qwen/qwen-3.8-27b").split(",")
+    if s.strip()]
+# Specs that failed to construct or answer sit out for BAD_MODEL_TTL seconds;
+# a permanent ban let one bad minute of a provider empty the pool for good.
+BAD_MODEL_TTL = float(os.environ.get("MUS_BAD_MODEL_TTL", "600"))
+_bad_models: dict[str, float] = {}
 _bad_lock = threading.Lock()
+
+
+# Claude through the Anthropic API, at low effort so a live move takes
+# seconds. Seated only when a Claude key is set (ANTHROPIC_API_KEY or the
+# legacy ANTHROPIC_key).
+ANTHROPIC_LIVE = [s.strip() for s in os.environ.get(
+    "MUS_ANTHROPIC_POOL",
+    "anthropic:claude-haiku-5-5@low,anthropic:claude-sonnet-5-5@low").split(",")
+    if s.strip()]
+
+
+def _anthropic_live() -> list[str]:
+    if not any(os.environ.get(k, "").strip() for k in ("ANTHROPIC_API_KEY", "ANTHROPIC_key")):
+        return []
+    return [s for s in ANTHROPIC_LIVE if s.startswith("anthropic:")]
+
+
+def _qdiv_live() -> list[str]:
+    if not os.environ.get("QDIV_key", "").strip():
+        return []
+    return [s for s in QDIV_LIVE if s.startswith("qdiv:unlimited:")]
 
 
 def mark_bad_model(spec: str) -> None:
@@ -92,11 +121,14 @@ def mark_bad_model(spec: str) -> None:
     if not s or _is_fixed_seat(s):
         return
     with _bad_lock:
-        _bad_models.add(s)
+        _bad_models[s] = time.time()
 
 
 def bad_models() -> set[str]:
+    now = time.time()
     with _bad_lock:
+        for s in [s for s, t in _bad_models.items() if now - t >= BAD_MODEL_TTL]:
+            del _bad_models[s]
         return set(_bad_models)
 
 
@@ -461,7 +493,7 @@ def list_chat_models(force: bool = False) -> list[str]:
             s = s.strip()
             if not s:
                 continue
-            known = ("nan", "nvidia", "openrouter", "typesafe", "anthropic")
+            known = ("nan", "nvidia", "openrouter", "typesafe", "anthropic", "qdiv")
             if ":" not in s or s.split(":", 1)[0] not in known:
                 # bare id → default to nan for back-compat (except jev*)
                 if s in ("jev", "jev-latest", "jev-preview") or s.startswith("jev"):
@@ -477,9 +509,10 @@ def list_chat_models(force: bool = False) -> list[str]:
         return out
 
     if USE_VERIFIED_LIVE_POOL:
-        if ALLOW_NVIDIA_LIVE:
-            return list(_VERIFIED_LIVE)
-        return [s for s in _VERIFIED_LIVE if not s.startswith("nvidia:")]
+        base = list(_VERIFIED_LIVE) if ALLOW_NVIDIA_LIVE else \
+            [s for s in _VERIFIED_LIVE if not s.startswith("nvidia:")]
+        extra = _anthropic_live() + _qdiv_live()
+        return base + [s for s in extra if s not in base]
 
     now = time.time()
     with _models_lock:
