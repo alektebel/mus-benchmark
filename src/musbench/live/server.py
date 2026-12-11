@@ -57,6 +57,12 @@ from musbench.live.ui import INDEX_HTML
 # seconds between hands when a human is seated (the page shows the reveal);
 # 0 in tests, set from MUS_HAND_PAUSE (default 4.5) by main()
 HAND_PAUSE = 0.0
+# least seconds a non-human move takes when a human is seated, so each move
+# reaches the page on its own and can be followed; a slower model is not
+# delayed further. 0 in tests, set from MUS_MOVE_PAUSE (default 1.6) and
+# MUS_AUTO_PAUSE (forced declarations and mus calls, default 0.8) by main()
+MOVE_PAUSE = 0.0
+AUTO_PAUSE = 0.0
 
 MAX_REJECT_RETRIES = int(os.environ.get("MAX_REJECT_RETRIES", "4"))
 HUMAN_TURN_TIMEOUT = float(os.environ.get("HUMAN_TURN_TIMEOUT", "45"))
@@ -794,6 +800,8 @@ class LiveGame:
                             seat=seat, to_seat=ev.from_seat, gesture=ev.gesture,
                             meaning=SENAS.get(ev.gesture, ("?",))[0])
         hand = list(engine.hands[seat])
+        wall0 = time.monotonic()
+        auto = False
         # While this seat acts, other LLMs can draft their lance plan.
         self._schedule_preplans(skip_seat=seat)
         # tengo/no-tengo is forced by the cards — skip LLM "pensando" and the
@@ -801,11 +809,11 @@ class LiveGame:
         # through the same instant path so narration stays consistent.
         # Perete + mus/no/discard are likewise instant for non-human seats.
         if self._try_auto_declare(agent, hand):
-            pass
+            auto = True
         elif self._try_auto_perete(agent, hand):
-            pass
+            auto = True
         elif self._try_auto_mus(agent, hand):
-            pass
+            auto = True
         elif agent.is_llm:
             self.stats["llm_turns"] += 1
             self.thinking_seat = seat
@@ -833,6 +841,17 @@ class LiveGame:
         self.stats["turns"] += 1
         self.kernel.now = t0 + window
         self.touch()
+        self._pace(agent, wall0, auto)
+
+    def _pace(self, agent, wall0: float, auto: bool) -> None:
+        """Hold the table after a non-human move until it has taken at least
+        MOVE_PAUSE (AUTO_PAUSE for forced moves) of wall time."""
+        if isinstance(agent, HumanSeat) or not self.human_agents:
+            return
+        least = AUTO_PAUSE if auto else MOVE_PAUSE
+        left = least - (time.monotonic() - wall0)
+        if left > 0:
+            self.stopped.wait(left)
 
     def _finish_hand(self, v_a0: int, v_b0: int):
         engine = self.engine
@@ -1452,8 +1471,10 @@ def main():
                          "(repeatable), e.g. https://alektebel.github.io")
     args = ap.parse_args()
 
-    global HAND_PAUSE
+    global HAND_PAUSE, MOVE_PAUSE, AUTO_PAUSE
     HAND_PAUSE = float(os.environ.get("MUS_HAND_PAUSE", "4.5"))
+    MOVE_PAUSE = float(os.environ.get("MUS_MOVE_PAUSE", "1.6"))
+    AUTO_PAUSE = float(os.environ.get("MUS_AUTO_PAUSE", "0.8"))
 
     if args.results_dir is not None:
         global RESULTS_DIR

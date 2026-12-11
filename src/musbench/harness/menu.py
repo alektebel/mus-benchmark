@@ -54,16 +54,25 @@ PROTOCOL = os.environ.get("MENU_PROTOCOL", "v3-menu")
 # v4-en: v4 with every mus term in plain English (Big/Small/Pairs/Total,
 # bet/call/fold/all-in, king/knight/jack...), to separate understanding the
 # Spanish vocabulary from playing well. Same information, same moves.
-if PROTOCOL not in ("v3-menu", "v4-menu", "v4-en"):
+# v5-vacas: the v4 prompt for a match played to N vacas (first team to N wins)
+# instead of a fixed number of hands. The prompt states the match goal and
+# shows the showdown of EVERY earlier hand of the match, so a seat can learn
+# how each rival bets. Needs vacas_to_win > 0.
+PROTOCOLS = ("v3-menu", "v4-menu", "v4-en", "v5-vacas")
+if PROTOCOL not in PROTOCOLS:
     raise SystemExit(f"unknown MENU_PROTOCOL {PROTOCOL!r}")
 EN = PROTOCOL == "v4-en"
-V4 = PROTOCOL in ("v4-menu", "v4-en")
+V4 = PROTOCOL in ("v4-menu", "v4-en", "v5-vacas")
+V5 = PROTOCOL == "v5-vacas"
 MATCH_TIMEOUT = float(os.environ.get("MATCH_TIMEOUT", "5400"))
 MAX_TURNS_PER_HAND = 400
 # A seat that cannot produce a valid number this often is not being measured.
 MAX_INVALID_RATE = float(os.environ.get("MAX_INVALID_RATE", "0.05"))
 INVALID_MIN_TURNS = 20
-HISTORY_HANDS = int(os.environ.get("MENU_HISTORY_HANDS", "3"))
+# Earlier hands shown in the prompt; 0 = every earlier hand of the match.
+HISTORY_HANDS = int(os.environ.get("MENU_HISTORY_HANDS", "0" if V5 else "3"))
+# v5-vacas: the match ends when a team has this many vacas (and leads).
+VACAS_TO_WIN = int(os.environ.get("MENU_VACAS_TO_WIN", "2" if V5 else "0"))
 
 RULES = """\
 RULES OF THIS TABLE (Spanish 40-card deck, 2 vs 2, partners sit opposite):
@@ -273,6 +282,15 @@ def menu_options(engine: MusEngine, seat: int) -> list[tuple[str, dict]]:
         elif engine.phase == Phase.ORDAGO_RESPONSE:
             label = {"quiero": "quiero -- accept the órdago: this hand decides the vaca",
                      "no-quiero": "no-quiero -- decline the órdago"}[a]
+            if V5 and a == "quiero" and engine.ordago_context == "envite":
+                label = f"quiero -- accept the órdago: {_stage(engine)} alone decides the vaca"
+            if V5 and a == "no-quiero":
+                # say what declining costs, as the plain fold label does: in
+                # the v4 wording models read a declined órdago as a lost vaca
+                label = (f"no-quiero -- decline: rivals take {e.previous or 1} plus "
+                         f"{_stage(engine)}, and the hand goes on"
+                         if engine.ordago_context == "envite" else
+                         "no-quiero -- decline: nothing is lost, the mus round goes on")
         elif engine.phase == Phase.DECLARE:
             label = a
         else:
@@ -290,6 +308,11 @@ def menu_options(engine: MusEngine, seat: int) -> list[tuple[str, dict]]:
             }.get(a, a)
         out.append((label, {"action": a}))
     return out
+
+
+def _past(log: "PublicLog") -> list[str]:
+    """The earlier hands the prompt shows (HISTORY_HANDS; 0 = all of them)."""
+    return log.past if HISTORY_HANDS <= 0 else log.past[-HISTORY_HANDS:]
 
 
 def _situation(engine: MusEngine, seat: int) -> str:
@@ -310,7 +333,7 @@ def _situation(engine: MusEngine, seat: int) -> str:
 
 def build_menu_prompt(engine: MusEngine, seat: int, log: PublicLog,
                       options: list[tuple[str, dict]], hand_no: int,
-                      hands: int) -> str:
+                      hands: int, vacas_to_win: int = 0) -> str:
     team = TEAM_OF[seat]
     hand = engine.hands[seat]
     total = engine.hand_points(hand, engine.card_points)
@@ -326,7 +349,7 @@ def build_menu_prompt(engine: MusEngine, seat: int, log: PublicLog,
         if engine.la_real and engine.is_real(hand):
             juego = "juego 31 (la real)"
         return _build_v4(engine, seat, log, options, hand_no, hands, team,
-                         hand, pares, juego, mine, theirs, mv, tv)
+                         hand, pares, juego, mine, theirs, mv, tv, vacas_to_win)
     lines = [
         f"You are seat {seat} in a game of mus. Your partner is seat {(seat + 2) % 4}; "
         f"seats {(seat + 1) % 4} and {(seat + 3) % 4} are your rivals. Your team is "
@@ -345,7 +368,7 @@ def build_menu_prompt(engine: MusEngine, seat: int, log: PublicLog,
             f"{n} {s}" for n, s, _ in engine.locked_envites))
     lines += ["", "THIS HAND SO FAR:"] + (log.view(seat) or ["- (nothing yet)"])
     if log.past:
-        lines += ["", "RECENT HANDS (cards shown at the end):"] + log.past[-HISTORY_HANDS:]
+        lines += ["", "RECENT HANDS (cards shown at the end):"] + _past(log)
     lines += ["", _situation(engine, seat), "YOUR OPTIONS:"]
     lines += [f"  {i}. {label}" for i, (label, _) in enumerate(options, 1)]
     lines += ["", f'Reply with JSON only: {{"choice": <1-{len(options)}>, '
@@ -353,13 +376,27 @@ def build_menu_prompt(engine: MusEngine, seat: int, log: PublicLog,
     return "\n".join(lines)
 
 
+def rules_v5(vacas_to_win: int) -> str:
+    """v4 rules plus the match goal (constant for a match, so still cacheable)."""
+    return RULES_V4 + ("- A declined órdago in a lance: the caller's team takes the previous\n"
+                       "  stake (1 if none) and that lance; the hand plays on.\n"
+                       f"- The match: the first team to win {vacas_to_win} vacas wins it "
+                       f"(if both get there in the same hand, play on until one leads).\n")
+
+
 def _build_v4(engine, seat, log, options, hand_no, hands, team, hand, pares,
-              juego, mine, theirs, mv, tv) -> str:
+              juego, mine, theirs, mv, tv, vacas_to_win=0) -> str:
     # The rules come first and never change, so the CLI can cache them.
-    lines = [RULES_V4_EN if EN else RULES_V4,
+    if V5:
+        rules = rules_v5(vacas_to_win)
+        hand_line = f"Hand {hand_no} of the match (first to {vacas_to_win} vacas)."
+    else:
+        rules = RULES_V4_EN if EN else RULES_V4
+        hand_line = f"Hand {hand_no} of {hands}."
+    lines = [rules,
              f"You are seat {seat}, team {'A (seats 0+2)' if team == 0 else 'B (seats 1+3)'}. "
              f"Partner: seat {(seat + 2) % 4}. Rivals: seats {(seat + 1) % 4} and {(seat + 3) % 4}.",
-             f"Hand {hand_no} of {hands}. Mano: {_rel(seat, engine.mano)}. "
+             f"{hand_line} Mano: {_rel(seat, engine.mano)}. "
              f"Score: you {mine}, rivals {theirs} (vacas {mv}-{tv}).",
              f"Your cards: {_cards(hand)} -> {pares}; {juego}."]
     if engine.locked_envites:
@@ -367,7 +404,8 @@ def _build_v4(engine, seat, log, options, hand_no, hands, team, hand, pares,
             f"{n} {s}" for n, s, _ in engine.locked_envites))
     lines += ["This hand so far:"] + (log.view(seat) or ["- (nothing yet)"])
     if log.past:
-        lines += ["Recent hands (all cards shown at the end):"] + log.past[-HISTORY_HANDS:]
+        lines += [("Earlier hands of this match (all cards shown at the end):" if V5
+                   else "Recent hands (all cards shown at the end):")] + _past(log)
     lines += [_situation(engine, seat), "Options:"]
     lines += [f"  {i}. {label}" for i, (label, _) in enumerate(options, 1)]
     lines += [f'Reply with JSON only: {{"choice": <1-{len(options)}>, '
@@ -507,11 +545,45 @@ def _auto(engine: MusEngine, seat: int) -> dict | None:
     return None
 
 
+def past_entry(engine: MusEngine, h: int, log: "PublicLog") -> str:
+    """One line of the earlier-hands history: the showdown and who won, and in
+    v5-vacas also every public move of the hand, so a seat can see who bet
+    what with which cards (the evidence for reading a rival)."""
+    if V4:
+        shown = " | ".join(f"s{s} {' '.join(_rank(c.rank) for c in sorted(engine.hands[s], key=lambda c: -RANK_GRANDE.get(c.rank, 0)))}"
+                           for s in range(4))
+        won = ", ".join(f"{j.name} {'A' if j.winner_team == 0 else 'B' if j.winner_team == 1 else '-'}"
+                        for j in engine.jugadas)
+        gains = f"+{engine.hand_gain_a} A / +{engine.hand_gain_b} B."
+        if V5:
+            play = ", ".join(f"s{s} {t}" for s, t in log.hand)
+            return (f"- h{h}: mano s{engine.mano}. Play: {play}. Cards: {shown}. "
+                    f"Won: {won}. {gains}")
+        return f"- h{h}: {shown}. Won: {won}. {gains}"
+    shown = "; ".join(f"seat {s}: {_cards(engine.hands[s])}" for s in range(4))
+    won = ", ".join(f"{j.name}->{'A(0+2)' if j.winner_team == 0 else 'B(1+3)' if j.winner_team == 1 else '-'}"
+                    for j in engine.jugadas)
+    return (f"- hand {h}: {shown}. Lances: {won}. "
+            f"Piedras +{engine.hand_gain_a} seats 0+2 / "
+            f"+{engine.hand_gain_b} seats 1+3.")
+
+
+def match_decided(vacas_a: int, vacas_b: int, vacas_to_win: int) -> bool:
+    """A match to N vacas ends when a team has N and leads (2-2 plays on)."""
+    return vacas_to_win > 0 and max(vacas_a, vacas_b) >= vacas_to_win and vacas_a != vacas_b
+
+
 def run_menu_match(models: list, hands: int = 8, seed: int = 0,
                    verbose: bool = False, decision_log: DecisionLog | None = None,
-                   hand_callback=None) -> dict:
+                   hand_callback=None, vacas_to_win: int | None = None) -> dict:
+    """Play one match. With vacas_to_win (v5-vacas) the match ends when a team
+    wins that many vacas; `hands` is then only a safety cap."""
     if len(models) != 4:
         raise ValueError("exactly four model specs are required")
+    if vacas_to_win is None:
+        vacas_to_win = VACAS_TO_WIN
+    if V5 != (vacas_to_win > 0):
+        raise ValueError("v5-vacas needs vacas_to_win > 0, and only v5-vacas plays to vacas")
     t0 = time.monotonic()
     deadline = t0 + MATCH_TIMEOUT
     engine = MusEngine(rng=Random(seed))
@@ -563,7 +635,8 @@ def run_menu_match(models: list, hands: int = 8, seed: int = 0,
                     else:
                         stats["llm_turns"] += 1
                         agent.decisions += 1
-                        prompt = build_menu_prompt(engine, seat, log, options, h, hands)
+                        prompt = build_menu_prompt(engine, seat, log, options, h, hands,
+                                                   vacas_to_win)
                         t1 = time.monotonic()
                         try:
                             c, why = choose(agent, prompt, options)
@@ -601,6 +674,7 @@ def run_menu_match(models: list, hands: int = 8, seed: int = 0,
                         # (results/ only: replay.build keeps a fixed key list)
                         rec["prompt"] = getattr(agent, "last_prompt", None)
                         rec["reply_raw"] = (getattr(agent, "last_io", None) or {}).get("raw")
+                        rec["reasoning"] = (getattr(agent, "last_io", None) or {}).get("reasoning")
                     rec["menu_size"] = n_options
                     # replay fields: what the table saw, cards drawn, score move
                     rec["public"] = public
@@ -618,20 +692,7 @@ def run_menu_match(models: list, hands: int = 8, seed: int = 0,
             piedras_b += engine.hand_gain_b
             hwa += engine.hand_winner == 0
             hwb += engine.hand_winner == 1
-            shown = "; ".join(f"seat {s}: {_cards(engine.hands[s])}" for s in range(4))
-            won = ", ".join(f"{j.name}->{'A(0+2)' if j.winner_team == 0 else 'B(1+3)' if j.winner_team == 1 else '-'}"
-                            for j in engine.jugadas)
-            if V4:
-                shown = " | ".join(f"s{s} {' '.join(_rank(c.rank) for c in sorted(engine.hands[s], key=lambda c: -RANK_GRANDE.get(c.rank, 0)))}"
-                                   for s in range(4))
-                won = ", ".join(f"{j.name} {'A' if j.winner_team == 0 else 'B' if j.winner_team == 1 else '-'}"
-                                for j in engine.jugadas)
-                log.past.append(f"- h{h}: {shown}. Won: {won}. "
-                                f"+{engine.hand_gain_a} A / +{engine.hand_gain_b} B.")
-            else:
-                log.past.append(f"- hand {h}: {shown}. Lances: {won}. "
-                                f"Piedras +{engine.hand_gain_a} seats 0+2 / "
-                                f"+{engine.hand_gain_b} seats 1+3.")
+            log.past.append(past_entry(engine, h, log))
             hand_rows.append({"hand": h, "gain_a": engine.hand_gain_a,
                               "gain_b": engine.hand_gain_b,
                               "winner": engine.hand_winner})
@@ -646,6 +707,8 @@ def run_menu_match(models: list, hands: int = 8, seed: int = 0,
                       f"vacas {engine.vacas_a}-{engine.vacas_b}")
             if hand_callback:
                 hand_callback(h, piedras_a, piedras_b)
+            if match_decided(engine.vacas_a, engine.vacas_b, vacas_to_win):
+                break
     except MatchTimeout as e:
         status, abort_reason = "timeout", str(e)
     except ProviderError as e:
@@ -660,11 +723,16 @@ def run_menu_match(models: list, hands: int = 8, seed: int = 0,
         "protocol": PROTOCOL, "status": status, "abort_reason": abort_reason,
         "models": list(models), "seed": seed,
         "hands": hands, "hands_completed": done,
+        "vacas_to_win": vacas_to_win,
+        # a match to N vacas counts only once a team got there (not at the cap)
+        "decided": (match_decided(engine.vacas_a, engine.vacas_b, vacas_to_win)
+                    if vacas_to_win else done == hands),
         "piedras_a": piedras_a, "piedras_b": piedras_b,
         "vacas_a": engine.vacas_a, "vacas_b": engine.vacas_b,
         "hand_wins_a": hwa, "hand_wins_b": hwb, "hand_rows": hand_rows,
         "settings": {"reasoning": REASONING_MODE, "think_budget": THINK_BUDGET,
-                     "temperature": TEMPERATURE, "history_hands": HISTORY_HANDS},
+                     "temperature": TEMPERATURE, "history_hands": HISTORY_HANDS,
+                     "vacas_to_win": vacas_to_win, "max_hands": hands},
         "usage": {"calls": sum(a.calls for a in agents),
                   "tokens_in": sum(a.tokens_in for a in agents),
                   "tokens_out": sum(a.tokens_out for a in agents),
@@ -691,7 +759,10 @@ def main():
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--teams", nargs=2, metavar=("TEAM_A", "TEAM_B"))
     ap.add_argument("--models", help="4 comma-separated specs (seat 0..3)")
-    ap.add_argument("--hands", type=int, default=8)
+    ap.add_argument("--hands", type=int, default=8,
+                    help="hands to play (with --vacas: the safety cap)")
+    ap.add_argument("--vacas", type=int, default=VACAS_TO_WIN,
+                    help="play to this many vacas (v5-vacas; default MENU_VACAS_TO_WIN)")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out")
     ap.add_argument("--verbose", action="store_true")
@@ -712,6 +783,7 @@ def main():
                 os.replace(tmp, args.out)
         res = run_menu_match(models, hands=args.hands, seed=args.seed,
                              verbose=args.verbose, decision_log=dlog,
+                             vacas_to_win=args.vacas,
                              hand_callback=lambda h, a, b: save(
                                  {"status": "running", "hands_completed": h,
                                   "piedras_a": a, "piedras_b": b,

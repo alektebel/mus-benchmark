@@ -1,0 +1,115 @@
+# elo-3 roster: v5-vacas. Each match is played until a team wins 2 vacas
+# (first to 2; 2-2 plays on), and every prompt shows the showdown of every
+# earlier hand of the match, so seats can learn how each rival bets. Same
+# players, ids and specs as elo-2; results are NOT comparable with elo-2.
+#
+#     MUSBENCH_CONFIG=benchmark/models-elo3.toml python -m musbench.leaderboard swiss ...
+#
+# A match takes ~13 hands on average (90% within ~19) against elo-2's fixed 8,
+# so ~1.6x the calls per match. `hands` is only a safety cap: a match that
+# reaches it without a winner is recorded as partial, not rated.
+
+[benchmark]
+protocol = "v5-vacas"
+harness = "menu"
+vacas_to_win = 2
+hands = 30
+seeds = [0, 1, 2, 3]
+anchor = ""
+start_elo = 1000
+tournament = "elo-3"
+bootstrap = 2000
+
+[[model]]
+id = "claude-fable-5-2-low"
+name = "Claude Fable 5.2 · low"
+spec = "anthropic:claude-fable-5-2@low"
+
+[[model]]
+id = "claude-fable-5-2-high"
+name = "Claude Fable 5.2 · high"
+spec = "anthropic:claude-fable-5-2@high"
+
+[[model]]
+id = "claude-opus-5-5-low"
+name = "Claude Opus 5.5 · low"
+spec = "anthropic:claude-opus-5-5@low"
+
+[[model]]
+id = "claude-opus-5-5-high"
+name = "Claude Opus 5.5 · high"
+spec = "anthropic:claude-opus-5-5@high"
+
+[[model]]
+id = "claude-sonnet-5-5-low"
+name = "Claude Sonnet 5.5 · low"
+spec = "anthropic:claude-sonnet-5-5@low"
+
+[[model]]
+id = "claude-sonnet-5-5-high"
+name = "Claude Sonnet 5.5 · high"
+spec = "anthropic:claude-sonnet-5-5@high"
+
+[[model]]
+id = "claude-haiku-5-5-low"
+name = "Claude Haiku 5.5 · low"
+spec = "anthropic:claude-haiku-5-5@low"
+
+[[model]]
+id = "claude-haiku-5-5-high"
+name = "Claude Haiku 5.5 · high"
+spec = "anthropic:claude-haiku-5-5@high"
+
+[[model]]
+id = "gpt-6-sol-low"
+name = "GPT-6 Sol (Codex) · low"
+spec = "codex-cli:gpt-6-sol@low"
+
+[[model]]
+id = "gpt-6-sol-high"
+name = "GPT-6 Sol (Codex) · high"
+spec = "codex-cli:gpt-6-sol@high"
+
+[[model]]
+id = "gpt-5.6-sol-low"
+name = "GPT-5.6 Sol (Codex) · low"
+spec = "codex-cli:gpt-5.6-sol@low"
+
+[[model]]
+id = "gpt-5.6-sol-high"
+name = "GPT-5.6 Sol (Codex) · high"
+spec = "codex-cli:gpt-5.6-sol@high"
+
+[[model]]
+id = "cursor-composer-2.5"
+name = "Cursor Composer 2.5"
+spec = "cursor-cli:composer-2.5"
+provider = "Cursor"
+provider_icon = "cursor"
+model_icon = "cursor"
+
+[[model]]
+id = "typesafe:jev-latest"
+name = "Jev (TypeSafe)"
+spec = "typesafe:jev-latest"
+
+# Offline reference players (no API; added from round 3). They anchor what
+# "random" and "rule-based" look like on every metric against this pool.
+[[model]]
+id = "random"
+name = "Random (reference)"
+spec = "random"
+
+[[model]]
+id = "heuristic"
+name = "Heuristic (reference)"
+spec = "heuristic"
+
+# Qwen 4 (added 2026-12-05) through the user's QDivZero subscription, its
+# unlimited route only (metered public:/subscription: routes are refused by
+# the seat). Same system prompt and re-ask rules as every other player.
+[[model]]
+id = "qwen4-35b"
+name = "Qwen 4 35B-A3B"
+spec = "qdiv:unlimited:qwen/qwen4-35b"
+provider = "Alibaba Cloud"

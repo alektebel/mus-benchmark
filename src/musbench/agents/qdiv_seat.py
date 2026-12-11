@@ -85,8 +85,14 @@ class QdivAgent(SeatBase):
         self.reasoning += (u.get("completion_tokens_details") or {}).get("reasoning_tokens") or 0
         choices = d.get("choices") or [{}]
         msg = (choices[0] or {}).get("message") or {}
-        content = _THINK.sub("", msg.get("content") or "").strip()
-        self.last_io = {"prompt": prompt, "raw": content}
+        raw_content = msg.get("content") or ""
+        content = _THINK.sub("", raw_content).strip()
+        # the reasoning the route returns beside the answer (reasoning_content,
+        # or an inline <think> block): kept for the local trace, never scored
+        reasoning = msg.get("reasoning_content") or msg.get("reasoning") or ""
+        if not reasoning:
+            reasoning = "\n".join(m.group(0)[7:-8] for m in _THINK.finditer(raw_content))
+        self.last_io = {"prompt": prompt, "raw": content, "reasoning": reasoning or None}
         if not content:
             fin = (choices[0] or {}).get("finish_reason")
             return {"_error": f"the reply had no answer text (finish={fin})", "_raw": ""}

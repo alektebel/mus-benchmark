@@ -52,7 +52,9 @@ def load_config(path: Path = CONFIG) -> dict:
         raise SystemExit(f"duplicate model id(s) in {path}: {sorted(dup)}")
     return {"protocol": bench.get("protocol", "v1"),
             "harness": bench.get("harness", "kernel"),
+            # with vacas_to_win (v5-vacas) `hands` is only the safety cap
             "hands": int(bench.get("hands", 8)),
+            "vacas_to_win": int(bench.get("vacas_to_win", 0)),
             "seeds": [int(s) for s in bench.get("seeds", [0, 1, 2, 3])],
             "anchor": bench.get("anchor", ""),
             "start_elo": float(bench.get("start_elo", 1000)),
@@ -63,6 +65,12 @@ def load_config(path: Path = CONFIG) -> dict:
                                  **{k: m[k] for k in ("provider", "provider_icon",
                                                       "model_icon") if k in m}}
                        for m in models}}
+
+
+def _length(cfg: dict) -> str:
+    if cfg.get("vacas_to_win"):
+        return f"first to {cfg['vacas_to_win']} vacas (cap {cfg['hands']} hands)"
+    return f"{cfg['hands']} hands"
 
 
 def load_ledger(path: Path = LEDGER) -> list[dict]:
@@ -175,7 +183,7 @@ def ledger_row(cfg: dict, a: str, b: str, seed: int, result: dict,
 # ------------------------------------------------------------ commands ----
 def cmd_list(cfg, ledger, _args):
     rated = rated_matches(cfg, ledger)
-    print(f"protocol {cfg['protocol']} · {cfg['hands']} hands · seeds {cfg['seeds']}")
+    print(f"protocol {cfg['protocol']} · {_length(cfg)} · seeds {cfg['seeds']}")
     for mid, m in cfg["models"].items():
         n = sum(1 for r in rated if mid in (r["team_a"], r["team_b"]))
         todo = len(schedule(cfg, ledger, mid))
@@ -208,7 +216,7 @@ def cmd_schedule(cfg, ledger, args):
     jobs = schedule(cfg, ledger, args.id, _vs(args))
     for a, b, s in jobs:
         print(f"  seed {s}: {a} (seats 0+2) vs {b} (seats 1+3)")
-    print(f"{len(jobs)} matches x {cfg['hands']} hands")
+    print(f"{len(jobs)} matches x {_length(cfg)}")
 
 
 def _vs(args) -> list[str] | None:
@@ -300,8 +308,9 @@ def run_jobs(cfg, jobs, workers, outdir: Path, job_timeout: float,
     print(f"[leaderboard] {len(jobs)} matches -> raw results in {outdir}", flush=True)
     spec = lambda mid: cfg["models"][mid]["spec"]  # noqa: E731
     module = HARNESS_MODULES[cfg["harness"]]
-    if cfg["protocol"] in ("v3-menu", "v4-menu", "v4-en"):   # read by the subprocess
+    if cfg["protocol"] in ("v3-menu", "v4-menu", "v4-en", "v5-vacas"):   # read by the subprocess
         os.environ["MENU_PROTOCOL"] = cfg["protocol"]
+        os.environ["MENU_VACAS_TO_WIN"] = str(cfg.get("vacas_to_win", 0))
     ok = 0
     failed: list[tuple] = []
     with ThreadPoolExecutor(max_workers=workers) as ex:
@@ -312,7 +321,9 @@ def run_jobs(cfg, jobs, workers, outdir: Path, job_timeout: float,
             entry = fut.result()
             r = entry.get("result")
             status = entry.get("status", "failed")
-            if r and r.get("hands_completed", 0) < cfg["hands"] and status in ("done", "finished"):
+            unfinished = (not r.get("decided") if cfg.get("vacas_to_win")
+                          else r.get("hands_completed", 0) < cfg["hands"]) if r else False
+            if unfinished and status in ("done", "finished"):
                 status = "partial"
             if r:
                 row = ledger_row(cfg, a, b, s, r, status, commit)

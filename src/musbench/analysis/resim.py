@@ -162,10 +162,16 @@ def resimulate(rp: dict, with_equity: bool = False) -> list[Turn]:
     menu._make_agent = lambda spec, seat, team, seed=0: Scripted(seat, team)
     menu.choose = scripted_choose
     menu.MusEngine = capture_engine
+    settings = rp.get("settings") or {}
+    orig_history = menu.HISTORY_HANDS
+    if settings.get("history_hands") is not None:   # the window the match was played with
+        menu.HISTORY_HANDS = settings["history_hands"]
     try:
-        res = menu.run_menu_match(["x"] * 4, hands=len(rp["hands"]), seed=rp["seed"])
+        res = menu.run_menu_match(["x"] * 4, hands=len(rp["hands"]), seed=rp["seed"],
+                                  vacas_to_win=settings.get("vacas_to_win") or 0)
     finally:
         menu._make_agent, menu.choose, menu.MusEngine = orig_make, orig_choose, orig_engine
+        menu.HISTORY_HANDS = orig_history
 
     clean = rp.get("status") in ("done", "finished", None)
     r = rp.get("result") or {}
