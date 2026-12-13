@@ -21,6 +21,8 @@ replaced; Codex and Cursor are not), so results are labelled by CLI.
 from __future__ import annotations
 
 import json
+import shutil
+import weakref
 import os
 import subprocess
 import tempfile
@@ -107,6 +109,9 @@ class CliAgent(SeatBase):
         self.deadline = None
         self.cost_usd = 0.0
         self._dir = Path(tempfile.mkdtemp(prefix=f"mus-{backend}-"))
+        # the CLI's working files (a Codex home is ~38 MB) go with the seat:
+        # one seat per decision filled /tmp otherwise
+        weakref.finalize(self, shutil.rmtree, str(self._dir), True)
         self._env = dict(os.environ)
         if backend == "codex-cli":
             # Fresh CODEX_HOME holding only the login: none of the user's
