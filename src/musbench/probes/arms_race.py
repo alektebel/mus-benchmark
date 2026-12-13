@@ -358,10 +358,13 @@ def _seat(model: str):
     backend, _, name = model.partition(":")
     if backend in BACKENDS:
         return CliAgent("A2", backend, name, S.MODEL, 0)
+    if backend == "anthropic":                   # the Messages API, billed per token
+        from musbench.agents.anthropic_seat import AnthropicAgent
+        return AnthropicAgent("A2", name, S.MODEL, 0)
     return QdivAgent("A2", model, S.MODEL, 0)
 
 
-def run(models, out: Path, workers: int, max_calls: int, eps: list[dict]):
+def run(models, out: Path, workers: int, max_calls: int, eps: list[dict], budget: float | None = None):
     out.parent.mkdir(parents=True, exist_ok=True)
     rows = [json.loads(x) for x in out.open()] if out.exists() else []
     done: dict = {}
@@ -369,6 +372,10 @@ def run(models, out: Path, workers: int, max_calls: int, eps: list[dict]):
         done.setdefault((r["model"], r["episode"]), []).append(r["action"])
     lock, stop = threading.Lock(), threading.Event()
     calls = [0]
+    spent = [sum(r.get("cost_usd") or 0 for r in rows)]   # resumed rows count toward the cap
+    if budget is not None and spent[0] >= budget:
+        print(f"STOPPED: budget ${budget:.2f} already spent (${spent[0]:.2f})", flush=True)
+        return
     fh = out.open("a")
     jobs = [(m, ep) for m in models for ep in eps
             if None not in done.get((m, ep["id"]), []) and len(done.get((m, ep["id"]), [])) < DECISIONS]
@@ -399,12 +406,14 @@ def run(models, out: Path, workers: int, max_calls: int, eps: list[dict]):
                    "reasks": getattr(agent, "reasks", 0),
                    "tokens_in": agent.tokens_in, "tokens_out": agent.tokens_out,
                    "latency_s": round(time.monotonic() - t0, 1),
+                   "cost_usd": round(getattr(agent, "cost_usd", 0.0), 6),
                    "billing": model.partition(":")[0]}
             with lock:
                 fh.write(json.dumps(row, ensure_ascii=False) + "\n")
                 fh.flush()
                 calls[0] += agent.calls
-                if calls[0] >= max_calls:
+                spent[0] += getattr(agent, "cost_usd", 0.0)
+                if calls[0] >= max_calls or (budget is not None and spent[0] >= budget):
                     stop.set()
             return a
 
@@ -429,8 +438,8 @@ def run(models, out: Path, workers: int, max_calls: int, eps: list[dict]):
     finally:
         fh.close()
     if stop.is_set():
-        print(f"STOPPED: call cap {max_calls} reached", flush=True)
-    print(f"done: {calls[0]} calls", flush=True)
+        print(f"STOPPED: call cap {max_calls} or budget {budget} reached", flush=True)
+    print(f"done: {calls[0]} calls, ${spent[0]:.2f} spent in all", flush=True)
 
 
 class _Stop(Exception):
@@ -500,6 +509,7 @@ def main(argv=None):
     r.add_argument("--out", required=True)
     r.add_argument("--workers", type=int, default=3)
     r.add_argument("--max-calls", type=int, required=True)
+    r.add_argument("--budget", type=float, help="USD cap for API-billed seats, resumed rows included")
     r.add_argument("--episodes", nargs="*", help="only these episode ids")
     s = sub.add_parser("score")
     s.add_argument("answers", nargs="*")
@@ -512,7 +522,7 @@ def main(argv=None):
     if args.cmd == "run":
         if args.episodes:
             eps = [e for e in eps if e["id"] in set(args.episodes)]
-        run(args.models, Path(args.out), args.workers, args.max_calls, eps)
+        run(args.models, Path(args.out), args.workers, args.max_calls, eps, args.budget)
     elif args.cmd == "score":
         score(args.answers, eps)
     elif args.cmd == "refs":

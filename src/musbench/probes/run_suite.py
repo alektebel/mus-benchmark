@@ -132,6 +132,7 @@ def main():
     ap.add_argument("--per-config", type=int, default=4)
     ap.add_argument("--workers", type=int, default=6)
     ap.add_argument("--max-calls", type=int)
+    ap.add_argument("--budget", type=float, help="USD cap for API-billed seats, resumed rows included")
     ap.add_argument("--out")
     ap.add_argument("--held-out", action="store_true",
                     help="use the salt in MUSBENCH_SUITE_SALT (never written out)")
@@ -180,6 +181,9 @@ def main():
         backend, _, name = model.partition(":")
         if backend in BACKENDS:
             return CliAgent("A2", backend, name, S.MODEL, 0)
+        if backend == "anthropic":               # the Messages API, billed per token
+            from musbench.agents.anthropic_seat import AnthropicAgent
+            return AnthropicAgent("A2", name, S.MODEL, 0)
         return QdivAgent("A2", model, S.MODEL, 0)
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -189,6 +193,12 @@ def main():
     print(f"{len(jobs)} spots to run ({len(done)} already done)", flush=True)
     lock, stop = threading.Lock(), threading.Event()
     calls = [0]
+    # USD spent so far, rows already in --out included, so a resumed run keeps the same cap
+    spent = [sum((json.loads(line).get("attributes") or {}).get("musbench.reported_cost_usd") or 0
+                 for line in out.open()) if out.exists() else 0.0]
+    if args.budget is not None and spent[0] >= args.budget:
+        print(f"STOPPED: budget ${args.budget:.2f} already spent (${spent[0]:.2f})", flush=True)
+        return
 
     def one(model: str, p: dict) -> dict | None:
         if stop.is_set():
@@ -198,7 +208,8 @@ def main():
         c, why = menu.choose(agent, p["prompt"], list(zip(p["options"], p["actions"])))
         with lock:
             calls[0] += agent.calls
-            if calls[0] >= args.max_calls:
+            spent[0] += getattr(agent, "cost_usd", 0.0)
+            if calls[0] >= args.max_calls or (args.budget is not None and spent[0] >= args.budget):
                 stop.set()
         io = getattr(agent, "last_io", None) or {}
         if io.get("events") is not None:            # CLI session events, kept beside the rows
@@ -262,8 +273,8 @@ def main():
             print(f"STOPPED on API failure: {type(e).__name__}: {e}", flush=True)
             raise SystemExit(2)
     if stop.is_set():
-        print(f"STOPPED: call cap {args.max_calls} reached", flush=True)
-    print(f"done: {n_ok} rows, {calls[0]} calls", flush=True)
+        print(f"STOPPED: call cap {args.max_calls} or budget {args.budget} reached", flush=True)
+    print(f"done: {n_ok} rows, {calls[0]} calls, ${spent[0]:.2f} spent in all", flush=True)
 
 
 if __name__ == "__main__":
