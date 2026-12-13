@@ -40,9 +40,12 @@ class QdivAgent(SeatBase):
         self.provider = "qdiv"
         self.deadline = None
         self.cost_usd = 0.0          # subscription route: billed flat
-        if not model.startswith("unlimited:"):
+        allowed = {m.strip() for m in os.environ.get("MUSBENCH_QDIV_ALLOW", "").split(",")
+                   if m.strip()}
+        if not model.startswith("unlimited:") and model not in allowed:
             # the user's rule: only the subscription's unlimited routes, never
-            # pay-as-you-go (public:) or metered (subscription:) ones
+            # pay-as-you-go (public:) or metered (subscription:) ones, except a
+            # route the user approved by name (MUSBENCH_QDIV_ALLOW, one run)
             raise FatalAPIError(f"qdiv model {model!r} refused: only unlimited:* routes are allowed")
         if not os.environ.get(KEY_ENV, "").strip():
             raise FatalAPIError(f"env var {KEY_ENV} not set for provider qdiv")

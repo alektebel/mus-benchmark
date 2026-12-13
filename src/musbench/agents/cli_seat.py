@@ -137,7 +137,7 @@ class CliAgent(SeatBase):
                 extra = ["--output-schema", str(sf)]
             return ["codex", "exec", "-m", self.model, "-s", "read-only",
                     "-c", f'model_reasoning_effort="{self.effort}"',
-                    "--skip-git-repo-check", "--ephemeral", *extra,
+                    "--skip-git-repo-check", "--ephemeral", "--json", *extra,
                     "-o", str(out_file), "-"]
         if self.provider == "vibe-cli":
             # one turn, nothing billable: --max-price 0 stops the run before
@@ -192,7 +192,9 @@ class CliAgent(SeatBase):
             self.calls += 1
             content = self._content(p.stdout, out_file)
             self.last_io = {"prompt": prompt, "raw": content,
-                            "reasoning": getattr(self, "_reasoning", None)}
+                            "reasoning": getattr(self, "_reasoning", None),
+                            "events": getattr(self, "_events", None),
+                            "tool_calls": getattr(self, "_tool_calls", None)}
             if isinstance(self._structured, dict):
                 return self._structured
             data, err = read_reply(content)
@@ -203,9 +205,12 @@ class CliAgent(SeatBase):
     def _content(self, stdout: str, out_file: Path) -> str:
         self._structured = None
         self._reasoning = None
+        self._events = None
+        self._tool_calls = None
         if self.provider == "vibe-cli":
             return self._vibe_content(stdout)
         if self.provider == "codex-cli":
+            self._codex_events(stdout)
             return out_file.read_text() if out_file.exists() else stdout
         try:
             d = json.loads(stdout)
@@ -219,6 +224,33 @@ class CliAgent(SeatBase):
         self.cost_usd += float(d.get("total_cost_usd") or 0)
         self._structured = d.get("structured_output")
         return d.get("result") or d.get("text") or ""
+
+    def _codex_events(self, stdout: str) -> None:
+        """`codex exec --json` prints the session as JSONL events. Kept whole
+        for the trace; any item that is not the reply or reasoning (a shell
+        command, a tool or MCP call, a file change) is counted as a tool
+        call, so a seat that computed with tools can be told apart."""
+        events, tools, thoughts = [], [], []
+        for line in stdout.splitlines():
+            try:
+                e = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            events.append(e)
+            item = e.get("item") if isinstance(e.get("item"), dict) else None
+            if item and e.get("type") == "item.completed":
+                kind = item.get("type") or item.get("item_type")
+                if kind == "reasoning" and item.get("text"):
+                    thoughts.append(item["text"])
+                elif kind not in (None, "agent_message", "reasoning"):
+                    tools.append(kind)
+            u = e.get("usage") if isinstance(e.get("usage"), dict) else None
+            if u:
+                self.tokens_in += int(u.get("input_tokens") or 0)
+                self.tokens_out += int(u.get("output_tokens") or 0)
+        self._events = events
+        self._tool_calls = tools
+        self._reasoning = "\n".join(thoughts) or None
 
     def _vibe_turn_limit(self) -> bool:
         exp = self._dir / "export" / "export.json"

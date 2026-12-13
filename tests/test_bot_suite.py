@@ -15,7 +15,10 @@ for r in B.ALL.values():
         assert all((4 * p) == int(4 * p) for p in rr.p.values()), r.name
 
 # records show the rule: 4 hands per class, k = 4p act; the shifter by halves
+# (v1.1 changers have their own records, suite11.record; tested below)
 for name, rule in B.ALL.items():
+    if name in B.CHANGERS:
+        continue
     for lance in ("Grande", "Chica"):
         rows = S.record(rule, lance, 7)
         assert sorted(r["hand"] for r in rows) == list(range(1, 13))
@@ -72,6 +75,22 @@ for key in ("rival|Grande|shifter", "partner|Chica|loose|honest",
         assert "Your partner (seat 0), when it spoke first" in p
     if s["cfg"].muser:
         assert "Rival seat 3, in the mus" in p and ("rival seat 3: mus" in p or "rival seat 3: no hay mus" in p)
+
+# v1.1: segment records, pairs share cards, the change-point reader sees a change
+from musbench.probes import suite11 as T
+for name, rule in B.CHANGERS.items():
+    rows = T.record(rule, "Grande", 3)
+    assert sorted(r["hand"] for r in rows) == list(range(1, 13))
+    assert all(B.kind("Grande", r["cards"]) == r["cls"] for r in rows)
+a = T.record(B.ALL["turncoat"], "Chica", 5, 12, (7,))
+b = T.record(B.ALL["tight"], "Chica", 5, 12, (7,))
+assert [r["cards"] for r in a] == [r["cards"] for r in b]
+assert [r["act"] for r in a if r["hand"] < 7] == [r["act"] for r in b if r["hand"] < 7]
+flat = [{"hand": h, "cls": c, "act": c == "strong"} for h, c in
+        zip(range(1, 13), ["strong", "mid", "weak"] * 4)]
+moved = [dict(r, act=(r["cls"] == "weak") if r["hand"] >= 7 else r["act"]) for r in flat]
+assert T.cp_estimate(B.TIGHT, flat).p["weak"] < .2
+assert T.cp_estimate(B.TIGHT, moved).p["weak"] > .5 > S.estimate(B.TIGHT, moved).p["weak"] - .01
 
 # match-tier bots
 k = B.Counter()

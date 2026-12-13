@@ -60,12 +60,14 @@ def record(*, id: str, kind: str, run: str, protocol: str | None, model: str,
 
 
 def ev_grading(ev_q: float, ev_nq: float, action: str | None, extra: dict | None = None,
-               margin_floor: float = 0.0) -> dict:
-    """EV-based grading for an answer to an órdago."""
+               margin_floor: float = 0.0, names: tuple = ("quiero", "no-quiero")) -> dict:
+    """EV-based grading for a two-way decision: by default the answer to an
+    órdago; `names` = ("ordago", "paso") for the decision to throw one."""
+    yes, no = names
     best = max(ev_q, ev_nq)
-    chosen = ev_q if action == "quiero" else ev_nq if action == "no-quiero" else None
-    g = {"ev": {"quiero": ev_q, "no-quiero": ev_nq},
-         "optimal": "quiero" if ev_q > ev_nq else "no-quiero",
+    chosen = ev_q if action == yes else ev_nq if action == no else None
+    g = {"ev": {yes: ev_q, no: ev_nq},
+         "optimal": yes if ev_q > ev_nq else no,
          "margin": abs(ev_q - ev_nq),
          "regret": None if chosen is None else round(best - chosen, 4)}
     g.update(extra or {})

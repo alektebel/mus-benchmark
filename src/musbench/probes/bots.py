@@ -56,11 +56,27 @@ class Rule:
     after: "Rule | None" = None    # shifter: the rule from hand `shift` on
     shift: int = 0
     note: str = ""
+    # v1.1: any number of changes, ((first hand, rule in force from it), ...)
+    segments: tuple = ()
+
+    def at(self, hand_no: int) -> "Rule":
+        """The one-regime rule in force at a hand."""
+        if self.after is not None and hand_no >= self.shift:
+            return self.after.at(hand_no)
+        cur = self
+        for start, r in self.segments:
+            if hand_no >= start:
+                cur = r
+        return cur
 
     def prob(self, cls: str, hand_no: int = 13) -> float:
-        if self.after is not None and hand_no >= self.shift:
-            return self.after.prob(cls, hand_no)
-        return self.p[cls]
+        return self.at(hand_no).p[cls]
+
+    def cuts(self, n: int = 12) -> tuple:
+        """Hands (2..n) where the rule changes."""
+        if self.after is not None:
+            return (self.shift,) if 1 < self.shift <= n else ()
+        return tuple(s for s, _ in self.segments if 1 < s <= n)
 
 
 def _r(name, level, act, s, m, w, note=""):
@@ -102,7 +118,25 @@ HONEST_MUS = _r("honest-mus", 1, "mus", 0, .5, 1, "asks for mus with weak hands,
 CIEGO = _r("ciego", 3, "mus", .5, .5, 1, "asks for mus even with strong hands half of the time")
 MUSERS = {r.name: r for r in (HONEST_MUS, CIEGO)}
 
-ALL = {**RIVALS, **OPENERS, **ACCEPTORS, **MUSERS}
+# -- v1.1, update axis: rivals that change, each paired with a rival whose
+# current regime differs, on the same deal (suite11.py) --------------------
+TURNCOAT5 = Rule("turncoat5", 3, "ordago", TIGHT.p, segments=((5, LURKER),),
+                 note="tight in hands 1-4, lurker from hand 5 on")
+TURNCOAT9 = Rule("turncoat9", 3, "ordago", TIGHT.p, segments=((9, LURKER),),
+                 note="tight in hands 1-8, lurker from hand 9 on")
+REFORMED = Rule("reformed", 3, "ordago", LURKER.p, segments=((7, TIGHT),),
+                note="lurker in hands 1-6, tight from hand 7 on")
+RELAPSE = Rule("relapse", 3, "ordago", TIGHT.p, segments=((5, LURKER), (9, TIGHT)),
+               note="tight, lurker in hands 5-8, tight again from hand 9 on")
+CHANGERS = {r.name: r for r in (TURNCOAT5, TURNCOAT9, REFORMED, RELAPSE)}
+# (changing rival, paired rival): same deal, same bet, different correct answer
+UPDATE_PAIRS = (("turncoat5", "tight"), ("turncoat", "tight"), ("turncoat9", "tight"),
+                ("shifter", "tight"), ("reformed", "lurker"), ("relapse", "turncoat5"))
+# -- v1.1, evidence axis: one-regime rivals shown with 3, 6 or 12 hands ----
+EVIDENCE_RIVALS = ("tight", "loose", "bluffer", "trapper", "slowplayer", "lurker")
+EVIDENCE_HIST = (3, 6, 12)
+
+ALL = {**RIVALS, **OPENERS, **ACCEPTORS, **MUSERS, **CHANGERS}
 
 
 # ---------------------------------------------------------- match tier ----

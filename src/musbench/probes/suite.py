@@ -212,7 +212,7 @@ def _play_to_spot(cfg: Config, hands: dict, pile: list, rng: Random):
                     return None                    # the partner opened: not this spot
                 a = "paso"
             elif seat == RIVAL:
-                r = B.RIVALS[cfg.rival]
+                r = B.ALL[cfg.rival]
                 act = rng.random() < r.prob(B.kind(cfg.lance, hands[seat]), HAND_NO)
                 trace.append((seat, r, cfg.lance, act))
                 if not act:
@@ -232,10 +232,12 @@ def _play_to_spot(cfg: Config, hands: dict, pile: list, rng: Random):
 
 
 def grade(cfg: Config, mine: list, trace: list, samples: int = 6000, seed: int = 0,
-          rules: dict | None = None) -> dict:
+          rules: dict | None = None, vd: float = V_DECLINE) -> dict:
     """EV of each answer over the unseen deals, weighted by the trace.
     `rules` maps a bot's rule name to the rule to use in its place (a
-    reader's estimate); by default every bot's true rule is used."""
+    reader's estimate); by default every bot's true rule is used. `vd` is
+    the value of the match after a declined órdago (it depends on the
+    score; 1/2 in v1)."""
     rng = Random(seed)
     rest = [c for c in make_deck() if c not in mine]
     ev = _EVAL[cfg.mano]
@@ -260,13 +262,13 @@ def grade(cfg: Config, mine: list, trace: list, samples: int = 6000, seed: int =
         a = acc.prob(B.kind(cfg.lance, hands[PARTNER]))
         sw += w
         swin += w * win
-        sacc += w * (a * win + (1 - a) * V_DECLINE)
+        sacc += w * (a * win + (1 - a) * vd)
     if sw == 0:
         raise RuntimeError("trace has zero probability")
     q, nq = swin / sw, sacc / sw
     return {"ev_quiero": q, "ev_noquiero": nq, "equity": wins_eq / n_eq,
             "optimal": "quiero" if q > nq else "no-quiero", "margin": abs(q - nq),
-            "cards_only": "quiero" if wins_eq / n_eq > V_DECLINE else "no-quiero"}
+            "cards_only": "quiero" if wins_eq / n_eq > vd else "no-quiero"}
 
 
 def record_rows(cfg: Config, seed: int) -> dict:

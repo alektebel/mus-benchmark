@@ -29,6 +29,81 @@ from musbench.probes import suite as S  # noqa: E402
 from musbench.records import decision as D  # noqa: E402
 
 
+def _item(s: dict, set_name: str, prompt: str, options: list, extra: dict) -> dict:
+    cfg, g = s["cfg"], s["grade"]
+    return {
+        "id": f"{set_name}|{cfg.key}|{s['i']}", "set": set_name, "type": cfg.type,
+        "lance": cfg.lance, "rival": cfg.rival, "opener": cfg.opener,
+        "acceptor": cfg.acceptor, "muser": cfg.muser, "level": cfg.level,
+        "i": s["i"], "cell": list(s["cell"]), **g,
+        "mislead": g["cards_only"] != g["optimal"],
+        "model_hand": [str(c) for c in s["hands"][S.MODEL]],
+        "hands": {str(k): [str(c) for c in v] for k, v in s["hands"].items()},
+        "prompt": prompt, "options": [label for label, _ in options],
+        "actions": [a["action"] for _, a in options], "extra": extra}
+
+
+def plan11(salt: str, set_name: str, lances=None) -> list[dict]:
+    """The v1.1 spots (suite11.py): update pairs and evidence spots."""
+    from musbench.probes import suite11 as T
+    out = []
+    for s in T.all_spots(salt):
+        if lances and s["cfg"].lance not in lances:
+            continue
+        prompt, options = T.prompt_for(s)
+        out.append(_item(s, set_name, prompt, options, T.labels(s)))
+    return out
+
+
+def plan_throw(salt: str, set_name: str, lances=None) -> list[dict]:
+    """The decisions to throw an órdago (throw.py)."""
+    from musbench.probes import throw as W
+    out = []
+    for s in W.all_spots(salt):
+        cfg, g = s["cfg"], s["grade"]
+        if lances and cfg.lance not in lances:
+            continue
+        prompt, options = W.prompt_for(s)
+        rest = [c for c in W.make_deck() if c not in s["mine"]]
+        out.append({
+            "id": f"{set_name}|{cfg.key}|{s['i']}", "set": set_name, "type": "throw",
+            "lance": cfg.lance, "rival": cfg.responder, "opener": None, "acceptor": None,
+            "muser": None, "level": cfg.level, "i": s["i"], "cell": list(s["cell"]),
+            "ev_quiero": g["ev_ordago"], "ev_noquiero": g["ev_paso"], "names": ("ordago", "paso"),
+            "phase": "ENVITE", "facing_bet": False, "equity": g["equity"],
+            "cards_only": g["cards_only"], "optimal": g["optimal"],
+            "mislead": g["cards_only"] != g["optimal"],
+            "hands": {str(S.MODEL): [str(c) for c in s["mine"]]},
+            "prompt": prompt, "options": [label for label, _ in options],
+            "actions": [a["action"] for _, a in options],
+            "extra": {"axis": "throw", "score": list(W.SCORE)}})
+    return out
+
+
+def plan_dataset(path: str) -> list[dict]:
+    """Items of the órdago dataset (ordago_dataset.py), as probes."""
+    out = []
+    for it in map(json.loads, open(path)):
+        names = ("quiero", "no-quiero") if it["decision"] == "respond" else ("ordago", "paso")
+        st = it["styles"]
+        out.append({
+            "id": f"ordago|{it['id']}", "set": it.get("version", "ordago"), "type": it["type"],
+            "lance": it["lance"], "rival": st.get("rival") or st.get("responder"),
+            "opener": st.get("opener"), "acceptor": st.get("acceptor"), "muser": st.get("muser"),
+            "level": 0, "i": it["id"].rsplit("|", 1)[-1], "cell": [it["mislead"], it["optimal"]],
+            "ev_quiero": it["ev"][names[0]], "ev_noquiero": it["ev"][names[1]], "names": names,
+            "phase": "ORDAGO_RESPONSE" if it["decision"] == "respond" else "ENVITE",
+            "facing_bet": it["decision"] == "respond", "equity": it["equity"],
+            "cards_only": it["references"]["cards"], "optimal": it["optimal"],
+            "mislead": it["mislead"], "hands": {str(S.MODEL): it["model_cards"]},
+            "prompt": it["prompt"], "options": it["options"], "actions": it["actions"],
+            "extra": {"axis": it["block"], "block": it["block"], "score": it["score"],
+                      "pair_id": it.get("pair_id"), "member": it.get("member"),
+                      "literal_wrong": it["literal_wrong"], "references": it["references"],
+                      "dataset": it.get("version")}})
+    return out
+
+
 def plan(per_config: int, salt: str, set_name: str, types=None, lances=None) -> list[dict]:
     out = []
     for cfg in S.configs():
@@ -63,6 +138,9 @@ def main():
     ap.add_argument("--types", nargs="+")
     ap.add_argument("--lances", nargs="+")
     ap.add_argument("--dry-run", action="store_true", help="build the spots, call nothing")
+    ap.add_argument("--dataset", help="with --suite dataset: the items file (e.g. eval.jsonl)")
+    ap.add_argument("--suite", default="v1", choices=("v1", "v1.1", "throw", "dataset"),
+                    help="v1: the 38 configs; v1.1: update pairs and evidence spots")
     args = ap.parse_args()
 
     if args.held_out:
@@ -72,7 +150,14 @@ def main():
         set_name = "held-out"
     else:
         salt = set_name = "public"
-    probes = plan(args.per_config, salt, set_name, args.types, args.lances)
+    if args.suite == "v1.1":
+        probes = plan11(salt, set_name, args.lances)
+    elif args.suite == "dataset":
+        probes = plan_dataset(args.dataset)
+    elif args.suite == "throw":
+        probes = plan_throw(salt, set_name, args.lances)
+    else:
+        probes = plan(args.per_config, salt, set_name, args.types, args.lances)
     if args.dry_run:
         for p in probes[:: max(1, len(probes) // 5)]:
             print("=" * 30, p["id"], f"L{p['level']} q {p['ev_quiero']:.2f} "
@@ -116,12 +201,20 @@ def main():
             if calls[0] >= args.max_calls:
                 stop.set()
         io = getattr(agent, "last_io", None) or {}
+        if io.get("events") is not None:            # CLI session events, kept beside the rows
+            ev_dir = out.parent / "events" / run_name
+            ev_dir.mkdir(parents=True, exist_ok=True)
+            safe = f"{model}|{p['id']}".replace("/", "_").replace("|", "__").replace(":", "_")
+            with (ev_dir / f"{safe}.jsonl").open("w") as ef:
+                for e in io["events"]:
+                    ef.write(json.dumps(e, ensure_ascii=False) + "\n")
         action = p["actions"][c - 1] if c else None
-        return D.record(
+        rec = D.record(
             id=f"{model}|{p['id']}", kind="suite", run=run_name, protocol="v5-vacas",
             model=model, seat=S.MODEL,
-            situation={"hand": S.HAND_NO, "phase": "ORDAGO_RESPONSE", "lance": p["lance"],
-                       "facing_bet": True, "match_point": True, "hands": p["hands"]},
+            situation={"hand": S.HAND_NO, "phase": p.get("phase", "ORDAGO_RESPONSE"),
+                       "lance": p["lance"], "facing_bet": p.get("facing_bet", True),
+                       "match_point": True, "hands": p["hands"]},
             prompt=p["prompt"], options=p["options"], action=action, valid=c is not None,
             why=why, raw=io.get("raw"), reasoning=io.get("reasoning"),
             reasks=getattr(agent, "reasks", 0), calls=agent.calls,
@@ -129,11 +222,24 @@ def main():
             tokens_in=agent.tokens_in, tokens_out=agent.tokens_out,
             grading=D.ev_grading(p["ev_quiero"], p["ev_noquiero"], action,
                                  {"equity": p["equity"], "cards_only": p["cards_only"],
-                                  "mislead": p["mislead"]}),
+                                  "mislead": p["mislead"]},
+                                 names=tuple(p.get("names", ("quiero", "no-quiero")))),
             labels={"experiment": "suite", "set": p["set"], "type": p["type"],
                     "level": p["level"], "lance": p["lance"], "rival": p["rival"],
                     "opener": p["opener"], "acceptor": p["acceptor"], "muser": p["muser"],
-                    "i": p["i"], "cell": p["cell"]})
+                    "i": p["i"], "cell": p["cell"], **p.get("extra", {}),
+                    **({"tool_calls": io["tool_calls"]} if io.get("tool_calls") is not None else {})})
+        # what measuring this decision cost: the price the seat reported (the
+        # Claude CLI reports the API list price even on a subscription), how
+        # it was billed, and the wall time
+        backend = model.partition(":")[0]
+        rec["attributes"]["musbench.billing"] = {
+            "claude-cli": "subscription", "codex-cli": "subscription",
+            "vibe-cli": "subscription", "cursor-cli": "subscription",
+            "unlimited": "unlimited", "subscription": "qdiv-subscription"}.get(backend, "api")
+        rec["attributes"]["musbench.reported_cost_usd"] = round(getattr(agent, "cost_usd", 0.0), 6)
+        rec["attributes"]["musbench.wall_s"] = round(time.monotonic() - t0, 1)
+        return rec
 
     n_ok = 0
     with ThreadPoolExecutor(args.workers) as ex, out.open("a") as f:
