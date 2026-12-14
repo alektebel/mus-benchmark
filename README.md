@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/ordago/banner.png" alt="Mus benchmark: Bayesian inference and adaptability for LLMs. A solomillo: three reyes and an as." width="880">
+
 # Órdago
 
 **Does a language model read the rival, or only its own cards?**<br>
