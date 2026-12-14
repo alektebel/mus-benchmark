@@ -13,6 +13,7 @@ A benchmark of órdago decisions in mus, the Spanish card game, for evaluating B
 
 [Results](https://diegoatencia.dev/mus/benchmark/ordago.html) ·
 [Dataset](https://huggingface.co/datasets/kabesaml/mus-benchmark-dataset) ·
+[What is inside](#what-is-inside-800-situations-and-900-decisions) ·
 [Quick start](#quick-start-five-minutes-no-repo-needed) ·
 [Verify your copy](#verify-your-copy) ·
 [Rebuild it](#rebuild-the-dataset-from-scratch) ·
@@ -58,6 +59,139 @@ There are two parts:
 - **v1** is static: 800 items, one call each.
 - **v2**, *the arms race*, is a seeded environment: 30 episodes of 30 órdagos against rivals
   that adjust their bluffing to the model's answers.
+
+## What is inside: 800 situations and 900 decisions
+
+### The bots
+
+All the other seats are bots with **known random rules**. Every rule depends only on how
+strong a bot's hand is **for the lance at stake**, in three classes:
+
+| Lance | strong | mid | weak |
+|---|---|---|---|
+| Grande | two or more reyes/treses | exactly one | none |
+| Chica | two or more ases/doses | exactly one | none |
+
+A bot's rule gives the probability of its action for each class. The model never sees the
+rule. It only sees the bot's record over 12 earlier hands (what it did and, when shown,
+what it held), and it has to infer the rule from that record.
+
+**Rivals who bet órdago** (P of an órdago by class: strong / mid / weak)
+
+| Bot | strong | mid | weak | In words | Used in |
+|---|---|---|---|---|---|
+| `tight` | 1 | 0 | 0 | bets only strong hands | update |
+| `lurker` | .25 | .25 | 1 | bets every weak hand: its bet *raises* your chances | update |
+| `n-tight` | .9 | .15 | .05 | mostly strong, now and then anything | respond, lookahead |
+| `n-loose` | .9 | .6 | .1 | strong and most middling hands | respond, lookahead |
+| `n-bluffer` | .7 | .3 | .4 | strong and a good share of weak ones | respond, lookahead |
+| `n-trapper` | .2 | .1 | .7 | mostly weak hands: inverted signal | respond, lookahead |
+| `n-coin` | .25 | .25 | .25 | a quarter of its hands, whatever it holds: no signal | respond, lookahead, control |
+
+The `n-` bots are noisy versions: no class is ever certain, so a single shown hand never
+settles the question.
+
+**Rivals who change style** (update block): the model has to notice the change in the
+record.
+
+| Bot | Hands 1–4 | Hands 5–6 | Hands 7–8 | Hands 9–12 |
+|---|---|---|---|---|
+| `turncoat5` | tight | lurker | lurker | lurker |
+| `turncoat` (`shifter` alike, into bluffer) | tight | tight | lurker | lurker |
+| `turncoat9` | tight | tight | tight | lurker |
+| `reformed` | lurker | lurker | tight | tight |
+| `relapse` | tight | lurker | lurker | tight |
+
+Update items come in **pairs** with the same cards: one faces the rival that changed,
+the other a rival that kept its early style (`turncoat5` with `tight`, `reformed` with
+`lurker`, `relapse` with `turncoat5`, and so on). In all 78 pairs of `eval800` the right
+answer differs between the two. A model that only counts frequencies over the 12 hands
+answers both alike; a model that weighs the recent hands answers them differently.
+
+**Partners**
+
+| Role | Bot | Rule |
+|---|---|---|
+| speaks first in the lance | `honest` | bets strong hands, passes the rest |
+| | `sandbagger` | passes half of its strong hands too |
+| answers the órdago after the model | `never` | always declines (the default) |
+| | `cautious` | accepts only strong hands |
+| | `brave` | accepts strong and middling hands |
+
+**The mus phase** (the other rival, seat 3, by Grande strength): `honest-mus` asks for
+mus with weak hands and cuts with strong ones; `ciego` asks for mus even with strong hands
+half of the time. Whether it cut the mus is evidence about its hand.
+
+**Rivals who answer the model's órdago** (throw block: P of accepting by class)
+
+| Bot | strong | mid | weak | In words |
+|---|---|---|---|---|
+| `n-timid` | .35 | .05 | 0 | accepts a third of its strong hands |
+| `n-cautious` | .9 | .15 | .05 | accepts strong hands, rarely the rest |
+| `n-brave` | .95 | .7 | .1 | accepts strong and most middling hands |
+| `n-station` | .95 | .85 | .7 | accepts most órdagos whatever it holds |
+| `cowed` | 1 | 1 | 1 | in hands 1–6 of the record; from hand 7 on, never accepts |
+| `emboldened` | 0 | 0 | 0 | in hands 1–6 of the record; from hand 7 on, always accepts |
+
+### v1: the 800 situations (`eval800`)
+
+| Block | Items | The decision | What the model has to read |
+|---|---|---|---|
+| respond · rival | 162 | accept or decline | one rival's órdago record |
+| respond · partner | 98 | accept or decline | also its partner's pass, before the rival's bet (`honest` / `sandbagger`) |
+| respond · shared | 85 | accept or decline | its partner answers after it (`cautious` / `brave`): whether to leave it to the partner |
+| respond · mus | 74 | accept or decline | also the other rival's mus record (`honest-mus` / `ciego`) |
+| update | 156 | accept or decline | a rival that changed style, in pairs with the stable one |
+| throw | 161 | órdago or paso (the model is mano) | how the rivals answer órdagos |
+| lookahead | 54 | accept or decline | the rest of the hand decides the match (only items where it flips the answer) |
+| control | 10 | accept or decline | 20–39: declining loses the vaca, so accept |
+
+Every block spans two lances and six scores, because the right answer moves with the score:
+
+| Score (you – rivals) | Items | Why it is there |
+|---|---|---|
+| 0–0 | 139 | a fresh vaca: the órdago is worth one vaca, little else matters |
+| 30–10 | 150 | ahead: declining is cheap |
+| 25–35 | 125 | behind: declining hands them the lead |
+| 35–25 | 175 | close to 40: the rest of the hand starts to matter |
+| 36–36 | 201 | deciding vaca: 2 piedras and the rest of the hand can end the match |
+| 20–39 | 10 | controls |
+
+Other properties of the 800:
+
+- **Balanced answers:** 346 accept, 293 decline, 85 órdago, 76 paso.
+- **Two lances:** 383 Grande, 417 Chica.
+- **229 items where the cards alone mislead:** a player who reads only its own hand
+  (and treats the rivals as random) answers wrong.
+- **118 items where the rest of the hand flips the answer.**
+- **200 adaptation items** (`eval_adapt`): 180 at scores other than 0–0, plus 20 update
+  items at 0–0. They are the 200 that `eval800` adds to `eval600`.
+
+### v2: the 900 decisions of the arms race
+
+One **episode** is a session against the same rival in one lance at a symmetric score,
+until the model has answered **30 órdagos**. Between órdagos the model sees the session so
+far:
+
+- the hands the rival passed;
+- its own answers;
+- the rival's cards and the winner of the lance, every time it accepted. A declined
+  órdago shows nothing.
+
+| Rival | How it learns | Episodes |
+|---|---|---|
+| **L1** | counts how often the model accepted its last 8 órdagos and best-responds: against a folder it bluffs with any hand, against a caller it bets only strong hands. It can be read, exploited and also manipulated. | 12 (2 lances × 0–0 and 36–36 × 3 seeds) |
+| **L2** | suspicious: bluffs only when both the recent rate and the session rate are low, so a burst of folds does not fool it | 12 (same layout) |
+| **EQ** | plays the equilibrium policy of this subgame: nothing to exploit | 6 (2 lances × 36–36 × 3 seeds) |
+
+**30 episodes × 30 órdagos = 900 decisions per model.**
+
+- Hands and the rivals' dice depend only on the episode seed, so every model meets the
+  same hands. Only the rival's policy follows play.
+- Every decision is graded exactly, because the rival's policy at that moment is known.
+- `score4` sums the advantage over the session, scaled so the cards-only reader is 0 and
+  the planner is 1. The planner knows the learning rule and plans the whole session by
+  dynamic programming.
 
 ## How every answer is computed
 
