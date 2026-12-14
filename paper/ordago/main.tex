@@ -1,26 +1,52 @@
-\documentclass[11pt]{article}
-\usepackage[margin=1in]{geometry}
+\documentclass[10pt,twocolumn]{article}
+\usepackage[letterpaper,margin=0.75in,columnsep=0.3in,top=0.9in,bottom=0.9in]{geometry}
 \usepackage[T1]{fontenc}
-\usepackage[utf8]{inputenc}
-\usepackage{booktabs,amsmath,graphicx,xcolor,natbib,enumitem}
-\usepackage[hidelinks]{hyperref}
+\usepackage{newtxtext,newtxmath}
+\usepackage{microtype}
+\usepackage{booktabs,amsmath,graphicx,xcolor,enumitem,multirow}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[font=small,labelfont=bf,skip=4pt]{caption}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
 \usepackage{draftwatermark}
+\definecolor{linkblue}{HTML}{1F5FAD}
+\usepackage[colorlinks=true,linkcolor=linkblue,citecolor=linkblue,urlcolor=linkblue]{hyperref}
 \SetWatermarkText{DRAFT}
 \SetWatermarkScale{1.1}
-\SetWatermarkLightness{0.88}
+\SetWatermarkLightness{0.9}
 \newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
-\setlist{itemsep=2pt,topsep=4pt}
-
-\title{Órdago: An Exactly Graded Benchmark of Bayesian Updating\\
-in All-in Decisions of the Card Game Mus}
-\author{Diego Rodriguez \todo{affiliation}}
-\date{Draft, December 14, 2026. Results are provisional: more models are running.}
+\setlist{itemsep=1pt,topsep=3pt,leftmargin=*}
+\titleformat{\section}{\large\bfseries}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{10pt plus 2pt}{5pt}
+\titlespacing*{\subsection}{0pt}{8pt plus 2pt}{3pt}
+\titlespacing*{\paragraph}{0pt}{5pt plus 1pt}{0.6em}
+\setlength{\textfloatsep}{10pt plus 2pt}
+\setlength{\floatsep}{8pt plus 2pt}
+\setlength{\dbltextfloatsep}{10pt plus 2pt}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\footnotesize\textsc{Órdago: Bayesian updating in all-in decisions}}
+\fancyhead[R]{\footnotesize\textcolor{red!70!black}{Preprint draft --- December 14, 2026}}
+\fancyfoot[C]{\footnotesize\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
 
 \begin{document}
-\maketitle
 
-\begin{abstract}
-Does a language model use evidence about how a specific rival bets, or only its
+\twocolumn[{%
+\begin{center}
+{\LARGE\bfseries Órdago: An Exactly Graded Benchmark of Bayesian Updating\\[2pt]
+in All-in Decisions of the Card Game Mus\par}
+\vspace{10pt}
+{\large Diego Rodriguez}\\[2pt]
+{\small \todo{affiliation}}\\[6pt]
+{\small\textcolor{red!70!black}{Draft. Results are provisional: more models are running.}}\\[2pt]
+{\small Dataset: \url{https://huggingface.co/datasets/kabesaml/mus-benchmark-dataset}\quad
+Code: \url{https://github.com/alektebel/mus-benchmark}}
+\end{center}
+\vspace{4pt}
+\begin{center}
+\begin{minipage}{0.86\textwidth}
+\small\noindent\textbf{Abstract.}\ Does a language model use evidence about how a specific rival bets, or only its
 own cards? Órdago answers this with two-option decisions from the Spanish card
 game mus: accept or decline an all-in bet (\emph{órdago}), or throw one or pass.
 Every item has an exact answer, the probability of winning the match under each
@@ -37,7 +63,11 @@ models get 71--75\% of items right. Their main error is elsewhere. They decline
 the score instead of counting the rest of the hand. Against learning rivals, a
 high accept rate is itself read and punished. Every score leaves room to improve.
 Data, code and all traces are public.
-\end{abstract}
+\end{minipage}
+\end{center}
+\vspace{14pt}
+}]
+\thispagestyle{fancy}
 
 \section{Introduction}
 
@@ -104,11 +134,11 @@ puts the rivals on 38, and with any pair, juego or the Chica they reach 40 first
 Declining wins the match 16\% of the time; accepting, where the partner's hand
 decides the Grande, wins 33\% (Figure~\ref{fig:example}).
 
-\begin{figure}[t]\centering
-\includegraphics[width=\linewidth]{figs/example-case.pdf}
+\begin{figure*}[t]\centering
+\includegraphics[width=.82\linewidth]{figs/example-case.pdf}
 \caption{One item. The hand looks too weak to accept, but declining hands the rivals
 the rest of the hand at 38--36.}\label{fig:example}
-\end{figure}
+\end{figure*}
 
 \section{Dataset v1: 800 situations}\label{sec:v1}
 
@@ -120,7 +150,7 @@ more reyes or treses, \emph{mid} with exactly one, \emph{weak} with none; Chica 
 ases and doses the same way. The model sees twelve hands of their history, with the
 hands shown when they were revealed, and must infer the rule.
 
-\begin{table}[h]\centering\small
+\begin{table*}[t]\centering\small
 \begin{tabular}{lccc|lccc}\toprule
 \multicolumn{4}{c|}{Rivals who bet: P(órdago)} & \multicolumn{4}{c}{Responders: P(quiero)}\\
 Bot & strong & mid & weak & Bot & strong & mid & weak\\\midrule
@@ -134,7 +164,7 @@ n-coin & .25 & .25 & .25 & & & &\\\bottomrule
 \end{tabular}
 \caption{Bot rules. Responders answer the model's own órdagos in the throw block.}
 \label{tab:bots}
-\end{table}
+\end{table*}
 
 Beyond the rival, items vary the other players:
 \begin{itemize}
@@ -152,20 +182,21 @@ Beyond the rival, items vary the other players:
 
 \subsection{Composition}
 
-\begin{table}[h]\centering\small
-\begin{tabular}{llrl}\toprule
-Block & What varies & Items & Decision\\\midrule
-respond & the rival's rule & 162 & quiero / no quiero\\
-respond & partner who speaks first & 98 & quiero / no quiero\\
-respond & partner who answers after & 85 & quiero / no quiero\\
-respond & the other rival's mus & 74 & quiero / no quiero\\
-update & a rival that changed style (78 pairs) & 156 & quiero / no quiero\\
-throw & the responders & 161 & órdago / paso\\
-lookahead & the rest of the hand decides & 54 & quiero / no quiero\\
-control & 20--39, accepting always right & 10 & quiero / no quiero\\\bottomrule
+\begin{table}[t]\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llr@{}}\toprule
+Block & What varies & Items\\\midrule
+respond & the rival's rule & 162\\
+respond & partner who speaks first & 98\\
+respond & partner who answers after & 85\\
+respond & the other rival's mus & 74\\
+update & a rival that changed style (78 pairs) & 156\\
+throw & the responders & 161\\
+lookahead & the rest of the hand decides & 54\\
+control & 20--39, accepting always right & 10\\\bottomrule
 \end{tabular}
 \caption{The 800 items of \texttt{eval800}. Update items come in pairs with the same
-cards and opposite answers.}\label{tab:comp}
+cards and opposite answers. All are quiero / no quiero except throw (órdago / paso).}\label{tab:comp}
 \end{table}
 
 Items are spread over six scores: 0--0 (139), 30--10 (150), 25--35 (125),
@@ -189,10 +220,10 @@ $V(\text{no quiero})$ (or $V(\text{órdago})$ and $V(\text{paso})$). An item is 
 only if a Bayesian reader, with the same information as the model, reaches the
 optimal answer with margin (Figure~\ref{fig:pipeline}).
 
-\begin{figure}[t]\centering
-\includegraphics[width=\linewidth]{figs/pipeline.pdf}
+\begin{figure*}[t]\centering
+\includegraphics[width=.9\linewidth]{figs/pipeline.pdf}
 \caption{How an answer is computed.}\label{fig:pipeline}
-\end{figure}
+\end{figure*}
 
 \subsection{Reference players and the four scores}
 
@@ -205,15 +236,16 @@ treats the hand as over at a declined órdago. With regret
 $r = V(\text{best}) - V(\text{chosen})$ in match-win probability, each score is
 $1 - \sum r_\text{model} / \sum r_\text{ref}$ over its items:
 
-\begin{center}\small
-\begin{tabular}{llll}\toprule
-Score & Reference (0) & 1 & Items\\\midrule
-skill & cards & Bayesian reader & all but control\\
-reading & naive & Bayesian reader & all but control\\
-adaptation & static & Bayesian reader & away from 0--0, and update items\\
-lookahead & myopic & Bayesian reader & items where the rest of the hand matters\\\bottomrule
+\begin{center}\footnotesize
+\begin{tabular}{@{}lll@{}}\toprule
+Score & Reference at 0 & Items\\\midrule
+skill & cards & all but control\\
+reading & naive & all but control\\
+adaptation & static & off 0--0, and update items\\
+lookahead & myopic & rest of the hand matters\\\bottomrule
 \end{tabular}
 \end{center}
+In every score 1 is the Bayesian reader.
 
 Scores below 0 are worse than the reference. Intervals are 95\% bootstrap intervals
 over items, resampling the two items of an update pair together
@@ -264,15 +296,15 @@ all items. Every prompt, raw reply and reason is saved and published.
 
 \section{Results}
 
-\begin{figure}[t]\centering
+\begin{figure*}[t]\centering
 \includegraphics[width=\linewidth]{figs/three-benchmarks.pdf}
 \caption{The scores separately. Each panel shows the models whose run is complete;
 the grey row is the cards reader.}\label{fig:three}
-\end{figure}
+\end{figure*}
 
 \subsection{v1}
 
-\begin{table}[h]\centering\small
+\begin{table*}[t]\centering\small
 \setlength{\tabcolsep}{3pt}
 \resizebox{\linewidth}{!}{%
 \begin{tabular}{lccccc}\toprule
@@ -288,11 +320,11 @@ Claude Haiku 5.5 & $-0.60$ [$-0.83$, $-0.40$] & $-0.41$ [$-0.66$, $-0.22$] & $+0
 \end{tabular}}
 \caption{v1 scores on \texttt{eval800} with 95\% intervals. Mistral Large 4 and
 GPT-6 Sol are still running on v1.}\label{tab:v1}
-\end{table}
+\end{table*}
 
-\begin{table}[h]\centering\small
+\begin{table}[t]\centering\footnotesize
 \setlength{\tabcolsep}{4pt}
-\begin{tabular}{lrrrrr}\toprule
+\begin{tabular}{@{}lrrrrr@{}}\toprule
  & cards & Haiku & Sonnet & Opus & Fable\\\midrule
 \multicolumn{6}{l}{\emph{By situation}}\\
 rival & 80 & 54 & 52 & 48 & 57\\
@@ -341,7 +373,7 @@ while Haiku declines (``declining only costs 2 piedras'').
 
 \subsection{v2}
 
-\begin{table}[h]\centering\small
+\begin{table*}[t]\centering\small
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{lcccccc}\toprule
  & & \multicolumn{3}{c}{points lost per órdago} & & \\\cmidrule(lr){3-5}
@@ -360,7 +392,7 @@ Claude Opus 5.5 & $-0.78$ [$-1.63$, $-0.28$] & 3.4 & 1.8 & 5.1 & 0.83 & 65\%\\\m
 \end{tabular}
 \caption{v2 results (arms-1.1). Points lost: match-win probability given up per
 órdago, in points. Lookahead: accuracy on the neutralised decisions.}\label{tab:v2}
-\end{table}
+\end{table*}
 
 \paragraph{No model reaches the player that simply knows the rival} (0.44), and every
 model loses more points per órdago than the cards reader, at both scores
@@ -398,11 +430,11 @@ For a single number we average reading, lookahead and score4, a third each
 $+0.31$. Sonnet ($+0.20$), Fable ($+0.11$), Haiku ($+0.07$) and Opus ($-0.20$) are
 all below it; the perfect player scores 1.
 
-\begin{figure}[t]\centering
-\includegraphics[width=.9\linewidth]{figs/overview.pdf}
+\begin{figure*}[t]\centering
+\includegraphics[width=.8\linewidth]{figs/overview.pdf}
 \caption{The combined Órdago score: the mean of reading, lookahead and score4.}
 \label{fig:overview}
-\end{figure}
+\end{figure*}
 
 \section{A ground-truth lesson}\label{sec:lesson}
 
@@ -441,10 +473,7 @@ Limitations:
 Every score has headroom: no model reaches the cards reader on v1 skill or on points
 lost per órdago, and none reaches 0.44 on v2.
 
-\paragraph{Availability.}\leavevmode\\
-Dataset: \url{https://huggingface.co/datasets/kabesaml/mus-benchmark-dataset}\\
-Code, environment and traces: \url{https://github.com/alektebel/mus-benchmark}
-
+\small
 \bibliographystyle{plainnat}
 \bibliography{refs}
 \end{document}
