@@ -537,7 +537,7 @@ def score(paths, eps, boot: int = 2000):
             res[eid] = _replay_acts(by_id[eid], acts)
         rows.append((m, res))
     print(f"{'player':38} {'eps':>4} {'score4':>16} " + " ".join(f"{lv:>7}" for lv in ("L1", "L2", "EQ"))
-          + "  accept  lookahead      loss/decision")
+          + "  accept  lookahead      loss/decision  pts lost per órdago: all  0-0  36-36")
     for name, res in rows:
         ids = [e for e in res if res[e]["valid"]]
         if not ids:
@@ -557,10 +557,18 @@ def score(paths, eps, boot: int = 2000):
         look = f"{sum(res[e].get('look_ok', 0) for e in ids) / ln:.2f} of {ln}" if ln else "-"
         lsn = sum(res[e].get("loss_n", 0) for e in ids)
         loss = f"{sum(res[e].get('loss', 0) for e in ids) / lsn:.4f}" if lsn else "-"
+
+        def pts(sel):  # points of match-win probability lost per counted órdago
+            n = sum(res[e].get("loss_n", 0) for e in sel)
+            return f"{100 * sum(res[e].get('loss', 0) for e in sel) / n:5.2f}" if n else "    -"
+        pts_s = "  ".join(pts([e for e in ids if f"-{g}-" in e]) for g in ("0-0", "36-36"))
         print(f"{name:38} {len(ids):4} {s4(ids):+6.2f} [{bs[int(.025 * boot)]:+.2f},"
-              f"{bs[int(.975 * boot)]:+.2f}] {per}  {acc:.2f}    {look:12}  {loss}")
+              f"{bs[int(.975 * boot)]:+.2f}] {per}  {acc:.2f}    {look:12}  {loss}         {pts(ids)}  {pts_s}")
     print("(L1/L2/EQ: mean advantage per episode, in match-win probability summed over 30 "
-          "órdagos; score4 = 0 cards reader, 1 planner; loss/decision = mean of best minus chosen value over the decisions score4 counts)")
+          "órdagos; score4 = 0 cards reader, 1 planner; loss/decision = mean of best minus chosen value over the decisions score4 counts; "
+          "pts lost = the same in points of match-win probability, overall and by starting score. "
+          "score4 is not split by score: at 0-0 the planner gains almost nothing over the cards reader, "
+          "so a ratio there is noise)")
 
 
 def _replay_acts(ep, acts, neutral_rest: bool = True):

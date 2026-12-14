@@ -25,21 +25,27 @@ A benchmark of órdago decisions in mus, the Spanish card game, for evaluating B
 
 ## Provisional results at a glance
 
+**Each score on its own.** Each panel shows a model as soon as its run on that part is
+complete; the grey row is the reader that uses only its own cards.
+
+<p align="center"><img src="docs/ordago/three-benchmarks.svg" alt="Four panels: reading the rival, lookahead, exploiting a learning rival, and points lost per órdago at 0-0 and at 36-36, with 95% intervals per model" width="900"></p>
+
+- **Reading the rival (v1):** Fable is level with counting frequencies; Sonnet and Opus are
+  below; Haiku is clearly worst. None reaches the cards-only reader.
+- **Lookahead (v1):** Fable and Sonnet lead; Opus and Haiku trail.
+- **Exploiting a learning rival (v2):** Sonnet and Haiku are slightly above the cards-only
+  reader; Opus is clearly below.
+- **Points lost per órdago (v2):** the plainest number, with nothing rescaled. At 0-0
+  Fable and GPT-6 Sol lose about 1 point of match-win probability per órdago. At 36-36,
+  where an órdago decides the match, Opus loses 5.1, because it accepts Chica órdagos it
+  should decline (see [why](#what-the-results-show)).
+
+**One combined number.** The Órdago score is the mean of the first three, a third each.
+Read it with the panels above: each part has its own 0.
+
 <p align="center"><img src="docs/ordago/overview.svg" alt="Órdago score, provisional: Sonnet +0.20, Fable +0.11, Haiku +0.07, Opus -0.20; cards-only reader +0.31; perfect player 1" width="880"></p>
 
-**The three benchmarks, separately.** Each one shows a model as soon as its run on that
-benchmark is complete.
-
-<p align="center"><img src="docs/ordago/three-benchmarks.svg" alt="Three panels: reading the rival, lookahead and exploiting a learning rival, with scores and 95% intervals per model" width="880"></p>
-
-The four Claude models have both parts complete. Three findings so far:
-
-- **No model reaches the reader that only looks at its own cards (+0.31).** The models
-  read the rival reasonably well, but they decline órdagos they should accept.
-- **Lookahead is their strongest capability.**
-- **Against a rival that learns, Fable and Opus accept too often and lose ground.**
-
-GPT-6.3 Astra, Mistral, Qwen, DeepSeek and Kimi are running. The full tables are in
+GPT-6.3 Astra, Mistral (v1), Qwen, DeepSeek and Kimi are running. The full tables are in
 [Results](#results-2026-12-14).
 
 ---
@@ -265,24 +271,29 @@ Flash and Kimi K3.
 
 <p align="center"><img src="docs/ordago/v2-results.svg" alt="v2 results: Sonnet +0.23, Haiku +0.21, Mistral -0.04, Fable -0.20, GPT-6 Sol -0.25, Opus -0.78" width="860"></p>
 
-| Model | Exploitation, score4 [95% CI] | Loss per decision | Lookahead | Accepts |
-|---|---|---|---|---|
-| Claude Sonnet 5.5 | +0.23 [−0.10, +0.48] | 0.017 | 0.65 | 48% |
-| Claude Haiku 5.5 | +0.21 [−0.44, +0.59] | 0.029 | 0.30 | 47% |
-| Mistral Large 4 | −0.04 [−0.68, +0.33] | 0.032 | 0.45 | 45% |
-| Claude Fable 5.2 | −0.20 [−0.60, +0.07] | 0.017 | 0.91 | 61% |
-| GPT-6 Sol (legacy) | −0.25 [−0.73, +0.07] | 0.024 | 0.80 | 57% |
-| Claude Opus 5.5 | −0.78 [−1.63, −0.28] | 0.034 | 0.83 | 65% |
-| *planner* | *1* | *0.001* | *0.70* | *47%* |
-| *knows the rival, no planning* | *+0.44* | *0* | *1.00* | *53%* |
-| *cards-only reader* | *0* | *0.008* | *0.95* | *64%* |
+| Model | Exploitation, score4 [95% CI] | Points lost per órdago: all | at 0-0 | at 36-36 | Lookahead | Accepts |
+|---|---|---|---|---|---|---|
+| Claude Sonnet 5.5 | +0.23 [−0.10, +0.48] | 1.7 | 1.6 | 1.8 | 0.65 | 48% |
+| Claude Haiku 5.5 | +0.21 [−0.44, +0.59] | 2.9 | 2.8 | 3.0 | 0.30 | 47% |
+| Mistral Large 4 | −0.04 [−0.68, +0.33] | 3.2 | 2.7 | 3.8 | 0.45 | 45% |
+| Claude Fable 5.2 | −0.20 [−0.60, +0.07] | 1.7 | 1.0 | 2.5 | 0.91 | 61% |
+| GPT-6 Sol (legacy) | −0.25 [−0.73, +0.07] | 2.4 | 1.0 | 3.8 | 0.80 | 57% |
+| Claude Opus 5.5 | −0.78 [−1.63, −0.28] | 3.4 | 1.8 | 5.1 | 0.83 | 65% |
+| *planner* | *1* | *0.1* | *0.0* | *0.2* | *0.70* | *47%* |
+| *knows the rival, no planning* | *+0.44* | *0* | *0* | *0* | *1.00* | *53%* |
+| *cards-only reader* | *0* | *0.8* | *0.5* | *1.0* | *0.95* | *64%* |
 
 The two v2 numbers answer different questions:
 
-- **Loss per decision:** *is it fooled?* It is the match-win probability given up at each
-  órdago, against the rival as it is at that moment. 0 is perfect.
+- **Points lost per órdago:** *is it fooled?* The match-win probability given up at each
+  órdago, in points, against the rival as it is at that moment. 0 is perfect. It is split
+  by starting score because an órdago at 36-36 decides the match, so a mistake there
+  costs more.
 - **score4:** *does it profit from the rival over the session?* It includes what the
-  model's own style makes the rival do.
+  model's own style makes the rival do. It adds up match-win probability, so the 36-36
+  episodes carry most of it (88% of the gap between the cards-only reader and the
+  planner). It is not split by score: at 0-0 the planner gains almost nothing over the
+  cards-only reader, so a ratio there would be noise.
 
 ### What the results show
 
@@ -304,12 +315,17 @@ The two v2 numbers answer different questions:
    Haiku 0.30.
 4. **Against a rival that learns, accepting often is read.**
    - Fable accepts 61% of órdagos from the first one, and the rival stops bluffing it.
-   - Its loss per decision ties Sonnet's best (0.017), but it has fewer bluffs to catch,
+   - It loses as few points per órdago as Sonnet (1.7), but it has fewer bluffs to catch,
      so it scores below 0.
    - Sonnet, by contrast, starts by declining, draws bluffs, then catches them.
-   - Opus does worst on both counts.
+   - Opus does worst on both counts, and most of it comes from one mistake. In Chica at
+     36-36 it accepts 84% of órdagos when 49% should be accepted, reasoning "declining
+     puts the rivals on 38, so they would reach 40 anyway". Its own pares and juego
+     usually win the rest of the hand first: declining was worth 0.65–0.76 and accepting
+     0.26. Four such episodes make 63% of its deficit; without its worst five episodes its
+     score4 is −0.22. In Grande at 36-36, where the same rule is right, it does well.
 5. **Every score has headroom.** No model reaches the cards-only reader on v1 skill or
-   on loss per decision, and on v2 none reaches the +0.44 of a player that knows the
+   on points lost per órdago, and on v2 none reaches the +0.44 of a player that knows the
    rival and does not plan.
 
 ---

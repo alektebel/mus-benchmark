@@ -201,59 +201,106 @@ if __name__ == "__main__":
     overview_figure()
 
 
-# ------------------------------------------------------ three benchmarks ----
-# One panel per capability; a model appears where its run is complete.
+# ------------------------------------------------------ the benchmarks, separately ----
+# One panel per score; a model appears where its run is complete. The grey row is
+# the cards-only reader (exact odds from its own cards, rivals treated as random).
 THREE_MODELS = ["Claude Sonnet 5.5", "Claude Fable 5.2", "Claude Haiku 5.5", "Claude Opus 5.5",
                 "Mistral Large 4", "GPT-6 Sol (legacy)"]
+CARDS_ROW = "Cards-only reader"
 THREE = [
-    ("Reading the rival", "v1 · 800 situations", (-1, 1),
+    ("Reading the rival", "v1 · higher is better", (-1, 1),
      {"Claude Fable 5.2": (-.02, -.15, .09), "Claude Sonnet 5.5": (-.17, -.29, -.06),
-      "Claude Opus 5.5": (-.17, -.32, -.05), "Claude Haiku 5.5": (-.41, -.66, -.22)},
-     [(0, "counts frequencies"), (.12, "cards only"), (1, "Bayesian")]),
-    ("Lookahead", "v1 · rest of the hand", (-.2, 1),
+      "Claude Opus 5.5": (-.17, -.32, -.05), "Claude Haiku 5.5": (-.41, -.66, -.22),
+      CARDS_ROW: (.12,)},
+     [(0, "counts freq."), (1, "Bayesian")]),
+    ("Lookahead", "v1 · higher is better", (-.2, 1),
      {"Claude Fable 5.2": (.55, .44, .65), "Claude Sonnet 5.5": (.55, .44, .64),
-      "Claude Opus 5.5": (.36, .27, .46), "Claude Haiku 5.5": (.40, .30, .50)},
-     [(0, "hand over"), (.8, "cards only"), (1, "Bayesian")]),
-    ("Exploiting a learning rival", "v2 · 900 decisions", (-1.8, 1.1),
+      "Claude Opus 5.5": (.36, .27, .46), "Claude Haiku 5.5": (.40, .30, .50),
+      CARDS_ROW: (.80,)},
+     [(0, "hand over"), (1, "Bayesian")]),
+    ("Exploiting a learning rival", "v2 · higher is better", (-1.8, 1.1),
      {"Claude Sonnet 5.5": (.23, -.10, .48), "Claude Haiku 5.5": (.21, -.44, .59),
       "Mistral Large 4": (-.04, -.68, .33), "Claude Fable 5.2": (-.20, -.60, .07),
-      "GPT-6 Sol (legacy)": (-.25, -.73, .07), "Claude Opus 5.5": (-.78, -1.63, -.28)},
-     [(0, "cards only"), (.44, "knows rival"), (1, "planner")]),
+      "GPT-6 Sol (legacy)": (-.25, -.73, .07), "Claude Opus 5.5": (-.78, -1.63, -.28),
+      CARDS_ROW: (0,)},
+     [(.44, "knows rival"), (1, "planner")]),
 ]
+# v2 points of match-win probability lost per órdago: (0-0, lo, hi), (36-36, lo, hi)
+LOSS = {"Claude Sonnet 5.5": ((1.61, 1.10, 2.11), (1.79, 1.01, 2.74)),
+        "Claude Fable 5.2": ((1.01, .54, 1.53), (2.50, 1.60, 3.43)),
+        "Claude Haiku 5.5": ((2.78, 2.19, 3.43), (2.98, 1.94, 4.14)),
+        "Claude Opus 5.5": ((1.84, 1.47, 2.14), (5.14, 3.05, 7.05)),
+        "Mistral Large 4": ((2.69, 1.92, 3.47), (3.82, 2.91, 4.86)),
+        "GPT-6 Sol (legacy)": ((1.04, .59, 1.52), (3.77, 2.55, 5.08)),
+        CARDS_ROW: ((.50,), (1.02,))}
 
 
 def three_figure():
-    n = len(THREE_MODELS)
-    W, H = 900, 200 + 40 * n
-    x_names, pw, gap, top, row = 168, 212, 30, 140, 40
-    b = [t(28, 38, "The three benchmarks, separately (provisional)", 17, weight=700),
-         t(28, 60, "Score with 95% CI. Each panel shows the models whose run is complete; "
-           "the others are still running.", 12, MUTED)]
-    for i, m in enumerate(THREE_MODELS):
-        b.append(t(x_names, top + i * row + 4, m, 12, INK, "end"))
-    for k, (title, sub, (lo, hi), vals, refs) in enumerate(THREE):
+    rows = THREE_MODELS + [CARDS_ROW]
+    n = len(rows)
+    x_names, pw, gap, top, row = 168, 196, 26, 146, 40
+    W, H = x_names + 20 + 4 * pw + 3 * gap + 28, 214 + 40 * n
+    b = [t(28, 38, "The Órdago scores, separately (provisional)", 17, weight=700),
+         t(28, 60, "Dot = score, line = 95% CI. Each panel shows the models whose run is complete; "
+           "the grey row is the reader that uses only its own cards.", 12, MUTED)]
+    bottom = top + row * n - 20
+    for i, m in enumerate(rows):
+        ref = m == CARDS_ROW
+        b.append(t(x_names, top + i * row + 4, m, 12, MUTED if ref else INK, "end", 400 if ref else 600))
+    for k in range(4):
         L = x_names + 20 + k * (pw + gap)
+        if k < 3:
+            title, sub, (lo, hi), vals, refs = THREE[k]
+        else:
+            title, sub, (lo, hi), vals, refs = ("Points lost per órdago", "v2 · lower is better",
+                                                (0, 7.2), LOSS, [(0, "perfect")])
         X = lambda v, L=L, lo=lo, hi=hi: L + (v - lo) / (hi - lo) * pw
-        b.append(t(L, 86, title, 13, INK, weight=700))
-        b.append(t(L, 102, sub, 11, MUTED))
-        bottom = top + row * n - 20
+        b.append(t(L, 88, title, 13, INK, weight=700))
+        b.append(t(L, 104, sub, 11, MUTED))
+        if k == 3:
+            b.append(f'<circle cx="{L+5}" cy="{120}" r="4.5" fill="{BG}" stroke="{BLUE}" stroke-width="2"/>')
+            b.append(t(L + 14, 124, "at 0-0", 11, MUTED))
+            b.append(f'<circle cx="{L+70}" cy="{120}" r="4.5" fill="{BLUE}"/>')
+            b.append(t(L + 79, 124, "at 36-36 (match point)", 11, MUTED))
         for j, (v, lab) in enumerate(refs):
             b.append(f'<line x1="{X(v):.1f}" x2="{X(v):.1f}" y1="{top-14}" y2="{bottom}" stroke="{GRAY}" '
                      f'stroke-dasharray="4 3"/>')
             b.append(t(X(v), bottom + 16 + 13 * (j % 2), f"{lab} {v:g}", 10, MUTED, "middle"))
         b.append(f'<line x1="{L}" x2="{L+pw}" y1="{bottom}" y2="{bottom}" stroke="{GRID}"/>')
-        for i, m in enumerate(THREE_MODELS):
+        for i, m in enumerate(rows):
             y = top + i * row
+            ref = m == CARDS_ROW
             b.append(f'<line x1="{L}" x2="{L+pw}" y1="{y}" y2="{y}" stroke="{GRID}" stroke-width=".6"/>')
-            if m in vals:
-                v, a, c = vals[m]
-                dot_ci(b, X, y, v, a, c)
-                b.append(t(min(X(c) + 6, L + pw - 2), y - 7, f"{v:+.2f}", 10, INK, "start" if X(c) + 40 < L + pw else "end"))
-            else:
+            if m not in vals:
                 b.append(t(L + pw / 2, y + 4, "running", 11, MUTED, "middle"))
-    b.append(t(28, H - 22, "Dashed lines: reference players. Each benchmark has its own 0, named on its axis; "
-               "1 is a perfect player.", 11, MUTED))
-    (OUT / "three-benchmarks.svg").write_text(svg(W, H, "".join(b), "The three Órdago benchmarks"))
+                continue
+            if k == 3:
+                for (v, *ci), dy, hollow in ((vals[m][0], -5, True), (vals[m][1], 5, False)):
+                    col = GRAY if ref else BLUE
+                    if ci:
+                        b.append(f'<line x1="{X(ci[0]):.1f}" x2="{X(ci[1]):.1f}" y1="{y+dy}" y2="{y+dy}" '
+                                 f'stroke="{col}" stroke-width="1.6" stroke-linecap="round" opacity=".7"/>')
+                    b.append(f'<circle cx="{X(v):.1f}" cy="{y+dy}" r="4.5" fill="{BG if hollow else col}" '
+                             f'stroke="{col}" stroke-width="2"/>')
+                hi36 = vals[m][1][-1]
+                fits = X(hi36) + 52 < L + pw
+                b.append(t(X(hi36) + 6 if fits else L + pw - 2, y + 4 if fits else y - 11,
+                           f"{vals[m][0][0]:.1f} · {vals[m][1][0]:.1f}", 10, INK, "start" if fits else "end"))
+                continue
+            v = vals[m][0]
+            if ref:
+                b.append(f'<circle cx="{X(v):.1f}" cy="{y}" r="5" fill="{GRAY}" stroke="{BG}" stroke-width="2"/>')
+                b.append(t(X(v) + 8, y - 7, f"{v:+.2f}", 10, MUTED))
+                continue
+            _, a, c = vals[m]
+            dot_ci(b, X, y, v, a, c)
+            b.append(t(min(X(c) + 6, L + pw - 2), y - 7, f"{v:+.2f}", 10, INK,
+                       "start" if X(c) + 40 < L + pw else "end"))
+    b.append(t(28, H - 40, "Each panel has its own scale. Reading and lookahead: 0 = the weakest reference, "
+               "1 = a Bayesian reader. Exploitation: 0 = the cards-only reader, 1 = a planner that knows", 11, MUTED))
+    b.append(t(28, H - 22, "the rival's learning rule. Points lost: match-win probability given up per órdago, "
+               "in points; 36-36 decisions decide the match, so mistakes there cost more.", 11, MUTED))
+    (OUT / "three-benchmarks.svg").write_text(svg(W, H, "".join(b), "The Órdago scores, separately"))
 
 
 if __name__ == "__main__":
