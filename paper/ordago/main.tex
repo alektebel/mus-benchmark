@@ -1,0 +1,103 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{booktabs,amsmath,hyperref,xcolor,natbib}
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+
+\title{Órdago: An Exactly Graded Benchmark of Opponent Reading,\\
+Lookahead and Exploitation in the Card Game Mus}
+\author{Diego Rodriguez \todo{affiliation}}
+\date{Preprint draft, \today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\todo{150 words, written last.} We present Órdago, a benchmark of all-in bets
+(\emph{órdagos}) in mus with an exact answer per item: the probability of
+winning the match under each action, computed by simulation against scripted
+rivals whose policies are known to the grader but shown to the model only
+through a betting history. A static set (v1, 800 items) yields four scores
+(skill, reading, adaptation, lookahead), each scaled between a cards-only
+reader (0) and a Bayesian reader (1). A seeded environment (v2, 900 decisions)
+pits the model against rivals that learn from its answers. Across four Claude
+models, lookahead separates models by size (\todo{numbers}), while
+exploitation of a learning rival inverts that order: the strongest calculators
+accept too often and are exploited.
+\end{abstract}
+
+\section{Introduction}
+\todo{Question: does an LLM use evidence about how this rival bets, or only its
+own cards? Why mus: hidden hands, partnerships, sequential lances, all-in bet
+with an exact payoff. Contributions: (1) exact grading, no judges; (2) four
+separable scores with interpretable 0/1 anchors; (3) an adaptive environment;
+(4) a ground-truth lesson (Sec.~\ref{sec:lesson}).}
+
+\section{Related work}
+\todo{Card-game and poker benchmarks for LLMs \citep{zhuang2025pokerbench,
+yim2024guandan, light2023avalonbench}; opponent modelling
+\citep{southey2005bayes, bard2013online}; superhuman poker
+\citep{brown2018libratus, brown2019pluribus}; unfaithful explanations
+\citep{turpin2023unfaithful}; prompt sensitivity \citep{sclar2024quantifying}.
+Verify the 2026 preprints in refs.bib before citing.}
+
+\section{The órdago decision}
+\todo{Rules needed: vaca to 40, four lances, what an órdago stakes, the decline
+payment (2 piedras), and the 1.2 rule: after a declined órdago the hand is
+played out en paso. Figure: one item as the model sees it.}
+
+\section{Dataset v1}
+\subsection{Generation}
+\todo{Rival styles, partner styles, score configurations, 320 generation cells,
+full split (2024 items) and eval800; bucket balancing; private split with a
+secret salt.}
+\subsection{Exact ground truth}
+\todo{$V(\text{quiero})$ and $V(\text{no quiero})$ per sampled deal, including
+the rest of the hand; Bayesian posterior over rival hands given the shown
+history; item kept only if the Bayesian reader reaches the optimal answer with
+margin.}
+\subsection{Reference players and the four scores}
+\todo{cards, naive, static, myopic, literal, Bayes. Score = regret scaled so
+cards = 0 and Bayes = 1 (lookahead: myopic = 0). Bootstrap CIs.}
+
+\section{Environment v2: the arms race}
+\todo{30 órdagos per episode against one rival; rival levels L1, L2 (learning)
+and EQ; score4 scaled cards = 0, planner = 1; decisions where the rest of the
+hand flips the answer are neutralised in score4 and reported as lookahead.}
+
+\section{A ground-truth lesson}\label{sec:lesson}
+\todo{Up to 1.1 the truth treated the hand as over after a decline, while the
+prompt and engine continued it. 38 flipped items; Sonnet and Codex agreed with
+the corrected answer on 23/38 and 25/38, Haiku with the old one on 28/38.
+Moral: inspect where strong models disagree with the truth before scoring.}
+
+\section{Results}
+\subsection{v2}
+\begin{table}[h]\centering
+\begin{tabular}{lcccc}\toprule
+Model & score4 [95\% CI] & lookahead acc. & decision acc. & accept rate\\\midrule
+planner & 1.00 & 0.70 & -- & 0.47\\
+myopic (knows rival) & 0.44 [0.29, 0.60] & 1.00 & -- & 0.53\\
+cards-only & 0.00 & 0.95 & -- & 0.64\\\midrule
+Claude Sonnet 5.5 & $+0.23$ [$-0.10$, $+0.48$] & 0.65 & 0.80 & 0.48\\
+Claude Haiku 5.5 & $+0.21$ [$-0.44$, $+0.59$] & 0.30 & 0.70 & 0.47\\
+Claude Fable 5.2 & $-0.20$ [$-0.60$, $+0.07$] & 0.91 & 0.85 & 0.61\\
+Claude Opus 5.5 & $-0.78$ [$-1.63$, $-0.28$] & 0.83 & 0.78 & 0.65\\
+\todo{Codex, Mistral, qwen, DeepSeek, Kimi} & & & & \\\bottomrule
+\end{tabular}
+\caption{Provisional v2 results (arms-1.1). Opus without reasoning (API):
+$-0.93$ [$-1.83$, $-0.46$].}
+\end{table}
+\subsection{v1}
+\todo{Four scores per model on eval800 once the runs finish.}
+\subsection{Robustness}
+\todo{API vs CLI, reasoning on/off, position bias, score-value sensitivity.}
+
+\section{Discussion and limitations}
+\todo{Scripted rivals; English prompts; one game; Claude-heavy sample;
+headroom to 1 on every score; contamination and the private split.}
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+\end{document}
