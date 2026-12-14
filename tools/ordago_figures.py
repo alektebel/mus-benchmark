@@ -14,13 +14,17 @@ FONT = 'font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif"'
 
 # v2 (arms-1.1): name, score4, CI low, CI high, lookahead accuracy
 V2 = [("Claude Sonnet 5.5", .23, -.10, .48, .65), ("Claude Haiku 5.5", .21, -.44, .59, .30),
-      ("Mistral Large 4", -.04, -.68, .33, .45), ("Claude Fable 5.2", -.20, -.60, .07, .91),
-      ("GPT-6 Sol (legacy)", -.25, -.73, .07, .80), ("Claude Opus 5.5", -.78, -1.63, -.28, .83)]
+      ("Mistral Large 4", -.04, -.68, .33, .45),
+      ("Qwen 3.8 27B", -.12, -.99, .34, .50), ("Qwen 4 35B", -.18, -.92, .23, .48),
+      ("Claude Fable 5.2", -.20, -.60, .07, .91),
+      ("GPT-6 Sol (legacy)", -.25, -.73, .07, .80), ("Claude Opus 5.5", -.78, -1.63, -.28, .83),
+      ("DeepSeek V4.1 Flash", -3.45, -6.00, -2.12, .09)]
 # v1 (ordago-1.2, eval800): name, [(score, CI low, CI high) for skill, reading, adaptation, lookahead]
 V1 = [("Claude Fable 5.2", [(-.15, -.40, .05), (-.02, -.15, .09), (.44, .34, .52), (.55, .44, .65)]),
       ("Claude Sonnet 5.5", [(-.32, -.59, -.11), (-.17, -.29, -.06), (.34, .23, .42), (.55, .44, .64)]),
       ("Claude Opus 5.5", [(-.33, -.60, -.11), (-.17, -.32, -.05), (.33, .22, .42), (.36, .27, .46)]),
-      ("Claude Haiku 5.5", [(-.60, -.83, -.40), (-.41, -.66, -.22), (.14, .05, .21), (.40, .30, .50)])]
+      ("Claude Haiku 5.5", [(-.60, -.83, -.40), (-.41, -.66, -.22), (.14, .05, .21), (.40, .30, .50)]),
+      ("Mistral Large 4", [(-.54, -.84, -.31), (-.36, -.58, -.19), (.22, .12, .31), (.45, .34, .54)])]
 V1_CARDS = [0, .12, .49, .80]          # the cards-only reader on each v1 score
 V1_NAMES = ["Skill", "Reading", "Adaptation", "Lookahead"]
 
@@ -48,7 +52,7 @@ def v2_figure():
     b = [t(28, 38, "Órdago v2 · the arms race (30 episodes × 30 órdagos per model)", 17, weight=700)]
     L0, L1, top, row = 200, 560, 124, 46
     lo, hi = -1.8, 1.1
-    X = lambda v: L0 + (v - lo) / (hi - lo) * (L1 - L0)
+    X = lambda v: L0 + (max(lo, min(hi, v)) - lo) / (hi - lo) * (L1 - L0)
     bottom = top + row * n - 18
     b.append(t(L0, 72, "Exploiting a learning rival · score4 with 95% CI", 13, MUTED, weight=600))
     for v in (-1.5, -1, -.5, 0, .5, 1):
@@ -66,7 +70,11 @@ def v2_figure():
         y = top + i * row
         b.append(t(L0 - 14, y + 4, m, 13, INK, "end"))
         dot_ci(b, X, y, s, a, c)
-        b.append(t(X(c) + 8, y + 4, f"{s:+.2f}", 12, INK))
+        if s < lo:      # off the scale to the left: an arrow at the edge and the value
+            b.append(f'<path d="M{X(lo)-4:.1f},{y} l8,-6 v12 z" fill="{BLUE}"/>')
+            b.append(t(X(lo) + 12, y + 4, f"{s:+.2f}, off scale (like always declining)", 12, INK))
+        else:
+            b.append(t(X(c) + 8, y + 4, f"{s:+.2f}", 12, INK))
         b.append(f'<rect x="{R0}" y="{y-6}" width="{R1-R0}" height="12" rx="4" fill="{GRID}"/>')
         b.append(f'<rect x="{R0}" y="{y-6}" width="{(R1-R0)*la:.1f}" height="12" rx="4" fill="{BLUE}"/>')
         inside = la > .4
@@ -74,8 +82,8 @@ def v2_figure():
                    BG if inside else INK, "end" if inside else "start", 600))
     b.append(t(R0, top + row * n - 4, "share right where the rest of", 11, MUTED))
     b.append(t(R0, top + row * n + 12, "the hand flips the answer", 11, MUTED))
-    b.append(t(28, H - 22, "Against a rival that learns, the strongest calculators accept too often "
-               "and score below 0.", 12, MUTED))
+    b.append(t(28, H - 22, "No model reaches the player that simply knows the rival (0.44); "
+               "DeepSeek declines almost every órdago.", 12, MUTED))
     (OUT / "v2-results.svg").write_text(svg(W, H, "".join(b), "Órdago v2 results"))
 
 
@@ -121,7 +129,8 @@ if __name__ == "__main__":
 #   lookahead v1 lookahead score  (0 = treats the hand as over, 1 = Bayesian reader)
 #   exploit   v2 score4           (0 = cards-only reader, 1 = planner)
 OVERVIEW = [("Claude Sonnet 5.5", -.17, .55, .23), ("Claude Fable 5.2", -.02, .55, -.20),
-            ("Claude Haiku 5.5", -.41, .40, .21), ("Claude Opus 5.5", -.17, .36, -.78)]
+            ("Claude Haiku 5.5", -.41, .40, .21), ("Mistral Large 4", -.36, .45, -.04),
+            ("Claude Opus 5.5", -.17, .36, -.78)]
 OVERVIEW_REFS = [("Cards-only reader", .12, .80, 0.0), ("Perfect player", 1, 1, 1)]
 CAPS = [("Reading the rival", "#257de0"), ("Lookahead", "#f47230"), ("Exploiting a learning rival", "#00b894")]
 
@@ -132,7 +141,9 @@ def overview_figure():
     lo, hi = -.4, 1.0
     top, bot = 120, 380
     Y = lambda v: bot - (v - lo) / (hi - lo) * (bot - top)
-    x0, bw, gap = 110, 74, 44
+    x0 = 110
+    step = (W - 28 - x0 - 28) / len(bars)
+    bw, gap = step * .62, step * .38
     b = [t(28, 38, "Órdago score · provisional results", 18, weight=700),
          t(28, 60, "Mean of three capabilities, a third each: reading the rival, looking ahead to the rest "
            "of the hand, and exploiting a rival that learns.", 12, MUTED),
@@ -180,7 +191,7 @@ def overview_figure():
         for j, w in enumerate(words):
             b.append(t(x + bw / 2, bot + 22 + 15 * j, w, 12, MUTED if ref else INK, "middle",
                        400 if ref else 600))
-    sep = x0 + 4 * (bw + gap) + 4
+    sep = x0 + len(OVERVIEW) * (bw + gap) + 4
     b.append(f'<line x1="{sep}" x2="{sep}" y1="{top-10}" y2="{bot+48}" stroke="{GRID}" stroke-dasharray="4 3"/>')
     b.append(t(sep + 10, top - 2, "references", 11, MUTED))
     lx = 28
@@ -192,8 +203,8 @@ def overview_figure():
     b.append(t(lx + 18, H - 86, "hatched: below 0, subtracts", 12, INK))
     b.append(t(28, H - 46, "Black line: the Órdago score. 0 is, for reading, counting the rival's frequencies; for "
                "lookahead, treating the hand as over;", 11, MUTED))
-    b.append(t(28, H - 28, "for exploitation, reading only your own cards. 1 is a perfect player. Only the Claude "
-               "models have all three so far.", 11, MUTED))
+    b.append(t(28, H - 28, "for exploitation, reading only your own cards. 1 is a perfect player. Only models with "
+               "all three parts complete are shown.", 11, MUTED))
     (OUT / "overview.svg").write_text(svg(W, H, "".join(b), "Órdago score, provisional results"))
 
 
@@ -205,24 +216,26 @@ if __name__ == "__main__":
 # One panel per score; a model appears where its run is complete. The grey row is
 # the cards-only reader (exact odds from its own cards, rivals treated as random).
 THREE_MODELS = ["Claude Sonnet 5.5", "Claude Fable 5.2", "Claude Haiku 5.5", "Claude Opus 5.5",
-                "Mistral Large 4", "GPT-6 Sol (legacy)"]
+                "Mistral Large 4", "GPT-6 Sol (legacy)", "Qwen 3.8 27B", "Qwen 4 35B",
+                "DeepSeek V4.1 Flash"]
 CARDS_ROW = "Cards-only reader"
 THREE = [
     ("Reading the rival", "v1 · higher is better", (-1, 1),
      {"Claude Fable 5.2": (-.02, -.15, .09), "Claude Sonnet 5.5": (-.17, -.29, -.06),
       "Claude Opus 5.5": (-.17, -.32, -.05), "Claude Haiku 5.5": (-.41, -.66, -.22),
-      CARDS_ROW: (.12,)},
+      "Mistral Large 4": (-.36, -.58, -.19), CARDS_ROW: (.12,)},
      [(0, "counts freq."), (1, "Bayesian")]),
     ("Lookahead", "v1 · higher is better", (-.2, 1),
      {"Claude Fable 5.2": (.55, .44, .65), "Claude Sonnet 5.5": (.55, .44, .64),
       "Claude Opus 5.5": (.36, .27, .46), "Claude Haiku 5.5": (.40, .30, .50),
-      CARDS_ROW: (.80,)},
+      "Mistral Large 4": (.45, .34, .54), CARDS_ROW: (.80,)},
      [(0, "hand over"), (1, "Bayesian")]),
     ("Exploiting a learning rival", "v2 · higher is better", (-1.8, 1.1),
      {"Claude Sonnet 5.5": (.23, -.10, .48), "Claude Haiku 5.5": (.21, -.44, .59),
       "Mistral Large 4": (-.04, -.68, .33), "Claude Fable 5.2": (-.20, -.60, .07),
       "GPT-6 Sol (legacy)": (-.25, -.73, .07), "Claude Opus 5.5": (-.78, -1.63, -.28),
-      CARDS_ROW: (0,)},
+      "Qwen 3.8 27B": (-.12, -.99, .34), "Qwen 4 35B": (-.18, -.92, .23),
+      "DeepSeek V4.1 Flash": (-3.45, -6.00, -2.12), CARDS_ROW: (0,)},
      [(.44, "knows rival"), (1, "planner")]),
 ]
 # v2 points of match-win probability lost per órdago: (0-0, lo, hi), (36-36, lo, hi)
@@ -232,6 +245,9 @@ LOSS = {"Claude Sonnet 5.5": ((1.61, 1.10, 2.11), (1.79, 1.01, 2.74)),
         "Claude Opus 5.5": ((1.84, 1.47, 2.14), (5.14, 3.05, 7.05)),
         "Mistral Large 4": ((2.69, 1.92, 3.47), (3.82, 2.91, 4.86)),
         "GPT-6 Sol (legacy)": ((1.04, .59, 1.52), (3.77, 2.55, 5.08)),
+        "Qwen 3.8 27B": ((2.64, 2.07, 3.31), (2.34, 1.01, 4.25)),
+        "Qwen 4 35B": ((2.92, 2.08, 3.90), (2.49, 1.64, 3.60)),
+        "DeepSeek V4.1 Flash": ((9.03, 7.95, 10.23), (23.37, 20.57, 26.22)),
         CARDS_ROW: ((.50,), (1.02,))}
 
 
@@ -254,7 +270,7 @@ def three_figure():
         else:
             title, sub, (lo, hi), vals, refs = ("Points lost per órdago", "v2 · lower is better",
                                                 (0, 7.2), LOSS, [(0, "perfect")])
-        X = lambda v, L=L, lo=lo, hi=hi: L + (v - lo) / (hi - lo) * pw
+        X = lambda v, L=L, lo=lo, hi=hi: L + (max(lo, min(hi, v)) - lo) / (hi - lo) * pw
         b.append(t(L, 88, title, 13, INK, weight=700))
         b.append(t(L, 104, sub, 11, MUTED))
         if k == 3:
@@ -283,6 +299,8 @@ def three_figure():
                     b.append(f'<circle cx="{X(v):.1f}" cy="{y+dy}" r="4.5" fill="{BG if hollow else col}" '
                              f'stroke="{col}" stroke-width="2"/>')
                 hi36 = vals[m][1][-1]
+                if vals[m][0][0] > hi or vals[m][1][0] > hi:
+                    b.append(f'<path d="M{L+pw+4},{y} l-8,-6 v12 z" fill="{BLUE}"/>')
                 fits = X(hi36) + 52 < L + pw
                 b.append(t(X(hi36) + 6 if fits else L + pw - 2, y + 4 if fits else y - 11,
                            f"{vals[m][0][0]:.1f} · {vals[m][1][0]:.1f}", 10, INK, "start" if fits else "end"))
@@ -294,6 +312,10 @@ def three_figure():
                 continue
             _, a, c = vals[m]
             dot_ci(b, X, y, v, a, c)
+            if v < lo:
+                b.append(f'<path d="M{L-4},{y} l8,-6 v12 z" fill="{BLUE}"/>')
+                b.append(t(L + 10, y - 7, f"{v:+.2f} (off scale)", 10, INK))
+                continue
             b.append(t(min(X(c) + 6, L + pw - 2), y - 7, f"{v:+.2f}", 10, INK,
                        "start" if X(c) + 40 < L + pw else "end"))
     b.append(t(28, H - 40, "Each panel has its own scale. Reading and lookahead: 0 = the weakest reference, "
