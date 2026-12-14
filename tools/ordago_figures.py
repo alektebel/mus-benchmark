@@ -160,9 +160,17 @@ def overview_figure():
                 y1, y2 = Y(down), Y(down + h)
                 down += h
                 fill = f"url(#h{k})"
-            hh = max(y2 - y1 - 2, 1)       # 2px surface gap between segments
-            b.append(f'<rect x="{x}" y="{y1+1:.1f}" width="{bw}" height="{hh:.1f}" rx="3" fill="{fill}" '
+            hh = y2 - y1 - 2               # 2px surface gap between segments
+            if hh < 4:                     # a tiny score stays visible: a 4px sliver, labelled
+                hh = 4
+                if h > 0:
+                    y1 = y2 - 6
+            b.append(f'<rect x="{x}" y="{y1+1:.1f}" width="{bw}" height="{hh:.1f}" rx="2" fill="{fill}" '
                      f'{"opacity=\"0.55\"" if ref else ""}/>')
+            if h > 0:
+                up = max(up, (bot - (y1 + 1) ) / (bot - top) * (hi - lo) + lo) if hh == 4 else up
+            else:
+                down = min(down, ((bot - (y1 + 1 + hh)) / (bot - top) * (hi - lo) + lo)) if hh == 4 else down
         total = sum(vals) / 3
         b.append(f'<line x1="{x-6}" x2="{x+bw+6}" y1="{Y(total):.1f}" y2="{Y(total):.1f}" stroke="{INK}" '
                  f'stroke-width="2.5"/>')
