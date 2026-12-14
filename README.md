@@ -228,9 +228,9 @@ far:
 
 ## Results (2026-12-14)
 
-The four Claude models have both parts complete; Mistral and GPT-6 Sol have v2. Still
-running: GPT-6.3 Astra (the current OpenAI flagship), Qwen 3.8 and Qwen 4, DeepSeek V4.1
-Flash and Kimi K3.
+Nine models have at least one part complete: v1 for four Claude models and Mistral Large 4;
+v2 for those five, GPT-6 Sol, Qwen 3.8, Qwen 4 and DeepSeek V4.1 Flash. Still running: v1 for
+GPT-6 Sol, the Qwen models and DeepSeek; GPT-6.3 Astra and Qwen 3.6 (both parts); Kimi.
 
 ### v1: 800 situations
 
