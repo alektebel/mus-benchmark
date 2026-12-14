@@ -74,20 +74,24 @@ Moral: inspect where strong models disagree with the truth before scoring.}
 
 \section{Results}
 \subsection{v2}
-\begin{table}[h]\centering
-\begin{tabular}{lcccc}\toprule
-Model & score4 [95\% CI] & lookahead acc. & decision acc. & accept rate\\\midrule
-planner & 1.00 & 0.70 & -- & 0.47\\
-myopic (knows rival) & 0.44 [0.29, 0.60] & 1.00 & -- & 0.53\\
-cards-only & 0.00 & 0.95 & -- & 0.64\\\midrule
-Claude Sonnet 5.5 & $+0.23$ [$-0.10$, $+0.48$] & 0.65 & 0.80 & 0.48\\
-Claude Haiku 5.5 & $+0.21$ [$-0.44$, $+0.59$] & 0.30 & 0.70 & 0.47\\
-Claude Fable 5.2 & $-0.20$ [$-0.60$, $+0.07$] & 0.91 & 0.85 & 0.61\\
-Claude Opus 5.5 & $-0.78$ [$-1.63$, $-0.28$] & 0.83 & 0.78 & 0.65\\
-\todo{Codex, Mistral, qwen, DeepSeek, Kimi} & & & & \\\bottomrule
+\begin{table}[h]\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccccc}\toprule
+ & & \multicolumn{3}{c}{points lost per \'ordago} & & \\\cmidrule(lr){3-5}
+Model & score4 [95\% CI] & all & 0-0 & 36-36 & lookahead & accepts\\\midrule
+planner & 1 & 0.1 & 0.0 & 0.2 & 0.70 & 0.47\\
+knows the rival, no planning & 0.44 [0.29, 0.60] & 0 & 0 & 0 & 1.00 & 0.53\\
+cards-only reader & 0 & 0.8 & 0.5 & 1.0 & 0.95 & 0.64\\\midrule
+Claude Sonnet 5.5 & $+0.23$ [$-0.10$, $+0.48$] & 1.7 & 1.6 & 1.8 & 0.65 & 0.48\\
+Claude Haiku 5.5 & $+0.21$ [$-0.44$, $+0.59$] & 2.9 & 2.8 & 3.0 & 0.30 & 0.47\\
+Mistral Large 4 & $-0.04$ [$-0.68$, $+0.33$] & 3.2 & 2.7 & 3.8 & 0.45 & 0.45\\
+Claude Fable 5.2 & $-0.20$ [$-0.60$, $+0.07$] & 1.7 & 1.0 & 2.5 & 0.91 & 0.61\\
+GPT-6 Sol (legacy) & $-0.25$ [$-0.73$, $+0.07$] & 2.4 & 1.0 & 3.8 & 0.80 & 0.57\\
+Claude Opus 5.5 & $-0.78$ [$-1.63$, $-0.28$] & 3.4 & 1.8 & 5.1 & 0.83 & 0.65\\\bottomrule
 \end{tabular}
-\caption{Provisional v2 results (arms-1.1). Opus without reasoning (API):
-$-0.93$ [$-1.83$, $-0.46$].}
+\caption{Provisional v2 results (arms-1.1). Points lost: match-win probability given up
+per \'ordago, in points, by starting score. Opus without reasoning (API):
+$-0.93$ [$-1.83$, $-0.46$]. \todo{GPT-6.3 Astra, qwen, DeepSeek, Kimi.}}
 \end{table}
 \subsection{v1}
 \todo{Four scores per model on eval800 once the runs finish.}
