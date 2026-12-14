@@ -3,7 +3,7 @@
 # Órdago
 
 **Does a language model read the rival, or only its own cards?**<br>
-An exactly graded benchmark of all-in bets in mus, the Spanish card game.
+A benchmark of órdago decisions in mus, the Spanish card game, for evaluating Bayesian updating in language models. Every answer is exact.
 
 [![Dataset on Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97%20dataset-mus--benchmark--dataset-ffcc4d)](https://huggingface.co/datasets/kabesaml/mus-benchmark-dataset)
 [![Version](https://img.shields.io/badge/dataset-ordago--1.2-257de0)](#reproducibility)
@@ -37,6 +37,8 @@ Each item gives the model three things:
 The rivals are bots with a fixed style: the bluffer, the one who only bets strong, the one
 who loses his nerve halfway through. The model is not told which style it faces; it has to
 work it out from the history.
+
+**Scope.** Órdago is a benchmark of **órdago decisions**, built to evaluate **Bayesian updating in language models**. Every item is a single two-option decision: accept or decline an órdago, or throw one or pass. What makes it hard is not the set of moves but the evidence. The model has to update its belief about the rivals' hands and style from a betting history, from what the cards it sees rule out, from a partner's habits, and from a rival who changes style. Then it has to act on that belief at the current score. A Bayesian reader with the same information is the score's 1. Full games of mus, with envites, mus and discards, are a separate benchmark: the Elo leaderboard.
 
 <p align="center"><img src="ordago/example-case.svg" alt="Example case: at 36-36 with sota, 7, 6, 2 the right answer is to accept, 33% against 16%" width="860"></p>
 
