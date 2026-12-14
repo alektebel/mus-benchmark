@@ -55,7 +55,7 @@ knows and the model can only infer from a twelve-hand betting record. No judge
 model and no hand labels are involved. A static set of 800 items (v1) gives four
 scores: skill, reading the rival, adaptation, and lookahead to the rest of the
 hand. A seeded environment of 900 decisions (v2) pits the model against rivals
-that learn from its answers. In provisional results for six models, none matches
+that learn from its answers. In provisional results for nine models, none matches
 a reader that computes the exact odds from its own cards and ignores the rivals.
 The models do read the rivals: where the record changes the answer, the larger
 models get 71--75\% of items right. Their main error is elsewhere. They decline
@@ -284,15 +284,16 @@ almost nothing over the cards reader, so a ratio there is noise.
 
 \section{Models and protocol}
 
-We report Claude Haiku 5.5, Sonnet 5.5, Opus 5.5 and Fable 5.2, Mistral Large 4 and
-GPT-6 Sol. The Claude models ran through the Claude Code CLI (with its default
+We report Claude Haiku 5.5, Sonnet 5.5, Opus 5.5 and Fable 5.2, Mistral Large 4, GPT-6 Sol,
+Qwen 3.8 27B, Qwen 4 35B and DeepSeek V4.1 Flash; the last three ran through QDivZero's
+OpenAI-compatible API. The Claude models ran through the Claude Code CLI (with its default
 reasoning), except Fable on v2, which ran through the API; Mistral ran through its
 CLI and GPT-6 Sol through the Codex CLI at medium reasoning effort. Each item is
 one call with no memory between items. The reply must be exactly one JSON object
 with the choice and a one-line reason. If it cannot be used, the model is told why
 and asked again, three asks in all; there is no fallback move. All models answered
 all items. Every prompt, raw reply and reason is saved and published.
-\todo{GPT-6.3 Astra, Qwen 3.8, Qwen 4, DeepSeek V4.1 Flash and Kimi K3 are running.}
+\todo{v1 for GPT-6 Sol, the Qwen models and DeepSeek; GPT-6.3 Astra, Qwen 3.6 and Kimi are running.}
 
 \section{Results}
 
@@ -312,35 +313,36 @@ Model & Skill & Reading & Adaptation & Lookahead & Acc.\\\midrule
 Claude Fable 5.2 & $-0.15$ [$-0.40$, $+0.05$] & $-0.02$ [$-0.15$, $+0.09$] & $+0.44$ [$+0.34$, $+0.52$] & $+0.55$ [$+0.44$, $+0.65$] & 64\%\\
 Claude Sonnet 5.5 & $-0.32$ [$-0.59$, $-0.11$] & $-0.17$ [$-0.29$, $-0.06$] & $+0.34$ [$+0.23$, $+0.42$] & $+0.55$ [$+0.44$, $+0.64$] & 60\%\\
 Claude Opus 5.5 & $-0.33$ [$-0.60$, $-0.11$] & $-0.17$ [$-0.32$, $-0.05$] & $+0.33$ [$+0.22$, $+0.42$] & $+0.36$ [$+0.27$, $+0.46$] & 59\%\\
+Mistral Large 4 & $-0.54$ [$-0.84$, $-0.31$] & $-0.36$ [$-0.58$, $-0.19$] & $+0.22$ [$+0.12$, $+0.31$] & $+0.45$ [$+0.34$, $+0.54$] & 52\%\\
 Claude Haiku 5.5 & $-0.60$ [$-0.83$, $-0.40$] & $-0.41$ [$-0.66$, $-0.22$] & $+0.14$ [$+0.05$, $+0.21$] & $+0.40$ [$+0.30$, $+0.50$] & 51\%\\\midrule
 \emph{cards} & 0 & $+0.12$ & $+0.49$ & $+0.80$ & 71\%\\
 \emph{naive} & $-0.13$ & 0 & $+0.45$ & $+0.64$ & 62\%\\
 \emph{myopic} & $+0.70$ & $+0.74$ & $+0.83$ & 0 & 85\%\\
 \emph{random} & $-0.91$ & $-0.68$ & $+0.01$ & $+0.55$ & 49\%\\\bottomrule
 \end{tabular}}
-\caption{v1 scores on \texttt{eval800} with 95\% intervals. Mistral Large 4 and
-GPT-6 Sol are still running on v1.}\label{tab:v1}
+\caption{v1 scores on \texttt{eval800} with 95\% intervals. The other models are still
+running on v1.}\label{tab:v1}
 \end{table*}
 
 \begin{table}[t]\centering\footnotesize
 \setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}lrrrrr@{}}\toprule
- & cards & Haiku & Sonnet & Opus & Fable\\\midrule
-\multicolumn{6}{l}{\emph{By situation}}\\
-rival & 80 & 54 & 52 & 48 & 57\\
-partner speaks first & 76 & 50 & 53 & 50 & 53\\
-partner answers after & 62 & 54 & 56 & 47 & 56\\
-the other rival's mus & 76 & 57 & 55 & 53 & 69\\
-change of style & 50 & 51 & 60 & 69 & 69\\
-throw & 78 & 49 & 71 & 77 & 77\\
-lookahead & 85 & 26 & 67 & 44 & 52\\
-control & 100 & 90 & 100 & 100 & 100\\\midrule
-\multicolumn{6}{l}{\emph{By score}}\\
-0--0 & 59 & 65 & 59 & 59 & 59\\
-30--10 & 81 & 51 & 86 & 73 & 86\\
-35--25 & 69 & 46 & 74 & 65 & 70\\
-36--36 & 60 & 49 & 51 & 52 & 61\\
-25--35 (behind) & 94 & 41 & 22 & 42 & 38\\\bottomrule
+\begin{tabular}{@{}lrrrrrr@{}}\toprule
+ & cards & Haiku & Sonnet & Opus & Fable & Mistral\\\midrule
+\multicolumn{7}{l}{\emph{By situation}}\\
+rival & 80 & 54 & 52 & 48 & 57 & 51\\
+partner speaks first & 76 & 50 & 53 & 50 & 53 & 46\\
+partner answers after & 62 & 54 & 56 & 47 & 56 & 46\\
+the other rival's mus & 76 & 57 & 55 & 53 & 69 & 46\\
+change of style & 50 & 51 & 60 & 69 & 69 & 57\\
+throw & 78 & 49 & 71 & 77 & 77 & 57\\
+lookahead & 85 & 26 & 67 & 44 & 52 & 48\\
+control & 100 & 90 & 100 & 100 & 100 & 100\\\midrule
+\multicolumn{7}{l}{\emph{By score}}\\
+0--0 & 59 & 65 & 59 & 59 & 59 & 55\\
+30--10 & 81 & 51 & 86 & 73 & 86 & 55\\
+35--25 & 69 & 46 & 74 & 65 & 70 & 53\\
+36--36 & 60 & 49 & 51 & 52 & 61 & 49\\
+25--35 (behind) & 94 & 41 & 22 & 42 & 38 & 46\\\bottomrule
 \end{tabular}
 \caption{v1 accuracy (\%) by situation and by score.}\label{tab:v1acc}
 \end{table}
@@ -350,13 +352,14 @@ reader on reading (Table~\ref{tab:v1}). Splitting the items shows why:
 
 \paragraph{The models read the rival.} Excluding lookahead and control items, on the
 221 items where reading the record is needed (the cards alone give the wrong
-answer), Sonnet, Opus and Fable get 73\%, 71\% and 75\% right and Haiku 44\%. The
+answer), Sonnet, Opus and Fable get 73\%, 71\% and 75\% right, Mistral 55\% and Haiku 44\%. The
 cards reader gets none of them by construction.
 
 \paragraph{They decline too much.} On the 515 items where the cards alone are
-enough, the models get only 53--60\% right (Haiku 55\%, Sonnet 53\%, Opus 54\%,
-Fable 60\%). Most errors decline or pass when they should accept or throw: 90\% of
-Sonnet's errors, 79\% of Fable's, 72\% of Opus's and 64\% of Haiku's. The bias is
+enough, the models get only 50--60\% right (Haiku 55\%, Sonnet 53\%, Opus 54\%,
+Fable 60\%, Mistral 50\%). Most errors on these items decline or pass when they should
+accept or throw: 90\% of Sonnet's errors, 79\% of Fable's, 72\% of Opus's, 70\% of
+Mistral's and 64\% of Haiku's. The bias is
 clearest when behind at 25--35, where declining puts the rivals on 37 and the rest
 of the hand usually finishes the match: the cards reader is right on 94\% of these
 items, Sonnet on 22\%. Sonnet often writes ``my partner can still accept'' even when
@@ -383,7 +386,10 @@ Claude Haiku 5.5 & $+0.21$ [$-0.44$, $+0.59$] & 2.9 & 2.8 & 3.0 & 0.30 & 47\%\\
 Mistral Large 4 & $-0.04$ [$-0.68$, $+0.33$] & 3.2 & 2.7 & 3.8 & 0.45 & 45\%\\
 Claude Fable 5.2 & $-0.20$ [$-0.60$, $+0.07$] & 1.7 & 1.0 & 2.5 & 0.91 & 61\%\\
 GPT-6 Sol & $-0.25$ [$-0.73$, $+0.07$] & 2.4 & 1.0 & 3.8 & 0.80 & 57\%\\
-Claude Opus 5.5 & $-0.78$ [$-1.63$, $-0.28$] & 3.4 & 1.8 & 5.1 & 0.83 & 65\%\\\midrule
+Claude Opus 5.5 & $-0.78$ [$-1.63$, $-0.28$] & 3.4 & 1.8 & 5.1 & 0.83 & 65\%\\
+Qwen 3.8 27B$^\dagger$ & $-0.12$ [$-0.99$, $+0.34$] & 2.5 & 2.6 & 2.3 & 0.50 & 48\%\\
+Qwen 4 35B$^\dagger$ & $-0.18$ [$-0.92$, $+0.23$] & 2.7 & 2.9 & 2.5 & 0.48 & 52\%\\
+DeepSeek V4.1 Flash & $-3.45$ [$-6.00$, $-2.12$] & 16.1 & 9.0 & 23.4 & 0.09 & 3\%\\\midrule
 \emph{planner} & 1 & 0.1 & 0.0 & 0.2 & 0.70 & 47\%\\
 \emph{knows the rival, no planning} & 0.44 [0.29, 0.60] & 0 & 0 & 0 & 1.00 & 53\%\\
 \emph{cards} & 0 & 0.8 & 0.5 & 1.0 & 0.95 & 64\%\\
@@ -391,7 +397,9 @@ Claude Opus 5.5 & $-0.78$ [$-1.63$, $-0.28$] & 3.4 & 1.8 & 5.1 & 0.83 & 65\%\\\m
 \emph{always decline} & $-3.47$ & 16.5 & 9.4 & 23.7 & 0.10 & 0\%\\\bottomrule
 \end{tabular}
 \caption{v2 results (arms-1.1). Points lost: match-win probability given up per
-órdago, in points. Lookahead: accuracy on the neutralised decisions.}\label{tab:v2}
+órdago, in points. Lookahead: accuracy on the neutralised decisions. $^\dagger$28 (Qwen 3.8) and
+29 (Qwen 4) of 30 episodes scored: in the others the model gave no usable answer after three
+asks, and the episode ends unscored.}\label{tab:v2}
 \end{table*}
 
 \paragraph{No model reaches the player that simply knows the rival} (0.44), and every
@@ -417,6 +425,11 @@ outcomes (``we won 7 of the 8 órdagos we accepted'') after the rival has stoppe
 bluffing. Running Opus through the API without extended reasoning gives a similar
 score4, $-0.93$ [$-1.83$, $-0.46$].
 
+\paragraph{The decline bias at its limit.} DeepSeek V4.1 Flash declines 873 of the 900
+órdagos, including 175 of the 182 where accepting was clearly right, with reasons such as
+``my Grande (rey, tres, siete, dos) is weak''. Its score4 ($-3.45$) and its points lost
+(16.1) match a player that always declines ($-3.47$, 16.5).
+
 \paragraph{Against the equilibrium rival.} EQ cannot be exploited, so the best any
 responder can do is the equilibrium value, $-1.29$ match-win probability per episode
 (EQ holds the initiative). Sonnet ($-1.51$) and Haiku ($-1.55$) come closest; the
@@ -427,8 +440,8 @@ of EQ's órdagos when EQ seldom bluffs.
 
 For a single number we average reading, lookahead and score4, a third each
 (Figure~\ref{fig:overview}). Each part has its own 0, so the cards reader scores
-$+0.31$. Sonnet ($+0.20$), Fable ($+0.11$), Haiku ($+0.07$) and Opus ($-0.20$) are
-all below it; the perfect player scores 1.
+$+0.31$. Sonnet ($+0.20$), Fable ($+0.11$), Haiku ($+0.07$), Mistral ($+0.02$) and Opus
+($-0.20$) are all below it; the perfect player scores 1.
 
 \begin{figure*}[t]\centering
 \includegraphics[width=.8\linewidth]{figs/overview.pdf}
@@ -461,8 +474,8 @@ Limitations:
 \item \textbf{Scripted players.} The bots follow simple random rules; human rivals
   are richer and less stationary.
 \item \textbf{One game, one language.} Prompts are in English with Spanish game terms.
-\item \textbf{Small, provisional sample.} Six models, four from one provider; open
-  models are running. v2 has 30 episodes per model, and its intervals are wide.
+\item \textbf{Small, provisional sample.} Nine models, four from one provider; more are
+  running, and four have only v2 so far. v2 has 30 episodes per model, and its intervals are wide.
 \item \textbf{One prompt.} We did not test prompt variants or option order.
 \item \textbf{Contamination.} The public items may enter training data; the private
   split exists to detect it.
