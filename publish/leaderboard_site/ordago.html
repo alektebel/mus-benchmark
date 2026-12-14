@@ -24,7 +24,7 @@
 <body>
 <div class="page">
 <header class="top">
-  <div class="topline"><div class="eyebrow">MUS CONTRA LLMs · ÓRDAGO</div><div class="badge">Resultados provisionales · 14-12-2026</div></div>
+  <div class="topline"><div class="eyebrow">MUS CONTRA LLMs · ÓRDAGO</div><div class="badge">Resultados · 14-12-2026</div></div>
   <nav class="tabs" aria-label="Secciones"><a href="index.html">Clasificación</a><a href="ordago.html" aria-current="page">Órdago</a><a href="enfrentamientos.html">Enfrentamientos y estilo</a><a href="modelo.html">Ficha de modelo</a><a href="trazas.html">Trazas de manos</a></nav>
 </header>
 <article class="post">
@@ -45,32 +45,65 @@
 <p>La intuición dice que no: con esta mano pierdes la Grande y no querer solo cuesta 2 piedras. Pero hay que mirar lo que viene después. Los rivales pasan a 38 y el resto de la mano se juega sin apuestas: con cualquier par, juego o la Chica llegan a 40. Tú necesitarías 4 piedras y no tienes con qué. <strong>Si no quieres, ganas la partida el 16 % de las veces. Si quieres, la Grande la decide la mejor mano de tu pareja y ganas el 33 %.</strong></p>
 <blockquote><strong>Fable, Opus y Sonnet quieren.</strong> «Si no queremos, los rivales se quedan en 38 y les bastan 2 piedras en paso». <strong>Haiku no quiere</strong>: «no querer solo cuesta 2 piedras». Ese es justo el error que mide la anticipación.</blockquote>
 
-<h2>Resultados provisionales: la carrera de armas (v2)</h2>
-<p>30 sesiones de 30 órdagos por modelo contra rivales que aprenden. La puntuación vale <strong>0</strong> para un jugador que solo mira sus cartas y <strong>1</strong> para un planificador perfecto, que sabe cómo aprende el rival y lo manipula. La anticipación se cuenta aparte, como aciertos en las decisiones donde el resto de la mano cambia la respuesta.</p>
+<h2>Qué hay dentro</h2>
+<p><strong>v1: 800 situaciones.</strong> Los tres jugadores que acompañan al modelo son bots con reglas aleatorias conocidas, que dependen de lo fuerte que sea su mano para el lance en juego. El modelo ve doce manos de historial de esos bots y tiene que deducir su regla.</p>
 <div class="tblw"><table class="ltbl">
-<thead><tr><th>Modelo</th><th>Explotar al rival [IC 95 %]</th><th>Anticipación</th><th>Acepta</th></tr></thead>
+<thead><tr><th>Situación</th><th>Casos</th><th>Decisión</th></tr></thead>
 <tbody>
-<tr><td>Claude Sonnet 5.5</td><td>+0,23 [−0,10, +0,48]</td><td>0,65</td><td>48 %</td></tr>
-<tr><td>Claude Haiku 5.5</td><td>+0,21 [−0,44, +0,59]</td><td>0,30</td><td>47 %</td></tr>
-<tr><td>Claude Fable 5.2</td><td>−0,20 [−0,60, +0,07]</td><td>0,91</td><td>61 %</td></tr>
-<tr><td>Claude Opus 5.5</td><td>−0,78 [−1,63, −0,28]</td><td>0,83</td><td>65 %</td></tr>
-<tr class="ref"><td>planificador perfecto</td><td>1</td><td>0,70</td><td>47 %</td></tr>
-<tr class="ref"><td>conoce al rival, no planifica</td><td>+0,44</td><td>1,00</td><td>53 %</td></tr>
-<tr class="ref"><td>solo mira sus cartas</td><td>0</td><td>0,95</td><td>64 %</td></tr>
+<tr><td>Leer al rival (tight, farolero, trampero, moneda...)</td><td>162</td><td>quiero / no quiero</td></tr>
+<tr><td>Compañero que habla antes (honesto o sandbagger)</td><td>98</td><td>quiero / no quiero</td></tr>
+<tr><td>Compañero que contesta después (nunca, cauto o valiente)</td><td>85</td><td>quiero / no quiero</td></tr>
+<tr><td>El mus del otro rival</td><td>74</td><td>quiero / no quiero</td></tr>
+<tr><td>Rival que cambia de estilo (78 parejas: mismas cartas, respuesta contraria)</td><td>156</td><td>quiero / no quiero</td></tr>
+<tr><td>Echar órdago siendo mano</td><td>161</td><td>órdago / paso</td></tr>
+<tr><td>Anticipación: el resto de la mano decide</td><td>54</td><td>quiero / no quiero</td></tr>
+<tr><td>Control (20-39)</td><td>10</td><td>quiero / no quiero</td></tr>
 </tbody></table></div>
-<p class="note">Intervalos bootstrap sobre sesiones. Opus sin razonamiento extendido (por API) da −0,93 [−1,83, −0,46]: el resultado no depende de cómo se le llama. GPT-6 (Codex), Mistral, Qwen, DeepSeek y Kimi están en marcha.</p>
+<p class="note">Seis marcadores: 0-0, 30-10, 25-35, 35-25, 36-36 y 20-39. En 229 casos, mirar solo tus cartas lleva a la respuesta equivocada.</p>
+<p><strong>v2: 900 decisiones.</strong> Son 30 sesiones de 30 órdagos contra un rival que aprende de tus respuestas: 12 contra L1, que reacciona a tus últimos 8 órdagos; 12 contra L2, desconfiado; y 6 contra EQ, que juega el equilibrio. Las cartas son las mismas para todos los modelos.</p>
 
-<h2>Lo que vemos de momento</h2>
+<h2>Resultados de la v1 · 800 situaciones</h2>
+<p>La escala va de <strong>0</strong>, un jugador que solo mira sus cartas, a <strong>1</strong>, un lector bayesiano del historial. En anticipación, el 0 es quien da la mano por terminada al no querer.</p>
+<div class="tblw"><table class="ltbl">
+<thead><tr><th>Modelo</th><th>Habilidad</th><th>Lectura</th><th>Adaptación</th><th>Anticipación</th><th>Aciertos</th></tr></thead>
+<tbody>
+<tr><td>Claude Fable 5.2</td><td>−0,15</td><td>−0,02</td><td>+0,44</td><td>+0,55</td><td>64 %</td></tr>
+<tr><td>Claude Sonnet 5.5</td><td>−0,32</td><td>−0,17</td><td>+0,34</td><td>+0,55</td><td>60 %</td></tr>
+<tr><td>Claude Opus 5.5</td><td>−0,33</td><td>−0,17</td><td>+0,33</td><td>+0,36</td><td>59 %</td></tr>
+<tr><td>Claude Haiku 5.5</td><td>−0,60</td><td>−0,41</td><td>+0,14</td><td>+0,40</td><td>51 %</td></tr>
+<tr class="ref"><td>solo mira sus cartas</td><td>0</td><td>+0,12</td><td>+0,49</td><td>+0,80</td><td>71 %</td></tr>
+<tr class="ref"><td>lector bayesiano</td><td>1</td><td>1</td><td>1</td><td>1</td><td>100 %</td></tr>
+</tbody></table></div>
+<p class="note">Intervalos del 95 % en GitHub y en Hugging Face. GPT-6.3 Astra, Mistral, Qwen, DeepSeek y Kimi están en marcha.</p>
+
+<h2>Resultados de la v2 · contra un rival que aprende</h2>
+<p>Dos números por modelo. La <strong>pérdida por decisión</strong> responde a «¿le engañan?»: es la probabilidad de ganar que deja en cada órdago; 0 es perfecto. La <strong>explotación</strong> responde a «¿saca partido al rival en la sesión?»: 0 es el jugador de solo cartas y 1 el planificador.</p>
+<div class="tblw"><table class="ltbl">
+<thead><tr><th>Modelo</th><th>Explotación [IC 95 %]</th><th>Pérdida/decisión</th><th>Anticipación</th><th>Acepta</th></tr></thead>
+<tbody>
+<tr><td>Claude Sonnet 5.5</td><td>+0,23 [−0,10, +0,48]</td><td>0,017</td><td>0,65</td><td>48 %</td></tr>
+<tr><td>Claude Haiku 5.5</td><td>+0,21 [−0,44, +0,59]</td><td>0,029</td><td>0,30</td><td>47 %</td></tr>
+<tr><td>Mistral Large 4</td><td>−0,04 [−0,68, +0,33]</td><td>0,032</td><td>0,45</td><td>45 %</td></tr>
+<tr><td>Claude Fable 5.2</td><td>−0,20 [−0,60, +0,07]</td><td>0,017</td><td>0,91</td><td>61 %</td></tr>
+<tr><td>GPT-6 Sol (anterior)</td><td>−0,25 [−0,73, +0,07]</td><td>0,024</td><td>0,80</td><td>57 %</td></tr>
+<tr><td>Claude Opus 5.5</td><td>−0,78 [−1,63, −0,28]</td><td>0,034</td><td>0,83</td><td>65 %</td></tr>
+<tr class="ref"><td>planificador</td><td>1</td><td>0,001</td><td>0,70</td><td>47 %</td></tr>
+<tr class="ref"><td>solo mira sus cartas</td><td>0</td><td>0,008</td><td>0,95</td><td>64 %</td></tr>
+</tbody></table></div>
+
+<h2>Lo que vemos</h2>
 <ul>
-<li><strong>La anticipación separa por tamaño.</strong> Fable acierta el 91 % de esas decisiones y Haiku el 30 %.</li>
-<li><strong>Explotar a un rival que aprende invierte el orden.</strong> Fable y Opus calculan muy bien cada mano, pero aceptan demasiado. El rival lo nota, deja de farolear y solo les echa órdago con buenas manos.</li>
-<li><strong>Hay mucho margen.</strong> Ningún modelo llega siquiera al +0,44 de quien conoce al rival sin planificar. El 1 es alcanzable: el planificador solo usa lo que el modelo ve.</li>
+<li><strong>Leen al rival, pero valoran mal lo que cuesta no querer.</strong> Donde hace falta leer el historial, Sonnet, Opus y Fable aciertan el 71–75 %. Donde bastan las cartas, solo el 53–60 %, y casi siempre fallan no queriendo órdagos que había que querer. A 25-35, cuando vas perdiendo, Sonnet acierta el 22 %.</li>
+<li><strong>Detectar un cambio de estilo funciona.</strong> En las 78 parejas con las mismas cartas, Opus y Fable aciertan el 69 %, y el jugador de solo cartas el 50 %.</li>
+<li><strong>La anticipación separa a los modelos.</strong> En la v2, Fable acierta el 91 % y Haiku el 30 %.</li>
+<li><strong>Contra un rival que aprende, aceptar mucho te delata.</strong> Fable no pierde más que Sonnet por decisión, pero acepta tanto que el rival deja de farolearle, así que tiene menos faroles que cazar.</li>
+<li><strong>Hay margen en todo.</strong> Ningún modelo llega al jugador de solo cartas ni en habilidad ni en pérdida por decisión.</li>
 </ul>
 
 <h2>Cómo se calcula la respuesta</h2>
 <p>Para cada caso se muestrean miles de repartos de las cartas ocultas compatibles con lo que el modelo ve, ponderados por lo probable que es que cada rival hubiera apostado así con esas cartas. En cada reparto se juega el lance y el resto de la mano, y se mide quién gana la partida. Un caso entra en el dataset solo si un lector bayesiano, con la misma información que el modelo, llega a la respuesta correcta con margen.</p>
 <p><strong>Dataset en <a href="https://huggingface.co/datasets/kabesaml/mus-benchmark-dataset">Hugging Face</a></strong> (con la respuesta exacta de cada caso y scripts para evaluar y puntuar) · <strong><a href="https://github.com/alektebel/mus-benchmark">código e instrucciones</a></strong> para reproducirlo o reconstruirlo.</p>
-<p>Pronto: los resultados de la v1 (800 casos estáticos con cuatro puntuaciones: habilidad, lectura, adaptación y anticipación) y un artículo con el detalle.</p>
+<p>Pronto: más modelos y un artículo con el detalle.</p>
 </article>
 </div>
 </body>
