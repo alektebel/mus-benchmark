@@ -9,7 +9,7 @@ A benchmark of órdago decisions in mus, the Spanish card game, for evaluating B
 [![Version](https://img.shields.io/badge/dataset-ordago--1.2-257de0)](#reproducibility)
 [![Items](https://img.shields.io/badge/items-2024%20%C2%B7%20eval%20800-257de0)](#the-data)
 [![License](https://img.shields.io/badge/data-CC%20BY%204.0-lightgrey)](https://creativecommons.org/licenses/by/4.0/)
-[![Results](https://img.shields.io/badge/results-provisional-f2a600)](https://diegoatencia.dev/mus/benchmark/ordago.html)
+[![Results](https://img.shields.io/badge/results-4%20Claude%20complete%2C%20more%20running-f2a600)](https://diegoatencia.dev/mus/benchmark/ordago.html)
 
 [Results](https://diegoatencia.dev/mus/benchmark/ordago.html) ·
 [Dataset](https://huggingface.co/datasets/kabesaml/mus-benchmark-dataset) ·
@@ -197,26 +197,99 @@ far:
 
 <p align="center"><img src="docs/ordago/pipeline.svg" alt="What the model sees, sample hidden deals weighted by the bets, play every deal out, exact answer" width="860"></p>
 
-## First results (provisional)
+## Results (2026-12-14)
 
-<p align="center"><img src="docs/ordago/v2-results.svg" alt="v2 results: Sonnet +0.23, Haiku +0.21, Fable -0.20, Opus -0.78; lookahead accuracy Fable 0.91, Opus 0.83, Sonnet 0.65, Haiku 0.30" width="860"></p>
+The four Claude models have both parts complete; Mistral and GPT-6 Sol have v2. Still
+running: GPT-6.3 Astra (the current OpenAI flagship), Qwen 3.8 and Qwen 4, DeepSeek V4.1
+Flash and Kimi K3.
 
-| Model | v2 score4 [95% CI] | v2 lookahead | v1 skill | v1 reading | v1 adaptation | v1 lookahead |
+### v1: 800 situations
+
+<p align="center"><img src="docs/ordago/v1-results.svg" alt="v1 results: skill Fable -0.15, Sonnet -0.32, Opus -0.33, Haiku -0.60" width="860"></p>
+
+| Model | Skill | Reading | Adaptation | Lookahead | Accuracy |
+|---|---|---|---|---|---|
+| Claude Fable 5.2 | −0.15 [−0.40, +0.05] | −0.02 [−0.15, +0.09] | +0.44 [+0.34, +0.52] | +0.55 [+0.44, +0.65] | 64% |
+| Claude Sonnet 5.5 | −0.32 [−0.59, −0.11] | −0.17 [−0.29, −0.06] | +0.34 [+0.23, +0.42] | +0.55 [+0.44, +0.64] | 60% |
+| Claude Opus 5.5 | −0.33 [−0.60, −0.11] | −0.17 [−0.32, −0.05] | +0.33 [+0.22, +0.42] | +0.36 [+0.27, +0.46] | 59% |
+| Claude Haiku 5.5 | −0.60 [−0.83, −0.40] | −0.41 [−0.66, −0.22] | +0.14 [+0.05, +0.21] | +0.40 [+0.30, +0.50] | 51% |
+| *cards-only reader* | *0* | *+0.12* | *+0.49* | *+0.80* | *71%* |
+| *knows the bots, treats the hand as over* | *+0.70* | *+0.74* | *+0.83* | *0* | *85%* |
+| *Bayesian reader* | *1* | *1* | *1* | *1* | *100%* |
+
+**Accuracy by situation**
+
+| Situation | Items | Cards only | Haiku | Sonnet | Opus | Fable |
 |---|---|---|---|---|---|---|
-| Claude Sonnet 5.5 | +0.23 [−0.10, +0.48] | 0.65 | −0.32 | −0.17 | +0.34 | +0.55 |
-| Claude Haiku 5.5 | +0.21 [−0.44, +0.59] | 0.30 | −0.60 | −0.41 | +0.14 | +0.40 |
-| Claude Fable 5.2 | −0.20 [−0.60, +0.07] | 0.91 | *running* | | | |
-| Claude Opus 5.5 | −0.78 [−1.63, −0.28] | 0.83 | *running* | | | |
-| *cards-only reader* | 0 | 0.95 | 0 | +0.12 | +0.49 | +0.80 |
+| Read the rival | 162 | 80% | 54% | 52% | 48% | 57% |
+| Partner speaks first | 98 | 76% | 50% | 53% | 50% | 53% |
+| Partner answers after | 85 | 62% | 54% | 56% | 47% | 56% |
+| The other rival's mus | 74 | 76% | 57% | 55% | 53% | 69% |
+| Rival that changed style | 156 | 50% | 51% | 60% | 69% | 69% |
+| Throw an órdago or pass | 161 | 78% | 49% | 71% | 77% | 77% |
+| Lookahead | 54 | 85% | 26% | 67% | 44% | 52% |
+| Control (20–39) | 10 | 100% | 90% | 100% | 100% | 100% |
 
-What these first runs show:
+**Accuracy by score**
 
-- **Lookahead separates the models by size.**
-- **Against a rival that learns, the order inverts.** The strongest calculators accept too
-  often, and the rival learns to stop bluffing them.
-- **On v1, no model reaches the cards-only reader yet**, and every score has headroom up to 1.
-- GPT-6, Mistral, Qwen, DeepSeek and Kimi are running. The live table is
-  [on the site](https://diegoatencia.dev/mus/benchmark/ordago.html).
+| Score | Items | Cards only | Haiku | Sonnet | Opus | Fable |
+|---|---|---|---|---|---|---|
+| 0–0 | 139 | 59% | 65% | 59% | 59% | 59% |
+| 30–10 (ahead) | 150 | 81% | 51% | 86% | 73% | 86% |
+| 35–25 | 175 | 69% | 46% | 74% | 65% | 70% |
+| 36–36 | 201 | 60% | 49% | 51% | 52% | 61% |
+| **25–35 (behind)** | 125 | 94% | 41% | **22%** | 42% | 38% |
+
+### v2: 900 decisions against rivals that learn
+
+<p align="center"><img src="docs/ordago/v2-results.svg" alt="v2 results: Sonnet +0.23, Haiku +0.21, Mistral -0.04, Fable -0.20, GPT-6 Sol -0.25, Opus -0.78" width="860"></p>
+
+| Model | Exploitation, score4 [95% CI] | Loss per decision | Lookahead | Accepts |
+|---|---|---|---|---|
+| Claude Sonnet 5.5 | +0.23 [−0.10, +0.48] | 0.017 | 0.65 | 48% |
+| Claude Haiku 5.5 | +0.21 [−0.44, +0.59] | 0.029 | 0.30 | 47% |
+| Mistral Large 4 | −0.04 [−0.68, +0.33] | 0.032 | 0.45 | 45% |
+| Claude Fable 5.2 | −0.20 [−0.60, +0.07] | 0.017 | 0.91 | 61% |
+| GPT-6 Sol (legacy) | −0.25 [−0.73, +0.07] | 0.024 | 0.80 | 57% |
+| Claude Opus 5.5 | −0.78 [−1.63, −0.28] | 0.034 | 0.83 | 65% |
+| *planner* | *1* | *0.001* | *0.70* | *47%* |
+| *knows the rival, no planning* | *+0.44* | *0* | *1.00* | *53%* |
+| *cards-only reader* | *0* | *0.008* | *0.95* | *64%* |
+
+The two v2 numbers answer different questions:
+
+- **Loss per decision:** *is it fooled?* It is the match-win probability given up at each
+  órdago, against the rival as it is at that moment. 0 is perfect.
+- **score4:** *does it profit from the rival over the session?* It includes what the
+  model's own style makes the rival do.
+
+### What the results show
+
+1. **The models read the rival; they misjudge what declining costs.**
+   - Where reading the rival is needed (the cards alone give the wrong answer), Sonnet,
+     Opus and Fable get 71–75% right, and Haiku 44%.
+   - Where the cards alone are enough, they get only 53–60% right, often by wide margins.
+   - Most of those errors decline an órdago that should be accepted: 90% of Sonnet's,
+     79% of Fable's, 72% of Opus's and 64% of Haiku's.
+   - The pattern is clearest when behind, at 25–35: declining puts the rivals on 37 and
+     the rest of the hand finishes the vaca, yet Sonnet answers only 22% of those items right.
+   - Sonnet often writes "my partner can still accept", even when the record shows the
+     partner declined all twelve times.
+2. **Updating on a rival that changed style works best for the large models.** On the
+   156 change-of-style items, Opus and Fable get 69% right, against 50% for the
+   cards-only reader. These items come in 78 pairs with the same cards and opposite
+   answers.
+3. **Lookahead separates the models.** v2 lookahead accuracy goes from Fable 0.91 to
+   Haiku 0.30.
+4. **Against a rival that learns, accepting often is read.**
+   - Fable accepts 61% of órdagos from the first one, and the rival stops bluffing it.
+   - Its loss per decision ties Sonnet's best (0.017), but it has fewer bluffs to catch,
+     so it scores below 0.
+   - Sonnet, by contrast, starts by declining, draws bluffs, then catches them.
+   - Opus does worst on both counts.
+5. **Every score has headroom.** No model reaches the cards-only reader on v1 skill or
+   on loss per decision, and on v2 none reaches the +0.44 of a player that knows the
+   rival and does not plan.
 
 ---
 

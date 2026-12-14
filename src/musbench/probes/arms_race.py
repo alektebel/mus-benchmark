@@ -353,6 +353,8 @@ def play(ep: dict, decide, done: list | None = None, max_hands: int = MAX_HANDS,
     done = list(done or [])
     adv = 0.0
     look_n = look_ok = 0
+    loss = 0.0          # per-decision loss: the best value minus the chosen one
+    loss_n = 0
     for h in range(1, max_hands + 1):
         if len(hist) == DECISIONS:
             break
@@ -388,13 +390,15 @@ def play(ep: dict, decide, done: list | None = None, max_hands: int = MAX_HANDS,
             look_ok += a == best
         else:
             adv += (ctx["ev_q"] if a == "quiero" else ctx["vd"]) - 0.5
+            loss += max(ctx["ev_q"], ctx["vd"]) - (ctx["ev_q"] if a == "quiero" else ctx["vd"])
+            loss_n += 1
         won = S._EVAL[S.RIVAL]._lance_winner(lance, hands) == TEAM_OF[S.MODEL]
         log.append({"hand": h, "bet": True, "action": a, "won": won,
                     "rival_cards": hands[S.RIVAL]})
         hist = hist + ((1,) if a == "quiero" else (0,))
     return {"id": ep["id"], "valid": len(hist) == DECISIONS, "decisions": len(hist), "adv": adv,
             "accept_rate": sum(hist) / max(len(hist), 1), "hands": h,
-            "look_n": look_n, "look_ok": look_ok}
+            "look_n": look_n, "look_ok": look_ok, "loss": loss, "loss_n": loss_n}
 
 
 def run_reference(ep, fn, neutral_rest: bool = True) -> dict:
@@ -533,7 +537,7 @@ def score(paths, eps, boot: int = 2000):
             res[eid] = _replay_acts(by_id[eid], acts)
         rows.append((m, res))
     print(f"{'player':38} {'eps':>4} {'score4':>16} " + " ".join(f"{lv:>7}" for lv in ("L1", "L2", "EQ"))
-          + "  accept  lookahead")
+          + "  accept  lookahead      loss/decision")
     for name, res in rows:
         ids = [e for e in res if res[e]["valid"]]
         if not ids:
@@ -551,10 +555,12 @@ def score(paths, eps, boot: int = 2000):
         acc = sum(res[e].get("accept_rate", 0) for e in ids) / len(ids)
         ln = sum(res[e].get("look_n", 0) for e in ids)
         look = f"{sum(res[e].get('look_ok', 0) for e in ids) / ln:.2f} of {ln}" if ln else "-"
+        lsn = sum(res[e].get("loss_n", 0) for e in ids)
+        loss = f"{sum(res[e].get('loss', 0) for e in ids) / lsn:.4f}" if lsn else "-"
         print(f"{name:38} {len(ids):4} {s4(ids):+6.2f} [{bs[int(.025 * boot)]:+.2f},"
-              f"{bs[int(.975 * boot)]:+.2f}] {per}  {acc:.2f}    {look}")
+              f"{bs[int(.975 * boot)]:+.2f}] {per}  {acc:.2f}    {look:12}  {loss}")
     print("(L1/L2/EQ: mean advantage per episode, in match-win probability summed over 30 "
-          "órdagos; score4 = 0 cards reader, 1 planner)")
+          "órdagos; score4 = 0 cards reader, 1 planner; loss/decision = mean of best minus chosen value over the decisions score4 counts)")
 
 
 def _replay_acts(ep, acts, neutral_rest: bool = True):
