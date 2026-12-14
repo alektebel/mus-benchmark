@@ -27,6 +27,11 @@ A benchmark of órdago decisions in mus, the Spanish card game, for evaluating B
 
 <p align="center"><img src="docs/ordago/overview.svg" alt="Órdago score, provisional: Sonnet +0.20, Fable +0.11, Haiku +0.07, Opus -0.20; cards-only reader +0.31; perfect player 1" width="880"></p>
 
+**The three benchmarks, separately.** Each one shows a model as soon as its run on that
+benchmark is complete.
+
+<p align="center"><img src="docs/ordago/three-benchmarks.svg" alt="Three panels: reading the rival, lookahead and exploiting a learning rival, with scores and 95% intervals per model" width="880"></p>
+
 The four Claude models have both parts complete. Three findings so far:
 
 - **No model reaches the reader that only looks at its own cards (+0.31).** The models

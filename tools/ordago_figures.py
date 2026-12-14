@@ -191,3 +191,62 @@ def overview_figure():
 
 if __name__ == "__main__":
     overview_figure()
+
+
+# ------------------------------------------------------ three benchmarks ----
+# One panel per capability; a model appears where its run is complete.
+THREE_MODELS = ["Claude Sonnet 5.5", "Claude Fable 5.2", "Claude Haiku 5.5", "Claude Opus 5.5",
+                "Mistral Large 4", "GPT-6 Sol (legacy)"]
+THREE = [
+    ("Reading the rival", "v1 · 800 situations", (-1, 1),
+     {"Claude Fable 5.2": (-.02, -.15, .09), "Claude Sonnet 5.5": (-.17, -.29, -.06),
+      "Claude Opus 5.5": (-.17, -.32, -.05), "Claude Haiku 5.5": (-.41, -.66, -.22)},
+     [(0, "counts frequencies"), (.12, "cards only"), (1, "Bayesian")]),
+    ("Lookahead", "v1 · rest of the hand", (-.2, 1),
+     {"Claude Fable 5.2": (.55, .44, .65), "Claude Sonnet 5.5": (.55, .44, .64),
+      "Claude Opus 5.5": (.36, .27, .46), "Claude Haiku 5.5": (.40, .30, .50)},
+     [(0, "hand over"), (.8, "cards only"), (1, "Bayesian")]),
+    ("Exploiting a learning rival", "v2 · 900 decisions", (-1.8, 1.1),
+     {"Claude Sonnet 5.5": (.23, -.10, .48), "Claude Haiku 5.5": (.21, -.44, .59),
+      "Mistral Large 4": (-.04, -.68, .33), "Claude Fable 5.2": (-.20, -.60, .07),
+      "GPT-6 Sol (legacy)": (-.25, -.73, .07), "Claude Opus 5.5": (-.78, -1.63, -.28)},
+     [(0, "cards only"), (.44, "knows rival"), (1, "planner")]),
+]
+
+
+def three_figure():
+    n = len(THREE_MODELS)
+    W, H = 900, 200 + 40 * n
+    x_names, pw, gap, top, row = 168, 212, 30, 140, 40
+    b = [t(28, 38, "The three benchmarks, separately (provisional)", 17, weight=700),
+         t(28, 60, "Score with 95% CI. Each panel shows the models whose run is complete; "
+           "the others are still running.", 12, MUTED)]
+    for i, m in enumerate(THREE_MODELS):
+        b.append(t(x_names, top + i * row + 4, m, 12, INK, "end"))
+    for k, (title, sub, (lo, hi), vals, refs) in enumerate(THREE):
+        L = x_names + 20 + k * (pw + gap)
+        X = lambda v, L=L, lo=lo, hi=hi: L + (v - lo) / (hi - lo) * pw
+        b.append(t(L, 86, title, 13, INK, weight=700))
+        b.append(t(L, 102, sub, 11, MUTED))
+        bottom = top + row * n - 20
+        for j, (v, lab) in enumerate(refs):
+            b.append(f'<line x1="{X(v):.1f}" x2="{X(v):.1f}" y1="{top-14}" y2="{bottom}" stroke="{GRAY}" '
+                     f'stroke-dasharray="4 3"/>')
+            b.append(t(X(v), bottom + 16 + 13 * (j % 2), f"{lab} {v:g}", 10, MUTED, "middle"))
+        b.append(f'<line x1="{L}" x2="{L+pw}" y1="{bottom}" y2="{bottom}" stroke="{GRID}"/>')
+        for i, m in enumerate(THREE_MODELS):
+            y = top + i * row
+            b.append(f'<line x1="{L}" x2="{L+pw}" y1="{y}" y2="{y}" stroke="{GRID}" stroke-width=".6"/>')
+            if m in vals:
+                v, a, c = vals[m]
+                dot_ci(b, X, y, v, a, c)
+                b.append(t(min(X(c) + 6, L + pw - 2), y - 7, f"{v:+.2f}", 10, INK, "start" if X(c) + 40 < L + pw else "end"))
+            else:
+                b.append(t(L + pw / 2, y + 4, "running", 11, MUTED, "middle"))
+    b.append(t(28, H - 22, "Dashed lines: reference players. Each benchmark has its own 0, named on its axis; "
+               "1 is a perfect player.", 11, MUTED))
+    (OUT / "three-benchmarks.svg").write_text(svg(W, H, "".join(b), "The three Órdago benchmarks"))
+
+
+if __name__ == "__main__":
+    three_figure()
