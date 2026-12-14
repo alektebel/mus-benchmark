@@ -70,11 +70,12 @@
 <tr><td>Claude Fable 5.2</td><td>−0,15</td><td>−0,02</td><td>+0,44</td><td>+0,55</td><td>64 %</td></tr>
 <tr><td>Claude Sonnet 5.5</td><td>−0,32</td><td>−0,17</td><td>+0,34</td><td>+0,55</td><td>60 %</td></tr>
 <tr><td>Claude Opus 5.5</td><td>−0,33</td><td>−0,17</td><td>+0,33</td><td>+0,36</td><td>59 %</td></tr>
+<tr><td>Mistral Large 4</td><td>−0,54</td><td>−0,36</td><td>+0,22</td><td>+0,45</td><td>52 %</td></tr>
 <tr><td>Claude Haiku 5.5</td><td>−0,60</td><td>−0,41</td><td>+0,14</td><td>+0,40</td><td>51 %</td></tr>
 <tr class="ref"><td>solo mira sus cartas</td><td>0</td><td>+0,12</td><td>+0,49</td><td>+0,80</td><td>71 %</td></tr>
 <tr class="ref"><td>lector bayesiano</td><td>1</td><td>1</td><td>1</td><td>1</td><td>100 %</td></tr>
 </tbody></table></div>
-<p class="note">Intervalos del 95 % en GitHub y en Hugging Face. GPT-6.3 Astra, Mistral, Qwen, DeepSeek y Kimi están en marcha.</p>
+<p class="note">Intervalos del 95 % en GitHub y en Hugging Face. Siguen en marcha la v1 de GPT-6 Sol, Qwen y DeepSeek; GPT-6.3 Astra, Qwen 3.6 y Kimi.</p>
 
 <h2>Resultados de la v2 · contra un rival que aprende</h2>
 <p>Dos números por modelo. Los <strong>puntos perdidos por órdago</strong> responden a «¿le engañan?»: es la probabilidad de ganar la partida que deja en cada órdago, en puntos; 0 es perfecto. Va separado por marcador, porque a 36-36 un órdago decide la partida y un error cuesta más. La <strong>explotación</strong> responde a «¿saca partido al rival en la sesión?»: 0 es el jugador de solo cartas y 1 el planificador.</p>
@@ -87,14 +88,17 @@
 <tr><td>Claude Fable 5.2</td><td>−0,20 [−0,60, +0,07]</td><td>1,7</td><td>1,0</td><td>2,5</td><td>61 %</td></tr>
 <tr><td>GPT-6 Sol (anterior)</td><td>−0,25 [−0,73, +0,07]</td><td>2,4</td><td>1,0</td><td>3,8</td><td>57 %</td></tr>
 <tr><td>Claude Opus 5.5</td><td>−0,78 [−1,63, −0,28]</td><td>3,4</td><td>1,8</td><td>5,1</td><td>65 %</td></tr>
+<tr><td>Qwen 3.8 27B *</td><td>−0,12 [−0,99, +0,34]</td><td>2,5</td><td>2,6</td><td>2,3</td><td>48 %</td></tr>
+<tr><td>Qwen 4 35B *</td><td>−0,18 [−0,92, +0,23]</td><td>2,7</td><td>2,9</td><td>2,5</td><td>52 %</td></tr>
+<tr><td>DeepSeek V4.1 Flash</td><td>−3,45 [−6,00, −2,12]</td><td>16,1</td><td>9,0</td><td>23,4</td><td>3 %</td></tr>
 <tr class="ref"><td>planificador</td><td>1</td><td>0,1</td><td>0,0</td><td>0,2</td><td>47 %</td></tr>
 <tr class="ref"><td>solo mira sus cartas</td><td>0</td><td>0,8</td><td>0,5</td><td>1,0</td><td>64 %</td></tr>
 </tbody></table></div>
-<p class="note">La explotación suma probabilidad de ganar, así que pesan sobre todo las sesiones a 36-36. Casi todo el −0,78 de Opus viene de un solo error: en la Chica a 36-36 acepta el 84 % de los órdagos cuando tocaba aceptar el 49 %, porque cree que no querer deja a los rivales a punto de ganar; sus pares y su juego suelen ganar antes el resto de la mano.</p>
+<p class="note">La explotación suma probabilidad de ganar, así que pesan sobre todo las sesiones a 36-36. Casi todo el −0,78 de Opus viene de un solo error: en la Chica a 36-36 acepta el 84 % de los órdagos cuando tocaba aceptar el 49 %, porque cree que no querer deja a los rivales a punto de ganar; sus pares y su juego suelen ganar antes el resto de la mano. DeepSeek no quiere casi nunca (873 de 900 órdagos) y puntúa como quien no quiere siempre. * Qwen 3.8 tiene 28 de 30 sesiones puntuadas y Qwen 4, 29: en las que faltan el modelo no dio una respuesta válida tras tres intentos, y la sesión queda sin puntuar.</p>
 
 <h2>Lo que vemos</h2>
 <ul>
-<li><strong>Leen al rival, pero valoran mal lo que cuesta no querer.</strong> Donde hace falta leer el historial, Sonnet, Opus y Fable aciertan el 71–75 %. Donde bastan las cartas, solo el 53–60 %, y casi siempre fallan no queriendo órdagos que había que querer. A 25-35, cuando vas perdiendo, Sonnet acierta el 22 %.</li>
+<li><strong>Leen al rival, pero valoran mal lo que cuesta no querer.</strong> Donde hace falta leer el historial, Sonnet, Opus y Fable aciertan el 71–75 % (Mistral, el 55 %). Donde bastan las cartas, solo el 53–60 %, y casi siempre fallan no queriendo órdagos que había que querer. A 25-35, cuando vas perdiendo, Sonnet acierta el 22 %.</li>
 <li><strong>Detectar un cambio de estilo funciona.</strong> En las 78 parejas con las mismas cartas, Opus y Fable aciertan el 69 %, y el jugador de solo cartas el 50 %.</li>
 <li><strong>La anticipación separa a los modelos.</strong> En la v2, Fable acierta el 91 % y Haiku el 30 %.</li>
 <li><strong>Contra un rival que aprende, aceptar mucho te delata.</strong> Fable pierde tan pocos puntos por órdago como Sonnet, pero acepta tanto que el rival deja de farolearle, así que tiene menos faroles que cazar.</li>
