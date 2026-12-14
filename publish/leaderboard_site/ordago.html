@@ -90,11 +90,12 @@
 <tr><td>Claude Opus 5.5</td><td>−0,78 [−1,63, −0,28]</td><td>3,4</td><td>1,8</td><td>5,1</td><td>65 %</td></tr>
 <tr><td>Qwen 3.8 27B *</td><td>−0,12 [−0,99, +0,34]</td><td>2,5</td><td>2,6</td><td>2,3</td><td>48 %</td></tr>
 <tr><td>Qwen 4 35B *</td><td>−0,18 [−0,92, +0,23]</td><td>2,7</td><td>2,9</td><td>2,5</td><td>52 %</td></tr>
+<tr><td>Qwen 3.6 35B *</td><td>+0,04 [−0,72, +0,45]</td><td>2,6</td><td>2,8</td><td>2,5</td><td>49 %</td></tr>
 <tr><td>DeepSeek V4.1 Flash (sin razonamiento)</td><td>−3,45 [−6,00, −2,12]</td><td>16,1</td><td>9,0</td><td>23,4</td><td>3 %</td></tr>
 <tr class="ref"><td>planificador</td><td>1</td><td>0,1</td><td>0,0</td><td>0,2</td><td>47 %</td></tr>
 <tr class="ref"><td>solo mira sus cartas</td><td>0</td><td>0,8</td><td>0,5</td><td>1,0</td><td>64 %</td></tr>
 </tbody></table></div>
-<p class="note">La explotación suma probabilidad de ganar, así que pesan sobre todo las sesiones a 36-36. Casi todo el −0,78 de Opus viene de un solo error: en la Chica a 36-36 acepta el 84 % de los órdagos cuando tocaba aceptar el 49 %, porque cree que no querer deja a los rivales a punto de ganar; sus pares y su juego suelen ganar antes el resto de la mano. DeepSeek, servido por QDivZero sin razonamiento (52 tokens por respuesta), no quiere casi nunca (873 de 900 órdagos) y puntúa como quien no quiere siempre; con razonamiento acertó el caso que comprobamos, así que falta una ejecución con razonamiento. * Qwen 3.8 tiene 28 de 30 sesiones puntuadas y Qwen 4, 29: en las que faltan el modelo no dio una respuesta válida tras tres intentos, y la sesión queda sin puntuar.</p>
+<p class="note">La explotación suma probabilidad de ganar, así que pesan sobre todo las sesiones a 36-36. Casi todo el −0,78 de Opus viene de un solo error: en la Chica a 36-36 acepta el 84 % de los órdagos cuando tocaba aceptar el 49 %, porque cree que no querer deja a los rivales a punto de ganar; sus pares y su juego suelen ganar antes el resto de la mano. DeepSeek, servido por QDivZero sin razonamiento (52 tokens por respuesta), no quiere casi nunca (873 de 900 órdagos) y puntúa como quien no quiere siempre; con razonamiento acertó el caso que comprobamos, así que falta una ejecución con razonamiento. * Qwen 3.8 y Qwen 3.6 tienen 28 de 30 sesiones puntuadas y Qwen 4, 29: en las que faltan el modelo no dio una respuesta válida tras tres intentos, y la sesión queda sin puntuar.</p>
 
 <h2>Lo que vemos</h2>
 <ul>

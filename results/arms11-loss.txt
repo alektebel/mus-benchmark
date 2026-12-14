@@ -1,0 +1,17 @@
+player                                  eps           score4      L1      L2      EQ  accept  lookahead      loss/decision  pts lost per órdago: all  0-0  36-36
+cards                                    30  +0.00 [+0.00,+0.00]  -0.254  -0.207  -1.621  0.64    0.95 of 215   0.0075          0.75   0.50   1.02
+myopic                                   30  +0.44 [+0.29,+0.60]  +0.054  +0.068  -1.290  0.53    1.00 of 225   0.0000          0.00   0.00   0.00
+planner                                  30  +1.00 [+1.00,+1.00]  +0.609  +0.479  -1.290  0.47    0.70 of 229   0.0010          0.10   0.01   0.19
+always-no                                30  -3.47 [-5.99,-2.16]  -2.587  -2.360  -4.537  0.00    0.10 of 208   0.1648         16.48   9.42  23.67
+always-yes                               30  -4.95 [-9.28,-2.92]  -3.959  -4.285  -3.011  1.00    0.90 of 210   0.1399         13.99  16.54  11.31
+claude-cli:claude-haiku-5-5              30  +0.21 [-0.44,+0.59]  -0.172  +0.038  -1.553  0.47    0.30 of 211   0.0288          2.88   2.78   2.98
+claude-cli:claude-sonnet-5-5             30  +0.23 [-0.10,+0.48]  -0.053  -0.070  -1.510  0.48    0.65 of 226   0.0170          1.70   1.61   1.79
+claude-cli:claude-opus-5-5               30  -0.78 [-1.63,-0.28]  -0.645  -0.927  -2.082  0.65    0.83 of 217   0.0344          3.44   1.84   5.14
+anthropic:claude-fable-5-2               30  -0.20 [-0.60,+0.07]  -0.356  -0.427  -1.671  0.61    0.91 of 221   0.0173          1.73   1.01   2.50
+vibe-cli:mistral-large-4-0               30  -0.04 [-0.68,+0.33]  -0.132  -0.163  -2.107  0.45    0.45 of 218   0.0323          3.23   2.69   3.82
+codex-cli:gpt-6-sol                      30  -0.25 [-0.73,+0.07]  -0.467  -0.314  -1.843  0.57    0.80 of 217   0.0235          2.35   1.04   3.77
+unlimited:qwen/qwen-3.8-27b              28  -0.12 [-0.99,+0.34]  -0.426  -0.176  -1.820  0.48    0.50 of 202   0.0251          2.51   2.64   2.34
+unlimited:qwen/qwen4-35b                 29  -0.18 [-0.92,+0.23]  -0.352  -0.078  -1.803  0.52    0.48 of 197   0.0272          2.72   2.92   2.49
+unlimited:qwen/qwen3.6-35b               28  +0.04 [-0.72,+0.45]  -0.158  -0.022  -1.689  0.49    0.51 of 203   0.0265          2.65   2.82   2.47
+subscription:deepseek/deepseek-v4.1-flash   30  -3.45 [-6.00,-2.12]  -2.485  -2.347  -4.699  0.03    0.09 of 205   0.1611         16.11   9.03  23.37
+(L1/L2/EQ: mean advantage per episode, in match-win probability summed over 30 órdagos; score4 = 0 cards reader, 1 planner; loss/decision = mean of best minus chosen value over the decisions score4 counts; pts lost = the same in points of match-win probability, overall and by starting score. score4 is not split by score: at 0-0 the planner gains almost nothing over the cards reader, so a ratio there is noise)

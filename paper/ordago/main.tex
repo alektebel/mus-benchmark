@@ -55,7 +55,7 @@ knows and the model can only infer from a twelve-hand betting record. No judge
 model and no hand labels are involved. A static set of 800 items (v1) gives four
 scores: skill, reading the rival, adaptation, and lookahead to the rest of the
 hand. A seeded environment of 900 decisions (v2) pits the model against rivals
-that learn from its answers. In provisional results for nine models, none matches
+that learn from its answers. In provisional results for ten models, none matches
 a reader that computes the exact odds from its own cards and ignores the rivals.
 The models do read the rivals: where the record changes the answer, the larger
 models get 71--75\% of items right. Their main error is elsewhere. They decline
@@ -285,7 +285,7 @@ almost nothing over the cards reader, so a ratio there is noise.
 \section{Models and protocol}
 
 We report Claude Haiku 5.5, Sonnet 5.5, Opus 5.5 and Fable 5.2, Mistral Large 4, GPT-6 Sol,
-Qwen 3.8 27B, Qwen 4 35B and DeepSeek V4.1 Flash; the last three ran through QDivZero's
+Qwen 3.8 27B, Qwen 4 35B, Qwen 3.6 35B and DeepSeek V4.1 Flash; the last four ran through QDivZero's
 OpenAI-compatible API. The Claude models ran through the Claude Code CLI (with its default
 reasoning), except Fable on v2, which ran through the API; Mistral ran through its
 CLI and GPT-6 Sol through the Codex CLI at medium reasoning effort. Each item is
@@ -293,7 +293,7 @@ one call with no memory between items. The reply must be exactly one JSON object
 with the choice and a one-line reason. If it cannot be used, the model is told why
 and asked again, three asks in all; there is no fallback move. All models answered
 all items. Every prompt, raw reply and reason is saved and published.
-\todo{v1 for GPT-6 Sol, the Qwen models and DeepSeek; GPT-6.3 Astra, Qwen 3.6 and Kimi are running.}
+\todo{v1 for the Qwen models is running; GPT-6 Sol v1 and GPT-6.3 Astra wait for 19 December.}
 
 \section{Results}
 
@@ -389,6 +389,7 @@ GPT-6 Sol & $-0.25$ [$-0.73$, $+0.07$] & 2.4 & 1.0 & 3.8 & 0.80 & 57\%\\
 Claude Opus 5.5 & $-0.78$ [$-1.63$, $-0.28$] & 3.4 & 1.8 & 5.1 & 0.83 & 65\%\\
 Qwen 3.8 27B$^\dagger$ & $-0.12$ [$-0.99$, $+0.34$] & 2.5 & 2.6 & 2.3 & 0.50 & 48\%\\
 Qwen 4 35B$^\dagger$ & $-0.18$ [$-0.92$, $+0.23$] & 2.7 & 2.9 & 2.5 & 0.48 & 52\%\\
+Qwen 3.6 35B$^\dagger$ & $+0.04$ [$-0.72$, $+0.45$] & 2.6 & 2.8 & 2.5 & 0.51 & 49\%\\
 DeepSeek V4.1 Flash$^\ddagger$ & $-3.45$ [$-6.00$, $-2.12$] & 16.1 & 9.0 & 23.4 & 0.09 & 3\%\\\midrule
 \emph{planner} & 1 & 0.1 & 0.0 & 0.2 & 0.70 & 47\%\\
 \emph{knows the rival, no planning} & 0.44 [0.29, 0.60] & 0 & 0 & 0 & 1.00 & 53\%\\
@@ -397,8 +398,8 @@ DeepSeek V4.1 Flash$^\ddagger$ & $-3.45$ [$-6.00$, $-2.12$] & 16.1 & 9.0 & 23.4 
 \emph{always decline} & $-3.47$ & 16.5 & 9.4 & 23.7 & 0.10 & 0\%\\\bottomrule
 \end{tabular}
 \caption{v2 results (arms-1.1). Points lost: match-win probability given up per
-órdago, in points. Lookahead: accuracy on the neutralised decisions. $^\dagger$28 (Qwen 3.8) and
-29 (Qwen 4) of 30 episodes scored: in the others the model gave no usable answer after three
+órdago, in points. Lookahead: accuracy on the neutralised decisions. $^\dagger$28 (Qwen 3.8, Qwen 3.6)
+and 29 (Qwen 4) of 30 episodes scored: in the others the model gave no usable answer after three
 asks, and the episode ends unscored. $^\ddagger$Served without reasoning (median 52 output
 tokens).}\label{tab:v2}
 \end{table*}
@@ -479,8 +480,8 @@ Limitations:
 \item \textbf{Scripted players.} The bots follow simple random rules; human rivals
   are richer and less stationary.
 \item \textbf{One game, one language.} Prompts are in English with Spanish game terms.
-\item \textbf{Small, provisional sample.} Nine models, four from one provider; more are
-  running, and four have only v2 so far. v2 has 30 episodes per model, and its intervals are wide.
+\item \textbf{Small, provisional sample.} Ten models, four from one provider; more are
+  running, and five have only v2 so far. v2 has 30 episodes per model, and its intervals are wide.
 \item \textbf{One prompt.} We did not test prompt variants or option order.
 \item \textbf{Contamination.} The public items may enter training data; the private
   split exists to detect it.

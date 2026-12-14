@@ -11,7 +11,7 @@ A benchmark of órdago decisions in mus, the Spanish card game, for evaluating B
 [![Version](https://img.shields.io/badge/dataset-ordago--1.2-257de0)](#reproducibility)
 [![Items](https://img.shields.io/badge/items-2024%20%C2%B7%20eval%20800-257de0)](#the-data)
 [![License](https://img.shields.io/badge/data-CC%20BY%204.0-lightgrey)](https://creativecommons.org/licenses/by/4.0/)
-[![Results](https://img.shields.io/badge/results-9%20models%2C%20more%20running-f2a600)](https://diegoatencia.dev/mus/benchmark/ordago.html)
+[![Results](https://img.shields.io/badge/results-10%20models%2C%20more%20running-f2a600)](https://diegoatencia.dev/mus/benchmark/ordago.html)
 
 [Results](https://diegoatencia.dev/mus/benchmark/ordago.html) ·
 [Dataset](https://huggingface.co/datasets/kabesaml/mus-benchmark-dataset) ·
@@ -228,9 +228,10 @@ far:
 
 ## Results (2026-12-14)
 
-Nine models have at least one part complete: v1 for four Claude models and Mistral Large 4;
-v2 for those five, GPT-6 Sol, Qwen 3.8, Qwen 4 and DeepSeek V4.1 Flash. Still running: v1 for
-GPT-6 Sol, the Qwen models and DeepSeek; GPT-6.3 Astra and Qwen 3.6 (both parts); Kimi.
+Ten models have at least one part complete: v1 for four Claude models and Mistral Large 4;
+v2 for those five, GPT-6 Sol, Qwen 3.8, Qwen 4, Qwen 3.6 and DeepSeek V4.1 Flash. Still
+running: v1 for the three Qwen models. Waiting: GPT-6 Sol v1 and GPT-6.3 Astra (from 19
+December); DeepSeek with reasoning (no credits left on the route).
 
 ### v1: 800 situations
 
@@ -272,7 +273,7 @@ GPT-6 Sol, the Qwen models and DeepSeek; GPT-6.3 Astra and Qwen 3.6 (both parts)
 
 ### v2: 900 decisions against rivals that learn
 
-<p align="center"><img src="docs/ordago/v2-results.svg" alt="v2 results: Sonnet +0.23, Haiku +0.21, Mistral -0.04, Qwen 3.8 -0.12, Qwen 4 -0.18, Fable -0.20, GPT-6 Sol -0.25, Opus -0.78, DeepSeek (no reasoning) -3.45" width="860"></p>
+<p align="center"><img src="docs/ordago/v2-results.svg" alt="v2 results: Sonnet +0.23, Haiku +0.21, Qwen 3.6 +0.04, Mistral -0.04, Qwen 3.8 -0.12, Qwen 4 -0.18, Fable -0.20, GPT-6 Sol -0.25, Opus -0.78, DeepSeek (no reasoning) -3.45" width="860"></p>
 
 | Model | Exploitation, score4 [95% CI] | Points lost per órdago: all | at 0-0 | at 36-36 | Lookahead | Accepts |
 |---|---|---|---|---|---|---|
@@ -284,13 +285,14 @@ GPT-6 Sol, the Qwen models and DeepSeek; GPT-6.3 Astra and Qwen 3.6 (both parts)
 | Claude Opus 5.5 | −0.78 [−1.63, −0.28] | 3.4 | 1.8 | 5.1 | 0.83 | 65% |
 | Qwen 3.8 27B ¹ | −0.12 [−0.99, +0.34] | 2.5 | 2.6 | 2.3 | 0.50 | 48% |
 | Qwen 4 35B ¹ | −0.18 [−0.92, +0.23] | 2.7 | 2.9 | 2.5 | 0.48 | 52% |
+| Qwen 3.6 35B ¹ | +0.04 [−0.72, +0.45] | 2.6 | 2.8 | 2.5 | 0.51 | 49% |
 | DeepSeek V4.1 Flash ² | −3.45 [−6.00, −2.12] | 16.1 | 9.0 | 23.4 | 0.09 | 3% |
 | *planner* | *1* | *0.1* | *0.0* | *0.2* | *0.70* | *47%* |
 | *knows the rival, no planning* | *+0.44* | *0* | *0* | *0* | *1.00* | *53%* |
 | *cards-only reader* | *0* | *0.8* | *0.5* | *1.0* | *0.95* | *64%* |
 | *always decline* | *−3.47* | *16.5* | *9.4* | *23.7* | *0.10* | *0%* |
 
-¹ Qwen 3.8 has 28 of 30 episodes scored and Qwen 4 has 29. In each missing episode the model
+¹ Qwen 3.8 and Qwen 3.6 have 28 of 30 episodes scored and Qwen 4 has 29. In each missing episode the model
 gave no usable answer after three asks, so the episode ends unscored; no move is made for it.
 
 ² Served through QDivZero without reasoning: it writes a median of 52 tokens per answer, while the other open models reason for thousands. Through OpenCode, with reasoning, it accepted correctly the case it had declined here; a full run with reasoning is pending.
