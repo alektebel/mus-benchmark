@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Órdago · leer al rival en el mus, con respuesta exacta</title>
+<meta name="description" content="Órdago: un benchmark de órdagos en el mus con respuesta exacta. Mide si un modelo de lenguaje lee al rival, anticipa el resto de la mano y explota a un rival que aprende.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="site.css">
+<style>
+.post{max-width:760px;font-size:17px;line-height:1.7;color:#24272D}
+.post h2{font-family:var(--display);font-size:26px;line-height:1.25;margin:40px 0 8px;color:var(--ink)}
+.post p{margin:0 0 16px}
+.post ul{margin:0 0 16px;padding-left:22px}.post li{margin-bottom:8px}
+.post blockquote{margin:20px 0;padding:14px 18px;border-left:3px solid var(--accent);background:var(--tint);border-radius:0 10px 10px 0;font-size:16px}
+.post .tblw{overflow-x:auto;margin:8px 0 8px}
+.post .ltbl{font-size:15px}.post .ltbl td:nth-child(n+2),.post .ltbl th:nth-child(n+2){text-align:right;font-family:var(--mono);font-size:14px;white-space:nowrap}
+.post .ref td{color:var(--muted);font-style:italic}
+.note{font-size:14px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="page">
+<header class="top">
+  <div class="topline"><div class="eyebrow">MUS CONTRA LLMs · ÓRDAGO</div><div class="badge">Resultados provisionales · 14-12-2026</div></div>
+  <nav class="tabs" aria-label="Secciones"><a href="index.html">Clasificación</a><a href="ordago.html" aria-current="page">Órdago</a><a href="enfrentamientos.html">Enfrentamientos y estilo</a><a href="modelo.html">Ficha de modelo</a><a href="trazas.html">Trazas de manos</a></nav>
+</header>
+<article class="post">
+<h1 style="font-size:40px;margin-bottom:12px">Órdago: ¿lee la IA al rival, o solo sus cartas?</h1>
+<p>Un órdago es una apuesta a todo: si se acepta, ese lance decide la partida. Es la decisión más cara del mus y tiene una respuesta exacta. Sabiendo cómo apuestan los rivales, se puede calcular la probabilidad de ganar la partida si quieres y si no quieres. <strong>Órdago</strong> es un benchmark construido sobre esa respuesta: no hay jueces humanos ni modelos que juzguen.</p>
+<p>A cada modelo le enseñamos su mano, el marcador y <strong>el historial de doce manos de esos mismos rivales</strong>: cuándo echaron órdago y con qué cartas. Los rivales son bots con un estilo fijo (el farolero, el que solo va con fuerte, el que se acobarda...). El modelo no sabe cuál le ha tocado: tiene que deducirlo del historial.</p>
+
+<h2>Qué mide</h2>
+<ul>
+<li><strong>Leer al rival.</strong> Usar el historial y no solo las cartas propias. Un rey solo no vale lo mismo contra un farolero que contra quien solo va con duples.</li>
+<li><strong>Anticipar.</strong> No querer un órdago no acaba la mano: Chica, Pares y Juego siguen sumando piedras, y cerca de 40 deciden la partida.</li>
+<li><strong>Explotar a un rival que aprende.</strong> En la v2 el rival echa 30 órdagos seguidos y ajusta cuánto farolea según cómo le respondes.</li>
+</ul>
+
+<h2>Un caso: la mano mala que hay que querer</h2>
+<p>36 a 36, la vaca a 40. Tienes <strong>sota, siete, seis, dos</strong>: sin pares, sin juego, nada en Grande. El rival echa órdago a Grande.</p>
+<p>La intuición dice que no: con esta mano pierdes la Grande y no querer solo cuesta 2 piedras. Pero hay que mirar lo que viene después. Los rivales pasan a 38 y el resto de la mano se juega sin apuestas: con cualquier par, juego o la Chica llegan a 40. Tú necesitarías 4 piedras y no tienes con qué. <strong>Si no quieres, ganas la partida el 16 % de las veces. Si quieres, la Grande la decide la mejor mano de tu pareja y ganas el 33 %.</strong></p>
+<blockquote><strong>Fable, Opus y Sonnet quieren.</strong> «Si no queremos, los rivales se quedan en 38 y les bastan 2 piedras en paso». <strong>Haiku no quiere</strong>: «no querer solo cuesta 2 piedras». Ese es justo el error que mide la anticipación.</blockquote>
+
+<h2>Resultados provisionales: la carrera de armas (v2)</h2>
+<p>30 sesiones de 30 órdagos por modelo contra rivales que aprenden. La puntuación vale <strong>0</strong> para un jugador que solo mira sus cartas y <strong>1</strong> para un planificador perfecto, que sabe cómo aprende el rival y lo manipula. La anticipación se cuenta aparte, como aciertos en las decisiones donde el resto de la mano cambia la respuesta.</p>
+<div class="tblw"><table class="ltbl">
+<thead><tr><th>Modelo</th><th>Explotar al rival [IC 95 %]</th><th>Anticipación</th><th>Acepta</th></tr></thead>
+<tbody>
+<tr><td>Claude Sonnet 5.5</td><td>+0,23 [−0,10, +0,48]</td><td>0,65</td><td>48 %</td></tr>
+<tr><td>Claude Haiku 5.5</td><td>+0,21 [−0,44, +0,59]</td><td>0,30</td><td>47 %</td></tr>
+<tr><td>Claude Fable 5.2</td><td>−0,20 [−0,60, +0,07]</td><td>0,91</td><td>61 %</td></tr>
+<tr><td>Claude Opus 5.5</td><td>−0,78 [−1,63, −0,28]</td><td>0,83</td><td>65 %</td></tr>
+<tr class="ref"><td>planificador perfecto</td><td>1</td><td>0,70</td><td>47 %</td></tr>
+<tr class="ref"><td>conoce al rival, no planifica</td><td>+0,44</td><td>1,00</td><td>53 %</td></tr>
+<tr class="ref"><td>solo mira sus cartas</td><td>0</td><td>0,95</td><td>64 %</td></tr>
+</tbody></table></div>
+<p class="note">Intervalos bootstrap sobre sesiones. Opus sin razonamiento extendido (por API) da −0,93 [−1,83, −0,46]: el resultado no depende de cómo se le llama. GPT-6 (Codex), Mistral, Qwen, DeepSeek y Kimi están en marcha.</p>
+
+<h2>Lo que vemos de momento</h2>
+<ul>
+<li><strong>La anticipación separa por tamaño.</strong> Fable acierta el 91 % de esas decisiones y Haiku el 30 %.</li>
+<li><strong>Explotar a un rival que aprende invierte el orden.</strong> Fable y Opus calculan muy bien cada mano, pero aceptan demasiado. El rival lo nota, deja de farolear y solo les echa órdago con buenas manos.</li>
+<li><strong>Hay mucho margen.</strong> Ningún modelo llega siquiera al +0,44 de quien conoce al rival sin planificar. El 1 es alcanzable: el planificador solo usa lo que el modelo ve.</li>
+</ul>
+
+<h2>Cómo se calcula la respuesta</h2>
+<p>Para cada caso se muestrean miles de repartos de las cartas ocultas compatibles con lo que el modelo ve, ponderados por lo probable que es que cada rival hubiera apostado así con esas cartas. En cada reparto se juega el lance y el resto de la mano, y se mide quién gana la partida. Un caso entra en el dataset solo si un lector bayesiano, con la misma información que el modelo, llega a la respuesta correcta con margen.</p>
+<p><strong>Dataset en <a href="https://huggingface.co/datasets/kabesaml/mus-benchmark-dataset">Hugging Face</a></strong> (con la respuesta exacta de cada caso y scripts para evaluar y puntuar) · <strong><a href="https://github.com/alektebel/mus-benchmark/blob/megamouth/docs/ORDAGO.md">código e instrucciones</a></strong> para reproducirlo o reconstruirlo.</p>
+<p>Pronto: los resultados de la v1 (800 casos estáticos con cuatro puntuaciones: habilidad, lectura, adaptación y anticipación) y un artículo con el detalle.</p>
+</article>
+</div>
+</body>
+</html>

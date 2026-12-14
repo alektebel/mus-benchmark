@@ -130,7 +130,7 @@ def main():
     site = ROOT / "publish" / "leaderboard_site"
     # four pages (Spanish design, 2026-12-06) sharing site.css + site.js
     for f in ("index.html", "enfrentamientos.html", "modelo.html", "trazas.html",
-              "blog.html", "site.css", "site.js"):
+              "blog.html", "ordago.html", "site.css", "site.js"):
         shutil.copy(site / f, out / f)
     # old addresses keep working
     for old, new_page in (("model.html", "modelo.html"), ("explorer.html", "trazas.html"),

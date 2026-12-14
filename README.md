@@ -1,3 +1,8 @@
+<a href="docs/ORDAGO.md"><img src="docs/ordago/example-case.svg" alt="Órdago: an exactly graded benchmark of all-in bets in mus" width="880"></a>
+
+> **New: [Órdago](docs/ORDAGO.md)** is an exactly graded benchmark of all-in bets. Does a model read the rival? Does it look ahead to the rest of the hand? Can it resist a rival that learns from its answers?
+> [Dataset on Hugging Face](https://huggingface.co/datasets/kabesaml/mus-benchmark-dataset) · [results](https://diegoatencia.dev/mus/benchmark/ordago.html) · [run, verify or rebuild it](docs/ORDAGO.md)
+
 <!-- leaderboard:start -->
 
 <a href="#what-a-game-looks-like"><img src="docs/banner.svg" alt="News: 20 games played, Claude Haiku 5.5 leads" width="880"></a>

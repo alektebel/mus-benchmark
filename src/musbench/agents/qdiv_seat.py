@@ -40,9 +40,12 @@ class QdivAgent(SeatBase):
         self.provider = "qdiv"
         self.deadline = None
         self.cost_usd = 0.0          # subscription route: billed flat
-        if not model.startswith("unlimited:"):
+        allowed = {m.strip() for m in os.environ.get("MUSBENCH_QDIV_ALLOW", "").split(",")
+                   if m.strip()}
+        if not model.startswith("unlimited:") and model not in allowed:
             # the user's rule: only the subscription's unlimited routes, never
-            # pay-as-you-go (public:) or metered (subscription:) ones
+            # pay-as-you-go (public:) or metered (subscription:) ones, except a
+            # route the user approved by name (MUSBENCH_QDIV_ALLOW, one run)
             raise FatalAPIError(f"qdiv model {model!r} refused: only unlimited:* routes are allowed")
         if not os.environ.get(KEY_ENV, "").strip():
             raise FatalAPIError(f"env var {KEY_ENV} not set for provider qdiv")
@@ -85,8 +88,14 @@ class QdivAgent(SeatBase):
         self.reasoning += (u.get("completion_tokens_details") or {}).get("reasoning_tokens") or 0
         choices = d.get("choices") or [{}]
         msg = (choices[0] or {}).get("message") or {}
-        content = _THINK.sub("", msg.get("content") or "").strip()
-        self.last_io = {"prompt": prompt, "raw": content}
+        raw_content = msg.get("content") or ""
+        content = _THINK.sub("", raw_content).strip()
+        # the reasoning the route returns beside the answer (reasoning_content,
+        # or an inline <think> block): kept for the local trace, never scored
+        reasoning = msg.get("reasoning_content") or msg.get("reasoning") or ""
+        if not reasoning:
+            reasoning = "\n".join(m.group(0)[7:-8] for m in _THINK.finditer(raw_content))
+        self.last_io = {"prompt": prompt, "raw": content, "reasoning": reasoning or None}
         if not content:
             fin = (choices[0] or {}).get("finish_reason")
             return {"_error": f"the reply had no answer text (finish={fin})", "_raw": ""}
