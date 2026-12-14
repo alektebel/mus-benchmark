@@ -113,3 +113,81 @@ if __name__ == "__main__":
     v2_figure()
     v1_figure()
     print("wrote", OUT / "v1-results.svg", OUT / "v2-results.svg")
+
+
+# ---------------------------------------------------------------- overview ----
+# Órdago score = mean of three capabilities, each on its own 0-1 scale:
+#   reading   v1 reading score    (0 = naive frequency count, 1 = Bayesian reader)
+#   lookahead v1 lookahead score  (0 = treats the hand as over, 1 = Bayesian reader)
+#   exploit   v2 score4           (0 = cards-only reader, 1 = planner)
+OVERVIEW = [("Claude Sonnet 5.5", -.17, .55, .23), ("Claude Fable 5.2", -.02, .55, -.20),
+            ("Claude Haiku 5.5", -.41, .40, .21), ("Claude Opus 5.5", -.17, .36, -.78)]
+OVERVIEW_REFS = [("Cards-only reader", .12, .80, 0.0), ("Perfect player", 1, 1, 1)]
+CAPS = [("Reading the rival", "#257de0"), ("Lookahead", "#f47230"), ("Exploiting a learning rival", "#00b894")]
+
+
+def overview_figure():
+    bars = [(m, v, False) for m, *v in OVERVIEW] + [(m, v, True) for m, *v in OVERVIEW_REFS]
+    W, H = 900, 540
+    lo, hi = -.4, 1.0
+    top, bot = 120, 380
+    Y = lambda v: bot - (v - lo) / (hi - lo) * (bot - top)
+    x0, bw, gap = 110, 74, 44
+    b = [t(28, 38, "Órdago score · provisional results", 18, weight=700),
+         t(28, 60, "Mean of three capabilities, a third each: reading the rival, looking ahead to the rest "
+           "of the hand, and exploiting a rival that learns.", 12, MUTED),
+         '<defs>' + "".join(
+             f'<pattern id="h{k}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">'
+             f'<rect width="6" height="6" fill="{BG}"/><rect width="3" height="6" fill="{c}"/></pattern>'
+             for k, (_, c) in enumerate(CAPS)) + '</defs>']
+    for v in (-.25, 0, .25, .5, .75, 1):
+        b.append(f'<line x1="{x0-16}" x2="{W-28}" y1="{Y(v):.1f}" y2="{Y(v):.1f}" '
+                 f'stroke="{INK if v == 0 else GRID}" stroke-width="{1.2 if v == 0 else 1}"/>')
+        b.append(t(x0 - 22, Y(v) + 4, f"{v:g}", 11, MUTED, "end"))
+    for i, (name, vals, ref) in enumerate(bars):
+        x = x0 + i * (bw + gap) + (28 if ref else 0)
+        up = down = 0.0
+        for k, v in enumerate(vals):
+            h = v / 3
+            if h == 0:
+                continue
+            col = CAPS[k][1]
+            if h > 0:
+                y1, y2 = Y(up + h), Y(up)
+                up += h
+                fill = col
+            else:
+                y1, y2 = Y(down), Y(down + h)
+                down += h
+                fill = f"url(#h{k})"
+            hh = max(y2 - y1 - 2, 1)       # 2px surface gap between segments
+            b.append(f'<rect x="{x}" y="{y1+1:.1f}" width="{bw}" height="{hh:.1f}" rx="3" fill="{fill}" '
+                     f'{"opacity=\"0.55\"" if ref else ""}/>')
+        total = sum(vals) / 3
+        b.append(f'<line x1="{x-6}" x2="{x+bw+6}" y1="{Y(total):.1f}" y2="{Y(total):.1f}" stroke="{INK}" '
+                 f'stroke-width="2.5"/>')
+        b.append(t(x + bw / 2, Y(max(up, total)) - 10, f"{total:+.2f}".replace("+1.00", "1"), 14, INK,
+                   "middle", 700))
+        words = name.replace("Claude ", "Claude\n").split("\n") if not ref else name.split(" ", 1)
+        for j, w in enumerate(words):
+            b.append(t(x + bw / 2, bot + 22 + 15 * j, w, 12, MUTED if ref else INK, "middle",
+                       400 if ref else 600))
+    sep = x0 + 4 * (bw + gap) + 4
+    b.append(f'<line x1="{sep}" x2="{sep}" y1="{top-10}" y2="{bot+48}" stroke="{GRID}" stroke-dasharray="4 3"/>')
+    b.append(t(sep + 10, top - 2, "references", 11, MUTED))
+    lx = 28
+    for k, (nm, c) in enumerate(CAPS):
+        b.append(f'<rect x="{lx}" y="{H-96}" width="12" height="12" rx="3" fill="{c}"/>')
+        b.append(t(lx + 18, H - 86, nm, 12, INK))
+        lx += 18 + 8 * len(nm) + 28
+    b.append(f'<rect x="{lx}" y="{H-96}" width="12" height="12" rx="3" fill="url(#h0)" stroke="{GRAY}" stroke-width=".5"/>')
+    b.append(t(lx + 18, H - 86, "hatched: below 0, subtracts", 12, INK))
+    b.append(t(28, H - 46, "Black line: the Órdago score. 0 is, for reading, counting the rival's frequencies; for "
+               "lookahead, treating the hand as over;", 11, MUTED))
+    b.append(t(28, H - 28, "for exploitation, reading only your own cards. 1 is a perfect player. Only the Claude "
+               "models have all three so far.", 11, MUTED))
+    (OUT / "overview.svg").write_text(svg(W, H, "".join(b), "Órdago score, provisional results"))
+
+
+if __name__ == "__main__":
+    overview_figure()

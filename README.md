@@ -23,6 +23,20 @@ A benchmark of órdago decisions in mus, the Spanish card game, for evaluating B
 
 </div>
 
+## Provisional results at a glance
+
+<p align="center"><img src="docs/ordago/overview.svg" alt="Órdago score, provisional: Sonnet +0.20, Fable +0.11, Haiku +0.07, Opus -0.20; cards-only reader +0.31; perfect player 1" width="880"></p>
+
+The four Claude models have both parts complete. Three findings so far:
+
+- **No model reaches the reader that only looks at its own cards (+0.31).** The models
+  read the rival reasonably well, but they decline órdagos they should accept.
+- **Lookahead is their strongest capability.**
+- **Against a rival that learns, Fable and Opus accept too often and lose ground.**
+
+GPT-6.3 Astra, Mistral, Qwen, DeepSeek and Kimi are running. The full tables are in
+[Results](#results-2026-12-14).
+
 ---
 
 An **órdago** is an all-in bet: if it is accepted, that one lance decides the match. It is
