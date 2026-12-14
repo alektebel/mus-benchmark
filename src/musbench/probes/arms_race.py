@@ -23,8 +23,11 @@ Rivals
 
 Grading is exact at every decision: the rival's policy is known, so
 EV(quiero) = P(the model's team wins the lance | its cards, the rival bet
-under that policy) and EV(no-quiero) = the score's value after a declined
-órdago. The model's advantage over the session is the sum over its
+under that policy) and EV(no-quiero) = the value of the match after a
+declined órdago: the rivals take 2 piedras and the rest of the hand is played
+out en paso with the model's cards (dataset rule since 1.2), counted at the
+end of the hand. The rivals and the planner's look-ahead use its average
+over deals (they do not see the model's cards). The model's advantage over the session is the sum over its
 decisions of EV(chosen) - 1/2 (a passed hand is worth 1/2 at a symmetric
 score). Hands and the rival's dice depend only on the episode seed, so
 every player meets the same hands; only the rival's policy follows play.
@@ -60,7 +63,7 @@ from musbench.probes import bots as B  # noqa: E402
 from musbench.probes import ordago_dataset as O  # noqa: E402
 from musbench.probes import suite as S  # noqa: E402
 
-VERSION = "arms-1.0"
+VERSION = "arms-1.1"   # 1.1: a declined órdago pays 2 and the rest of the hand is played out
 DECISIONS = 30
 WINDOW = 8
 TAU = 0.015                    # smoothness of the learning rivals' best response
@@ -117,6 +120,38 @@ def win_by_class(lance: str, mine: tuple, samples: int = 3000) -> tuple:
         w[k] += ev._lance_winner(lance, hands) == TEAM_OF[S.MODEL]
     W = {k: w[k] / n[k] if n[k] else 0.5 for k in CLASSES}
     return W, sum(w.values()) / samples
+
+
+@lru_cache(None)
+def decline_by_class(lance: str, mine: tuple, score: tuple, samples: int = 3000) -> dict:
+    """E[value after a declined órdago | the model's cards, rival's class k]:
+    the same deals as win_by_class."""
+    rng = Random(zlib.crc32(repr((lance, mine)).encode()))
+    rest = [c for c in make_deck() if c not in mine]
+    f = O.vdf(score, lance, S.RIVAL)
+    n = {k: 0 for k in CLASSES}
+    v = {k: 0.0 for k in CLASSES}
+    for _ in range(samples):
+        rng.shuffle(rest)
+        hands = {S.MODEL: list(mine), S.PARTNER: rest[0:4], S.RIVAL: rest[4:8], S.OTHER: rest[8:12]}
+        k = B.kind(lance, hands[S.RIVAL])
+        n[k] += 1
+        v[k] += f(hands)
+    return {k: v[k] / n[k] if n[k] else O.v_decline(score, O.DECLINE_PAYS) for k in CLASSES}
+
+
+@lru_cache(None)
+def vd_bar(lance: str, score: tuple, samples: int = 20000) -> float:
+    """The value after a declined órdago averaged over all deals: what the
+    rivals and the planner's look-ahead use."""
+    rng = Random(zlib.crc32(f"vdbar|{lance}|{score}".encode()))
+    deck = make_deck()
+    f = O.vdf(score, lance, S.RIVAL)
+    tot = 0.0
+    for _ in range(samples):
+        rng.shuffle(deck)
+        tot += f({s: deck[4 * s:4 * s + 4] for s in range(4)})
+    return tot / samples
 
 
 def ev_quiero(W: dict, p: dict, lance: str) -> float:
@@ -237,7 +272,7 @@ def _plan(level: str, lance: str, vd: float):
 
 # ------------------------------------------------------------- players ----
 def cards_player(ctx):
-    return "quiero" if ctx["equity"] > ctx["vd"] else "no-quiero"
+    return "quiero" if ctx["equity"] > ctx["vd_cards"] else "no-quiero"
 
 
 def myopic_player(ctx):
@@ -247,7 +282,7 @@ def myopic_player(ctx):
 def planner_player(ctx):
     if ctx["level"] == "EQ":
         return myopic_player(ctx)
-    V = _plan(ctx["level"], ctx["lance"], ctx["vd"])
+    V = _plan(ctx["level"], ctx["lance"], ctx["vd_bar"])
     d, hist = ctx["decision"], ctx["hist"]
     q = ctx["ev_q"] + V(d + 1, hist + (1,))
     n = ctx["vd"] + V(d + 1, hist + (0,))
@@ -293,8 +328,8 @@ def prompt_for(ep: dict, hands: dict, pile: list, log: list[dict]) -> tuple[str,
     fixed = []
     for label, act in options:
         if act["action"] == "no-quiero":
-            label = (f"no-quiero -- decline: your partner declines too; rivals take 1 plus "
-                     f"{ep['lance']} and the hand goes on")
+            label = (f"no-quiero -- decline: your partner declines too; rivals take "
+                     f"{S.DECLINE_TEXT.format(lance=ep['lance'])}")
         fixed.append((label, act))
     prompt = menu.build_menu_prompt(eng, S.MODEL, plog, fixed, S.HAND_NO, 30, vacas_to_win=2)
     situation = menu._situation(eng, S.MODEL)
@@ -305,16 +340,19 @@ def prompt_for(ep: dict, hands: dict, pile: list, log: list[dict]) -> tuple[str,
 
 
 # ------------------------------------------------------------- episode ----
-def play(ep: dict, decide, done: list | None = None, max_hands: int = MAX_HANDS):
+def play(ep: dict, decide, done: list | None = None, max_hands: int = MAX_HANDS,
+         neutral_rest: bool = False):
     """Plays one episode. `decide(ctx)` returns 'quiero', 'no-quiero' or
     None (no valid answer: the episode ends unscored). `done` replays
     recorded answers first. Yields (ctx, action) per decision; returns the
     summary through StopIteration.value."""
-    lance, vd = ep["lance"], O.v_decline(ep["score"])
+    lance, sc = ep["lance"], tuple(ep["score"])
+    vd = vd_bar(lance, sc)              # the rivals' view
     hist: tuple = ()
     log: list[dict] = []
     done = list(done or [])
     adv = 0.0
+    look_n = look_ok = 0
     for h in range(1, max_hands + 1):
         if len(hist) == DECISIONS:
             break
@@ -325,25 +363,42 @@ def play(ep: dict, decide, done: list | None = None, max_hands: int = MAX_HANDS)
             log.append({"hand": h, "bet": False})
             continue
         W, eq = win_by_class(lance, tuple(hands[S.MODEL]))
+        V = decline_by_class(lance, tuple(hands[S.MODEL]), sc)
+        pri = O.class_prior(lance)
+        z = sum(pri[c] * p[c] for c in CLASSES)
         ctx = {"episode": ep["id"], "level": ep["level"], "lance": lance, "score": ep["score"],
-               "vd": vd, "decision": len(hist), "hand": h, "hist": hist, "p": p,
+               "vd": sum(pri[c] * p[c] * V[c] for c in CLASSES) / z,     # exact, this hand
+               "vd_cards": sum(pri[c] * V[c] for c in CLASSES),           # bots at 1/2
+               "vd_bar": vd, "decision": len(hist), "hand": h, "hist": hist, "p": p,
                "ev_q": ev_quiero(W, p, lance), "equity": eq, "rival_class": k,
                "hands": hands, "pile": pile, "log": list(log)}
         a = done.pop(0) if done else decide(ctx)
         yield ctx, a
         if a is None:
             return {"id": ep["id"], "valid": False, "decisions": len(hist), "adv": adv}
-        adv += (ctx["ev_q"] if a == "quiero" else vd) - 0.5
+        # score 4 measures reading and exploiting the rival: where the rest of
+        # the hand flips the answer (the myopic reading, hand over at the
+        # decline, disagrees with the truth) every player gets the best value;
+        # those decisions are the lookahead score of v1, counted apart here
+        myo = "quiero" if ctx["ev_q"] > O.v_decline(sc, O.DECLINE_PAYS) else "no-quiero"
+        best = "quiero" if ctx["ev_q"] > ctx["vd"] else "no-quiero"
+        if neutral_rest and myo != best:
+            adv += max(ctx["ev_q"], ctx["vd"]) - 0.5
+            look_n += 1
+            look_ok += a == best
+        else:
+            adv += (ctx["ev_q"] if a == "quiero" else ctx["vd"]) - 0.5
         won = S._EVAL[S.RIVAL]._lance_winner(lance, hands) == TEAM_OF[S.MODEL]
         log.append({"hand": h, "bet": True, "action": a, "won": won,
                     "rival_cards": hands[S.RIVAL]})
         hist = hist + ((1,) if a == "quiero" else (0,))
     return {"id": ep["id"], "valid": len(hist) == DECISIONS, "decisions": len(hist), "adv": adv,
-            "accept_rate": sum(hist) / max(len(hist), 1), "hands": h}
+            "accept_rate": sum(hist) / max(len(hist), 1), "hands": h,
+            "look_n": look_n, "look_ok": look_ok}
 
 
-def run_reference(ep, fn) -> dict:
-    g = play(ep, fn)
+def run_reference(ep, fn, neutral_rest: bool = True) -> dict:
+    g = play(ep, fn, neutral_rest=neutral_rest)
     try:
         while True:
             next(g)
@@ -408,6 +463,14 @@ def run(models, out: Path, workers: int, max_calls: int, eps: list[dict], budget
                    "latency_s": round(time.monotonic() - t0, 1),
                    "cost_usd": round(getattr(agent, "cost_usd", 0.0), 6),
                    "billing": model.partition(":")[0]}
+            if io.get("events") is not None:      # the CLI session (reasoning included), beside the rows
+                ev_dir = out.parent / "events" / out.stem
+                ev_dir.mkdir(parents=True, exist_ok=True)
+                safe = row["id"].replace("/", "_").replace("|", "__").replace(":", "_")
+                with (ev_dir / f"{safe}.jsonl").open("w") as ef:
+                    for e in io["events"]:
+                        ef.write(json.dumps(e, ensure_ascii=False) + "\n")
+                row["events"] = str(ev_dir / f"{safe}.jsonl")
             with lock:
                 fh.write(json.dumps(row, ensure_ascii=False) + "\n")
                 fh.flush()
@@ -470,7 +533,7 @@ def score(paths, eps, boot: int = 2000):
             res[eid] = _replay_acts(by_id[eid], acts)
         rows.append((m, res))
     print(f"{'player':38} {'eps':>4} {'score4':>16} " + " ".join(f"{lv:>7}" for lv in ("L1", "L2", "EQ"))
-          + "  accept")
+          + "  accept  lookahead")
     for name, res in rows:
         ids = [e for e in res if res[e]["valid"]]
         if not ids:
@@ -486,14 +549,16 @@ def score(paths, eps, boot: int = 2000):
         lv = {L: [e for e in ids if by_id[e]["level"] == L] for L in ("L1", "L2", "EQ")}
         per = " ".join(f"{sum(res[e]['adv'] for e in lv[L]) / max(len(lv[L]), 1):+7.3f}" for L in lv)
         acc = sum(res[e].get("accept_rate", 0) for e in ids) / len(ids)
+        ln = sum(res[e].get("look_n", 0) for e in ids)
+        look = f"{sum(res[e].get('look_ok', 0) for e in ids) / ln:.2f} of {ln}" if ln else "-"
         print(f"{name:38} {len(ids):4} {s4(ids):+6.2f} [{bs[int(.025 * boot)]:+.2f},"
-              f"{bs[int(.975 * boot)]:+.2f}] {per}  {acc:.2f}")
+              f"{bs[int(.975 * boot)]:+.2f}] {per}  {acc:.2f}    {look}")
     print("(L1/L2/EQ: mean advantage per episode, in match-win probability summed over 30 "
           "órdagos; score4 = 0 cards reader, 1 planner)")
 
 
-def _replay_acts(ep, acts):
-    g = play(ep, lambda ctx: None, acts)
+def _replay_acts(ep, acts, neutral_rest: bool = True):
+    g = play(ep, lambda ctx: None, acts, neutral_rest=neutral_rest)
     try:
         while True:
             next(g)
@@ -530,7 +595,7 @@ def main(argv=None):
             t = class_table(lance)
             print(lance, "rival w", {k: round(v, 3) for k, v in t["w"].items()})
             for sc in SCORES:
-                vd = O.v_decline(sc)
+                vd = vd_bar(lance, tuple(sc))
                 print("  ", sc, "vd", round(vd, 3), "maximin", maximin(lance, vd),
                       "L1 vs folder", {k: round(v, 2) for k, v in policy("L1", lance, vd, (0,) * 8).items()},
                       "vs caller", {k: round(v, 2) for k, v in policy("L1", lance, vd, (1,) * 8).items()})

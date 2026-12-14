@@ -62,6 +62,9 @@ MODEL, PARTNER, RIVAL, OTHER = 2, 0, 1, 3
 HAND_NO, VACAS, V_DECLINE = 13, (1, 1), 0.5
 MARGIN = 0.05
 LANCES = ("Grande", "Chica")
+# what a declined órdago pays in the órdago dataset since 1.2 (the engine's rule)
+DECLINE_TEXT = ("2 piedras (1 for the bet, 1 for {lance}) and the rest of the hand is played "
+                "out without bets")
 TYPES = ("rival", "partner", "shared", "mus")
 
 
@@ -245,10 +248,14 @@ def grade(cfg: Config, mine: list, trace: list, samples: int = 6000, seed: int =
     acc = sub.get(cfg.acceptor, B.ACCEPTORS[cfg.acceptor])
     sw = swin = sacc = seq = 0.0
     n_eq = wins_eq = 0
+    vd_all = 0.0              # unweighted mean of vd: what a reader of the cards alone expects
     for _ in range(samples):
         rng.shuffle(rest)
         hands = {MODEL: mine, PARTNER: rest[0:4], RIVAL: rest[4:8], OTHER: rest[8:12]}
         win = ev._lance_winner(cfg.lance, hands) == TEAM_OF[MODEL]
+        # vd may depend on the deal: the rest of the hand after a decline
+        v = vd(hands) if callable(vd) else vd
+        vd_all += v
         n_eq += 1
         wins_eq += win
         w = 1.0
@@ -262,13 +269,13 @@ def grade(cfg: Config, mine: list, trace: list, samples: int = 6000, seed: int =
         a = acc.prob(B.kind(cfg.lance, hands[PARTNER]))
         sw += w
         swin += w * win
-        sacc += w * (a * win + (1 - a) * vd)
+        sacc += w * (a * win + (1 - a) * v)
     if sw == 0:
         raise RuntimeError("trace has zero probability")
     q, nq = swin / sw, sacc / sw
     return {"ev_quiero": q, "ev_noquiero": nq, "equity": wins_eq / n_eq,
             "optimal": "quiero" if q > nq else "no-quiero", "margin": abs(q - nq),
-            "cards_only": "quiero" if wins_eq / n_eq > vd else "no-quiero"}
+            "cards_only": "quiero" if wins_eq / n_eq > vd_all / n_eq else "no-quiero"}
 
 
 def record_rows(cfg: Config, seed: int) -> dict:

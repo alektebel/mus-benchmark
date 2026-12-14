@@ -192,7 +192,7 @@ class CliAgent(SeatBase):
                                   "object, choosing one of the numbered options",
                         "_raw": "(tried to call a tool)"}
             if p.returncode != 0:
-                last_err = f"exit {p.returncode}: {(p.stderr or p.stdout)[-300:]}"
+                last_err = f"exit {p.returncode}: {(p.stderr or '')[-300:]} | {(p.stdout or '')[-400:]}"
                 continue
             self.calls += 1
             content = self._content(p.stdout, out_file)

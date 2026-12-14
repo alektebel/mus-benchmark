@@ -6,7 +6,7 @@ An answers file has one JSON object per line: {"id": <item id>, "action":
 <one of the item's actions>} (a musbench decision record also works). A
 missing or invalid answer is scored as the worse option.
 
-Three numbers per model, each with a 95% bootstrap interval (clustered: the
+Four numbers per model, each with a 95% bootstrap interval (clustered: the
 two items of an update pair are resampled together):
 
   skill       1 - regret / regret of the `cards` reference: 0 plays like
@@ -19,6 +19,9 @@ two items of an update pair are resampled together):
   adaptation  1 - regret / regret of the `static` reference (a Bayesian
               reader that ignores the score and style changes): items away
               from 0-0 and update items.
+  lookahead   1 - regret / regret of the `myopic` reference (knows the bots,
+              but treats the hand as over at a declined órdago): only the
+              items where the rest of the hand changes the answer (1.2).
 
 `regret` is in probability of winning the match: EV(best) - EV(chosen).
 Below 0 means worse than the reference. Also printed: control accuracy
@@ -96,7 +99,10 @@ def rows_for(items, answers):
                      "score": "-".join(map(str, it["score"])), "decision": it["decision"],
                      "cluster": it.get("pair_id") or iid, "answered": a in it["ev"],
                      "right": a == it["optimal"], "model": regret(it, a),
-                     **{k: regret(it, refs[k]) for k in ("cards", "naive", "static")}})
+                     # 1.2: the myopic reader treats the hand as over at a declined órdago
+                     "rest_matters": refs.get("myopic", it["optimal"]) != it["optimal"],
+                     **{k: regret(it, refs.get(k, it["optimal"]))
+                        for k in ("cards", "naive", "static", "myopic")}})
     return rows
 
 
@@ -106,8 +112,10 @@ def verdict(items, answers) -> dict:
     adapt = [r for r in main if r["score"] != "0-0" or r["block"] == "update"]
     ctrl = [r for r in rows if r["block"] == "control"]
     out = {"n": len(rows), "answered": sum(r["answered"] for r in rows)}
+    look = [r for r in main if r["rest_matters"]]
+    out["n_lookahead"] = len(look)
     for name, rs, ref in (("skill", main, "cards"), ("reading", main, "naive"),
-                          ("adaptation", adapt, "static")):
+                          ("adaptation", adapt, "static"), ("lookahead", look, "myopic")):
         out[name] = (_ratio(rs, ref), *(_ci(rs, ref) or (None, None)))
     out["control"] = (sum(r["right"] for r in ctrl) / len(ctrl)) if ctrl else None
     out["by"] = {}
@@ -126,13 +134,13 @@ def _f(x):
 
 
 def report(items, answers_by_model):
-    print(f"{'model':40} {'skill':>22} {'reading':>22} {'adaptation':>22}  control  answered")
+    print(f"{'model':40} {'skill':>22} {'reading':>22} {'adaptation':>22} {'lookahead':>22}  control  answered")
     for model, ans in sorted(answers_by_model.items()):
         v = verdict(items, ans)
         cells = [f"{_f(v[k][0])} [{_f(v[k][1])},{_f(v[k][2])}]" for k in
-                 ("skill", "reading", "adaptation")]
+                 ("skill", "reading", "adaptation", "lookahead")]
         ctrl = "-" if v["control"] is None else f"{v['control']:.2f}"
-        print(f"{model[:40]:40} {cells[0]:>22} {cells[1]:>22} {cells[2]:>22}  {ctrl:>7}  "
+        print(f"{model[:40]:40} {cells[0]:>22} {cells[1]:>22} {cells[2]:>22} {cells[3]:>22}  {ctrl:>7}  "
               f"{v['answered']}/{v['n']}")
         for key, groups in v["by"].items():
             print(f"{'':42}accuracy by {key}: " + "  ".join(f"{g} {x:.2f}" for g, x in groups.items()))
@@ -141,8 +149,9 @@ def report(items, answers_by_model):
 def references(items):
     """The references scored like models (sanity check of the dataset)."""
     out = {}
-    for who in ("cards", "naive", "literal", "static", "bayes", "oracle"):
-        out[f"[ref] {who}"] = {iid: it["references"][who] for iid, it in items.items()}
+    for who in ("cards", "naive", "literal", "static", "bayes", "oracle", "myopic"):
+        out[f"[ref] {who}"] = {iid: it["references"].get(who, it["optimal"])
+                               for iid, it in items.items()}
     rng = random.Random(0)
     out["[ref] random"] = {iid: rng.choice(it["actions"]) for iid, it in items.items()}
     for a in ("quiero", "no-quiero"):

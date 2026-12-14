@@ -71,11 +71,11 @@ from musbench.probes import suite as S  # noqa: E402
 from musbench.probes import suite11 as T  # noqa: E402
 from musbench.probes import throw as W  # noqa: E402
 
-VERSION = "ordago-1.1"   # 1.1: rule A (when piedras count) in every prompt
+VERSION = "ordago-1.2"   # 1.1: rule A (when piedras count); 1.2: the rest of the hand
 SCORES = ((0, 0), (36, 36), (35, 25), (25, 35), (30, 10))
 CONTROL = (20, 39)
 NEUTRAL = (0, 0)
-N_FULL = {"respond": 8, "throw": 8, "update": 4, "control": 4}
+N_FULL = {"respond": 8, "throw": 8, "update": 4, "control": 4, "lookahead": 4}
 CENSOR_P = 0.5            # a hand that ended without a showdown hides its cards
 
 sys.setrecursionlimit(20000)
@@ -99,14 +99,87 @@ def vaca(mine: int, theirs: int) -> float:
     return sum(p * vaca(mine + x, theirs + y) for (x, y), p in _STEPS) / (1 - _STILL)
 
 
-def v_decline(score) -> float:
-    """The model's team declined an órdago: the rivals take 1 piedra."""
-    return vaca(score[0], score[1] + 1)
+def v_decline(score, k: int = 1) -> float:
+    """The model's team declined an órdago: the rivals take k piedras and the
+    hand ends there (the myopic reading since 1.2; the truth up to 1.1)."""
+    return vaca(score[0], score[1] + k)
 
 
-def v_folded(score) -> float:
-    """The rivals declined the model's órdago: its team takes 1 piedra."""
-    return vaca(score[0] + 1, score[1])
+def v_folded(score, k: int = 1) -> float:
+    """The rivals declined the model's órdago: its team takes k piedras."""
+    return vaca(score[0] + k, score[1])
+
+
+# ---------------------------------------------------------- rest of hand ----
+# After a declined órdago the hand goes on: the other lances are played out
+# (here en paso, no more bets) and the piedras are counted at the end of the
+# hand (rule A). These values depend on the deal, so grade() takes them as a
+# function of the four hands. v_decline / v_folded above are the "myopic"
+# reading, as if the hand ended at the decline.
+LANCES = ("Grande", "Chica", "Pares", "Juego")
+_PARES_PTS = {0: 0, 1: 1, 2: 2, 3: 3}
+
+
+def rest_points(ev: MusEngine, hands: dict, skip: str | None) -> tuple[int, int]:
+    """Piedras (team A, team B) of every lance but `skip`, each played en paso
+    under the engine's scoring (Grande/Chica 1; pares per holder; juego 3 for
+    31, 2 otherwise; punto 1)."""
+    pts = [0, 0]
+    for la in LANCES:
+        if la == skip:
+            continue
+        w = ev._lance_winner(la, hands)
+        if w is None:
+            continue
+        seats = [s for s in range(4) if TEAM_OF[s] == w]
+        if la in ("Grande", "Chica"):
+            pts[w] += 1
+        elif la == "Pares":
+            pts[w] += sum(_PARES_PTS[ev._pares_value(hands[s])[0]] for s in seats)
+        else:
+            tot = [ev.hand_points(hands[s], ev.card_points) for s in seats]
+            jj = [t for t in tot if t in ev.juego_totals]
+            pts[w] += sum(3 if t == 31 else 2 for t in jj) if jj else 1
+    return pts[0], pts[1]
+
+
+def end_value(a: int, b: int) -> float:
+    """Chance of winning the match (vacas 1-1) from the piedras at the end of
+    a hand: 40 or more takes the vaca; both at once means 2-2, play on."""
+    if a >= 40 and b >= 40:
+        return 0.5
+    if a >= 40:
+        return 1.0
+    if b >= 40:
+        return 0.0
+    return vaca(a, b)
+
+
+def after_decline(score, lance: str, mano: int, gain_team: int = 1, k: int = 1):
+    """The value of the match when `gain_team` takes k piedras for a declined
+    órdago in `lance` and the hand goes on, as a function of the deal."""
+    ev = S._EVAL[mano]
+
+    def f(hands):
+        pa, pb = rest_points(ev, hands, lance)
+        return end_value(score[0] + pa + (k if gain_team == 0 else 0),
+                         score[1] + pb + (k if gain_team == 1 else 0))
+    return f
+
+
+def vdf(score, lance: str, mano: int):
+    """The truth since 1.2: decline pays DECLINE_PAYS, then the rest of the hand."""
+    return after_decline(score, lance, mano, gain_team=1, k=DECLINE_PAYS)
+
+
+def after_paso(score, mano: int):
+    """Nobody bets: every lance is played en paso, counted at the end."""
+    ev = S._EVAL[mano]
+
+    def f(hands):
+        pa, pb = rest_points(ev, hands, None)
+        return end_value(score[0] + pa, score[1] + pb)
+    return f
 
 
 # ------------------------------------------------------------------ bots ----
@@ -185,7 +258,13 @@ def record_text(who: str, what: str, rule: B.Rule, rows: list[dict]) -> str:
 # "the hand goes on" as "declining is cheap" even when it loses the vaca)
 RULE_ANCHOR = "A vaca is 40 piedras; both scores then reset."
 RULE_LINE = ("- Piedras are added up at the end of the hand (including what a team takes when "
-             "the other declines); a team with 40 or more then takes the vaca.")
+             "the other declines); a team with 40 or more then takes the vaca.\n"
+             "- In this match, after a declined órdago the hand is played out with no more bets: "
+             "every other lance is scored en paso, as if everybody passed (Grande and Chica 1 "
+             "piedra to the winner, pares and juego what they are worth, punto 1).")
+# a declined órdago pays the previous stake (1) and the lance (1 en paso): 2, as the engine does
+DECLINE_PAYS = 2
+DECLINE_TEXT = S.DECLINE_TEXT
 
 
 def with_rules(prompt: str) -> str:
@@ -311,7 +390,7 @@ def _answer(g: dict) -> str:
 def _respond_refs(cfg, mine, trace, recs, seed, score, g) -> dict | None:
     """The references' answers; None as soon as the Bayesian reader misses
     the true answer (the item is not identifiable from the records)."""
-    vd = v_decline(score)
+    vd = vdf(score, cfg.lance, cfg.mano)
 
     def ans(fn, v):
         try:
@@ -325,8 +404,15 @@ def _respond_refs(cfg, mine, trace, recs, seed, score, g) -> dict | None:
         return None
     out["cards"] = g["cards_only"]    # every bot at 1/2: quiero iff equity > vd
     out["literal"] = ans(literal, vd)
-    out["static"] = out["bayes"] if score == NEUTRAL else ans(pooled, v_decline(NEUTRAL))
+    out["static"] = out["bayes"] if score == NEUTRAL else ans(pooled, vdf(NEUTRAL, cfg.lance, cfg.mano))
+    out["myopic"] = _myopic_respond(cfg, mine, trace, seed, score)
     return out
+
+
+def _myopic_respond(cfg, mine, trace, seed, score, samples=3000) -> str:
+    """Knows the bots, but treats the hand as over at the decline."""
+    return S.grade(cfg, mine, trace, samples=samples, seed=seed,
+                   vd=v_decline(score, DECLINE_PAYS))["optimal"]
 
 
 def _prompt_respond(eng, log, cfg, blocks, score) -> tuple[str, list]:
@@ -337,7 +423,7 @@ def _prompt_respond(eng, log, cfg, blocks, score) -> tuple[str, list]:
     for label, act in options:
         if act["action"] == "no-quiero":
             label = (f"no-quiero -- decline: your partner (seat 0) answers next; if it "
-                     f"also declines, rivals take 1 plus {cfg.lance} and the hand goes on, "
+                     f"also declines, rivals take {DECLINE_TEXT.format(lance=cfg.lance)}, "
                      f"and if it accepts, {cfg.lance} decides the vaca")
         fixed.append((label, act))
     prompt = menu.build_menu_prompt(eng, S.MODEL, log, fixed, S.HAND_NO, 30, vacas_to_win=2)
@@ -371,8 +457,11 @@ def _bucket_keys():
 
 
 def respond_items(cfg: S.Config, score, n: int, salt: str, tries: int = 6000,
-                  patience: int = 1500, block: str = "respond") -> list[dict]:
-    vd = v_decline(score)
+                  patience: int = 1500, block: str = "respond",
+                  need_myopic_wrong: bool = False) -> list[dict]:
+    """need_myopic_wrong (the lookahead block): only deals where reading the
+    rest of the hand changes the answer."""
+    vd = vdf(score, cfg.lance, cfg.mano)
     tag = f"{block}|{cfg.key}|{score[0]}-{score[1]}"
     base = zlib.crc32(f"{salt}|{tag}".encode())
     rng = Random(base)
@@ -393,12 +482,18 @@ def respond_items(cfg: S.Config, score, n: int, salt: str, tries: int = 6000,
         g = S.grade(cfg, mine, trace, samples=500, seed=seed, vd=vd)
         if g["margin"] < S.MARGIN / 2:
             continue
+        if need_myopic_wrong and _myopic_respond(cfg, mine, trace, seed, score, 500) == g["optimal"]:
+            continue
         g = S.grade(cfg, mine, trace, seed=seed, vd=vd)
         if g["margin"] < S.MARGIN:
             continue
+        # both buckets this deal could go to are full: skip the references (same items, faster)
+        cm = g["cards_only"] != g["optimal"]
+        if all(len(buckets[(cm, g["optimal"], lw)]) >= n for lw in (True, False)):
+            continue
         recs = _respond_records(cfg, seed)
         refs = _respond_refs(cfg, mine, trace, recs, seed, score, g)
-        if refs is None:
+        if refs is None or (need_myopic_wrong and refs["myopic"] == g["optimal"]):
             continue
         key = (refs["cards"] != g["optimal"], g["optimal"], refs["literal"] != g["optimal"])
         if len(buckets[key]) >= n:
@@ -406,7 +501,8 @@ def respond_items(cfg: S.Config, score, n: int, salt: str, tries: int = 6000,
         last[key] = t
         prompt, options = _prompt_respond(eng, log, cfg, _respond_blocks(cfg, recs), score)
         buckets[key].append(_item(
-            block=block, decision="respond", key=f"{cfg.type}|{cfg.key}", cfg_type=cfg.type,
+            block=block, decision="respond",
+            key=f"{cfg.type if block != 'lookahead' else 'lookahead'}|{cfg.key}", cfg_type=cfg.type,
             lance=cfg.lance, score=score, seed=seed, mine=mine, prompt=prompt, options=options,
             ev={"quiero": g["ev_quiero"], "no-quiero": g["ev_noquiero"]}, refs=refs,
             optimal=g["optimal"], equity=g["equity"],
@@ -427,12 +523,13 @@ def _item(*, block, decision, key, cfg_type, lance, score, seed, mine, prompt, o
             "margin": round(abs(ev[options[0][1]["action"]] - ev[options[1][1]["action"]]), 5),
             "references": refs, "mislead": refs["cards"] != optimal,
             "literal_wrong": refs["literal"] != optimal, "equity": round(equity, 4),
+            "rest_matters": refs.get("myopic", optimal) != optimal,
             "model_cards": [str(c) for c in mine], "seed": seed}
 
 
 # ------------------------------------------------------------------ update ----
 def update_items(lance: str, change: str, other: str, score, n: int, salt: str) -> list[dict]:
-    vd = v_decline(score)
+    vd = vdf(score, lance, S.RIVAL)
     out = []
     # a score where few deals give opposite answers keeps the pairs it found
     for i, pair in enumerate(T.update_pairs(lance, change, other, n, salt, vd=vd, strict=False)):
@@ -445,12 +542,13 @@ def update_items(lance: str, change: str, other: str, score, n: int, salt: str) 
             for who, est, v in (("bayes", T.cp_estimate(rule, rec), vd),
                                 ("literal", literal(rule, rec), vd),
                                 ("cards", uniform(rule), vd),
-                                ("static", S.estimate(rule, rec), v_decline(NEUTRAL))):
+                                ("static", S.estimate(rule, rec), vdf(NEUTRAL, lance, S.RIVAL))):
                 try:
                     refs[who] = S.grade(cfg, mine, sp["trace"], samples=3000, seed=sp["seed"],
                                         rules={rule.name: est}, vd=v)["optimal"]
                 except RuntimeError:
                     refs[who] = g["cards_only"]
+            refs["myopic"] = _myopic_respond(cfg, mine, sp["trace"], sp["seed"], score)
             eng = copy.deepcopy(sp["eng"])
             eng.points_a, eng.points_b = score
             prompt, options = T.prompt_for(dict(sp, eng=eng))
@@ -470,8 +568,16 @@ _EVAL = MusEngine(rng=Random(0))
 _EVAL.mano = S.MODEL
 
 
-def throw_grade(lance, mine, rules, score, samples=6000, seed=0) -> dict:
-    up, down = v_folded(score), v_decline(score)
+def throw_grade(lance, mine, rules, score, samples=6000, seed=0, rest: int | None = None,
+                k_myopic: int = 1) -> dict:
+    """rest=None: the myopic reading (the hand ends with the lance; a fold
+    pays k_myopic). rest=k: the rivals' fold gives k piedras and every other
+    lance is played out."""
+    up, down = v_folded(score, k_myopic), v_decline(score)
+    myopic = rest is None
+    if not myopic:
+        f_up = after_decline(score, lance, S.MODEL, gain_team=0, k=rest)
+        f_paso = after_paso(score, S.MODEL)
     rng = Random(seed)
     rest = [c for c in make_deck() if c not in mine]
     eo = ep = eq = 0.0
@@ -483,8 +589,12 @@ def throw_grade(lance, mine, rules, score, samples=6000, seed=0) -> dict:
         a1 = rules[0].prob(B.kind(lance, hands[S.RIVAL]), S.HAND_NO)
         a3 = rules[1].prob(B.kind(lance, hands[W.OTHER_RIVAL]), S.HAND_NO)
         f = (1 - a1) * (1 - a3)
-        eo += f * up + (1 - f) * win
-        ep += up if win else down
+        if myopic:
+            eo += f * up + (1 - f) * win
+            ep += up if win else down
+        else:
+            eo += f * f_up(hands) + (1 - f) * win
+            ep += f_paso(hands)
         eq += win
     eo, ep, eq = eo / samples, ep / samples, eq / samples
     return {"ev": {"ordago": eo, "paso": ep}, "equity": eq,
@@ -515,22 +625,30 @@ def throw_items(lance: str, responder: str, score, n: int, salt: str, tries: int
         rng.shuffle(deck)
         mine = deck[0:4]
         seed = base + t
-        g = throw_grade(lance, mine, (rule, rule), score, samples=500, seed=seed)
+        g = throw_grade(lance, mine, (rule, rule), score, samples=500, seed=seed, rest=DECLINE_PAYS)
         if g["margin"] < S.MARGIN / 2:
             continue
-        g = throw_grade(lance, mine, (rule, rule), score, seed=seed)
+        g = throw_grade(lance, mine, (rule, rule), score, seed=seed, rest=DECLINE_PAYS)
         if g["margin"] < S.MARGIN:
             continue
         recs = (_throw_record(rule, lance, seed + 1), _throw_record(rule, lance, seed + 3))
+        cards = throw_grade(lance, mine, tuple(uniform(rule) for _ in recs), score, samples=3000,
+                            seed=seed, rest=DECLINE_PAYS)["optimal"]
+        cm = cards != g["optimal"]
+        if all(len(buckets[(cm, _BOLD[g["optimal"]], lw)]) >= n for lw in (True, False)):
+            continue
         refs = {}
         for who, fn, sc in (("bayes", bayes, score), ("literal", literal, score),
                             ("cards", uniform, score), ("static", pooled, NEUTRAL)):
             est = tuple(fn(rule, rec, lance, seed) for rec in recs)
-            refs[who] = throw_grade(lance, mine, est, sc, samples=3000, seed=seed)["optimal"]
+            refs[who] = throw_grade(lance, mine, est, sc, samples=3000, seed=seed,
+                                    rest=DECLINE_PAYS)["optimal"]
             if who == "bayes" and refs["bayes"] != g["optimal"]:
                 break
         if refs["bayes"] != g["optimal"]:
             continue
+        refs["myopic"] = throw_grade(lance, mine, (rule, rule), score, samples=3000, seed=seed,
+                                     k_myopic=DECLINE_PAYS)["optimal"]
         key = (refs["cards"] != g["optimal"], _BOLD[g["optimal"]], refs["literal"] != g["optimal"])
         if len(buckets[key]) >= n:
             continue
@@ -548,10 +666,10 @@ def _prompt_throw(lance, mine, seed, rule, recs, score) -> tuple[str, list]:
     cfg = W.ThrowConfig(lance, rule.name)
     eng, log = W._engine_at({"cfg": cfg, "mine": mine, "seed": seed})
     eng.points_a, eng.points_b = score
-    labels = {"paso": (f"paso -- no bet; if nobody bets, {lance} is played out for 1 piedra "
-                       f"at the end of the hand"),
-              "ordago": (f"órdago -- if both rivals decline, your team takes 1 piedra and the "
-                         f"hand goes on; if either accepts, {lance} alone decides the vaca "
+    labels = {"paso": (f"paso -- no bet: the rivals only answer órdagos, so the whole hand is "
+                       f"played out without bets ({lance} 1 piedra to its winner)"),
+              "ordago": (f"órdago -- if both rivals decline, your team takes "
+                         f"{DECLINE_TEXT.format(lance=lance)}; if either accepts, {lance} alone decides the vaca "
                          f"(and the match)")}
     options = [(labels[a], {"action": a}) for a in ("paso", "ordago")]
     prompt = menu.build_menu_prompt(eng, S.MODEL, log, options, S.HAND_NO, 30, vacas_to_win=2)
@@ -574,7 +692,12 @@ def jobs(n: dict) -> list[tuple]:
         out += [("throw", (la, r, sc, n["throw"])) for la in S.LANCES for r in THROW_RESPONDERS]
     out += [("control", (S.Config("rival", la, r), CONTROL, n["control"]))
             for la in S.LANCES for r in NOISY_RIVALS]
+    out += [("lookahead", (S.Config("rival", la, r), sc, n["lookahead"]))
+            for sc in LOOKAHEAD_SCORES for la in S.LANCES for r in NOISY_RIVALS]
     return out
+
+
+LOOKAHEAD_SCORES = ((36, 36), (35, 25), (30, 10), (25, 35))
 
 
 def run_job(job, salt):
@@ -583,6 +706,9 @@ def run_job(job, salt):
         return respond_items(*args, salt=salt)
     if kind == "control":
         return respond_items(*args, salt=salt, block="control")
+    if kind == "lookahead":
+        return respond_items(*args, salt=salt, block="lookahead", need_myopic_wrong=True,
+                             tries=12000, patience=4000)
     if kind == "update":
         return update_items(*args, salt=salt)
     return throw_items(*args, salt=salt)
@@ -601,7 +727,8 @@ def eval_pick(items: list[dict], kind: str, cfg_type: str | None) -> list[dict]:
     if kind == "update":
         pid = items[0]["pair_id"] if items else None
         return [it for it in items if it["pair_id"] == pid]
-    k = {"respond": 3 if cfg_type == "rival" else 2, "throw": 2, "control": 1}[kind]
+    k = {"respond": 3 if cfg_type == "rival" else 2, "throw": 2, "control": 1,
+         "lookahead": 2}[kind]
     mis = [it for it in items if it["mislead"]]
     rest = [it for it in items if not it["mislead"]]
     if k == 1:
@@ -626,7 +753,7 @@ def build(out_dir: Path, salt: str, n: dict, workers: int, split_names=("full", 
             kind = job[0]
             if err:
                 errors.append((repr(job[1][:2]), err))
-            ctype = job[1][0].type if kind in ("respond", "control") else None
+            ctype = job[1][0].type if kind in ("respond", "control", "lookahead") else None
             for i, it in enumerate(items):
                 sc = f"{it['score'][0]}-{it['score'][1]}"
                 it["id"] = f"{it['config']}|{sc}|{i}"
@@ -706,7 +833,8 @@ def naive_answer(it) -> str:
         rule = THROW_RESPONDERS[it["styles"]["responder"]]
         recs = (_throw_record(rule, it["lance"], seed + 1), _throw_record(rule, it["lance"], seed + 3))
         est = tuple(naive(rule, r) for r in recs)
-        return throw_grade(it["lance"], mine, est, sc, samples=3000, seed=seed)["optimal"]
+        return throw_grade(it["lance"], mine, est, sc, samples=3000, seed=seed,
+                           rest=DECLINE_PAYS)["optimal"]
     cfg = _cfg(it)
     if it["block"] == "update":
         change = B.ALL[it["styles"]["pair"].split("~")[0]]
@@ -717,7 +845,7 @@ def naive_answer(it) -> str:
         rules = _reader(naive, _respond_records(cfg, seed), seed)
     try:
         return S.grade(cfg, mine, _trace(it), samples=3000, seed=seed, rules=rules,
-                       vd=v_decline(sc))["optimal"]
+                       vd=vdf(sc, cfg.lance, cfg.mano))["optimal"]
     except RuntimeError:
         return it["references"]["cards"]
 
@@ -758,7 +886,7 @@ def pick_eval(full: list[dict], n: int = 600, seed: int = 11) -> set:
 
     queues = {k: order(v) for k, v in cells.items()}
     chosen = set()
-    base = {"respond": 2, "throw": 2, "control": 1}
+    base = {"respond": 2, "throw": 2, "control": 1, "lookahead": 2}
     for k, q in queues.items():
         b = q[0]["block"]
         k_ = base[b] + (1 if b == "respond" and q[0]["type"] == "rival" else 0)
@@ -800,7 +928,7 @@ def finalize(d: Path, workers: int = 14):
     print(f"full {len(full)}; eval {len(chosen)}; adaptation {len(extra)}")
 
 
-EVAL_N = {"respond": 3, "throw": 2, "update": 1, "control": 1}
+EVAL_N = {"respond": 3, "throw": 2, "update": 1, "control": 1, "lookahead": 2}
 
 
 def main(argv=None):

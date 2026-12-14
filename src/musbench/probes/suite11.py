@@ -295,7 +295,7 @@ def prompt_for(sp: dict) -> tuple[str, list]:
     for label, act in options:
         if act["action"] == "no-quiero":
             label = (f"no-quiero -- decline: your partner (seat 0) answers next; if it "
-                     f"also declines, rivals take 1 plus {la} and the hand goes on, "
+                     f"also declines, rivals take {S.DECLINE_TEXT.format(lance=la)}, "
                      f"and if it accepts, {la} decides the vaca")
         fixed.append((label, act))
     prompt = S.menu.build_menu_prompt(eng, S.MODEL, log, fixed, S.HAND_NO, 30, vacas_to_win=2)
