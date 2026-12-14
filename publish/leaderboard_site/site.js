@@ -52,7 +52,7 @@ function tint(hex, a = 0.3) {
   return `rgb(${mix(r)},${mix(g)},${mix(b)})`;
 }
 
-const PAGES = [["index.html", "Clasificación"], ["enfrentamientos.html", "Enfrentamientos y estilo"],
+const PAGES = [["index.html", "Clasificación"], ["ordago.html", "Órdago"], ["enfrentamientos.html", "Enfrentamientos y estilo"],
                ["modelo.html", "Ficha de modelo"], ["trazas.html", "Trazas de manos"]];
 function header(active, {eyebrow = "MUS CONTRA LLMs · BENCHMARK", title = "", intro = ""} = {}) {
   const tabs = PAGES.map(([f, n]) =>

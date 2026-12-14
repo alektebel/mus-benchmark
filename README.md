@@ -1,3 +1,5 @@
+> **New: Órdago**, a benchmark of all-in bets with exact answers: does a model read the rival, look ahead to the rest of the hand, and resist a rival that learns? Dataset on [Hugging Face](https://huggingface.co/datasets/kabesaml/ordago), results on [the site](https://diegoatencia.dev/mus/benchmark/ordago.html), and how to run, score or rebuild it in [docs/ORDAGO.md](docs/ORDAGO.md).
+
 <!-- leaderboard:start -->
 
 <a href="#what-a-game-looks-like"><img src="docs/banner.svg" alt="News: 20 games played, Claude Haiku 5.5 leads" width="880"></a>
