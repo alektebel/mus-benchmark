@@ -18,7 +18,7 @@ V2 = [("Claude Sonnet 5.5", .23, -.10, .48, .65), ("Claude Haiku 5.5", .21, -.44
       ("Qwen 3.8 27B", -.12, -.99, .34, .50), ("Qwen 4 35B", -.18, -.92, .23, .48),
       ("Claude Fable 5.2", -.20, -.60, .07, .91),
       ("GPT-6 Sol (legacy)", -.25, -.73, .07, .80), ("Claude Opus 5.5", -.78, -1.63, -.28, .83),
-      ("DeepSeek V4.1 Flash", -3.45, -6.00, -2.12, .09)]
+      ("DeepSeek V4.1 Flash (no reasoning)", -3.45, -6.00, -2.12, .09)]
 # v1 (ordago-1.2, eval800): name, [(score, CI low, CI high) for skill, reading, adaptation, lookahead]
 V1 = [("Claude Fable 5.2", [(-.15, -.40, .05), (-.02, -.15, .09), (.44, .34, .52), (.55, .44, .65)]),
       ("Claude Sonnet 5.5", [(-.32, -.59, -.11), (-.17, -.29, -.06), (.34, .23, .42), (.55, .44, .64)]),
@@ -217,7 +217,7 @@ if __name__ == "__main__":
 # the cards-only reader (exact odds from its own cards, rivals treated as random).
 THREE_MODELS = ["Claude Sonnet 5.5", "Claude Fable 5.2", "Claude Haiku 5.5", "Claude Opus 5.5",
                 "Mistral Large 4", "GPT-6 Sol (legacy)", "Qwen 3.8 27B", "Qwen 4 35B",
-                "DeepSeek V4.1 Flash"]
+                "DeepSeek V4.1 Flash (no reasoning)"]
 CARDS_ROW = "Cards-only reader"
 THREE = [
     ("Reading the rival", "v1 · higher is better", (-1, 1),
@@ -235,7 +235,7 @@ THREE = [
       "Mistral Large 4": (-.04, -.68, .33), "Claude Fable 5.2": (-.20, -.60, .07),
       "GPT-6 Sol (legacy)": (-.25, -.73, .07), "Claude Opus 5.5": (-.78, -1.63, -.28),
       "Qwen 3.8 27B": (-.12, -.99, .34), "Qwen 4 35B": (-.18, -.92, .23),
-      "DeepSeek V4.1 Flash": (-3.45, -6.00, -2.12), CARDS_ROW: (0,)},
+      "DeepSeek V4.1 Flash (no reasoning)": (-3.45, -6.00, -2.12), CARDS_ROW: (0,)},
      [(.44, "knows rival"), (1, "planner")]),
 ]
 # v2 points of match-win probability lost per órdago: (0-0, lo, hi), (36-36, lo, hi)
@@ -247,7 +247,7 @@ LOSS = {"Claude Sonnet 5.5": ((1.61, 1.10, 2.11), (1.79, 1.01, 2.74)),
         "GPT-6 Sol (legacy)": ((1.04, .59, 1.52), (3.77, 2.55, 5.08)),
         "Qwen 3.8 27B": ((2.64, 2.07, 3.31), (2.34, 1.01, 4.25)),
         "Qwen 4 35B": ((2.92, 2.08, 3.90), (2.49, 1.64, 3.60)),
-        "DeepSeek V4.1 Flash": ((9.03, 7.95, 10.23), (23.37, 20.57, 26.22)),
+        "DeepSeek V4.1 Flash (no reasoning)": ((9.03, 7.95, 10.23), (23.37, 20.57, 26.22)),
         CARDS_ROW: ((.50,), (1.02,))}
 
 

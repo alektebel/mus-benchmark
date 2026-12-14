@@ -389,7 +389,7 @@ GPT-6 Sol & $-0.25$ [$-0.73$, $+0.07$] & 2.4 & 1.0 & 3.8 & 0.80 & 57\%\\
 Claude Opus 5.5 & $-0.78$ [$-1.63$, $-0.28$] & 3.4 & 1.8 & 5.1 & 0.83 & 65\%\\
 Qwen 3.8 27B$^\dagger$ & $-0.12$ [$-0.99$, $+0.34$] & 2.5 & 2.6 & 2.3 & 0.50 & 48\%\\
 Qwen 4 35B$^\dagger$ & $-0.18$ [$-0.92$, $+0.23$] & 2.7 & 2.9 & 2.5 & 0.48 & 52\%\\
-DeepSeek V4.1 Flash & $-3.45$ [$-6.00$, $-2.12$] & 16.1 & 9.0 & 23.4 & 0.09 & 3\%\\\midrule
+DeepSeek V4.1 Flash$^\ddagger$ & $-3.45$ [$-6.00$, $-2.12$] & 16.1 & 9.0 & 23.4 & 0.09 & 3\%\\\midrule
 \emph{planner} & 1 & 0.1 & 0.0 & 0.2 & 0.70 & 47\%\\
 \emph{knows the rival, no planning} & 0.44 [0.29, 0.60] & 0 & 0 & 0 & 1.00 & 53\%\\
 \emph{cards} & 0 & 0.8 & 0.5 & 1.0 & 0.95 & 64\%\\
@@ -399,7 +399,8 @@ DeepSeek V4.1 Flash & $-3.45$ [$-6.00$, $-2.12$] & 16.1 & 9.0 & 23.4 & 0.09 & 3\
 \caption{v2 results (arms-1.1). Points lost: match-win probability given up per
 órdago, in points. Lookahead: accuracy on the neutralised decisions. $^\dagger$28 (Qwen 3.8) and
 29 (Qwen 4) of 30 episodes scored: in the others the model gave no usable answer after three
-asks, and the episode ends unscored.}\label{tab:v2}
+asks, and the episode ends unscored. $^\ddagger$Served without reasoning (median 52 output
+tokens).}\label{tab:v2}
 \end{table*}
 
 \paragraph{No model reaches the player that simply knows the rival} (0.44), and every
@@ -428,7 +429,11 @@ score4, $-0.93$ [$-1.83$, $-0.46$].
 \paragraph{The decline bias at its limit.} DeepSeek V4.1 Flash declines 873 of the 900
 órdagos, including 175 of the 182 where accepting was clearly right, with reasons such as
 ``my Grande (rey, tres, siete, dos) is weak''. Its score4 ($-3.45$) and its points lost
-(16.1) match a player that always declines ($-3.47$, 16.5).
+(16.1) match a player that always declines ($-3.47$, 16.5). It was served without reasoning
+(a median of 52 output tokens, against thousands for the other open models), and its
+options always listed accepting first, so position bias is not ruled out. Through another
+provider, with reasoning, it accepted, with a correct reason, one clear case that it had
+declined here; a full run with reasoning, and one with the options reversed, are pending.
 
 \paragraph{Against the equilibrium rival.} EQ cannot be exploited, so the best any
 responder can do is the equilibrium value, $-1.29$ match-win probability per episode

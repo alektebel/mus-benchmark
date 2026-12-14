@@ -35,8 +35,8 @@ complete; the grey row is the reader that uses only its own cards.
 - **Lookahead (v1):** Fable and Sonnet lead; Mistral, Haiku and Opus trail.
 - **Exploiting a learning rival (v2):** Sonnet and Haiku are slightly above the cards-only
   reader; Mistral and the two Qwen models are near it; Opus is clearly below, and
-  DeepSeek V4.1 Flash, which declines almost every órdago, scores like a player that
-  always declines.
+  DeepSeek V4.1 Flash, served without reasoning, declines almost every órdago and scores
+  like a player that always declines.
 - **Points lost per órdago (v2):** the plainest number, with nothing rescaled. At 0-0
   Fable and GPT-6 Sol lose about 1 point of match-win probability per órdago. At 36-36,
   where an órdago decides the match, Opus loses 5.1, because it accepts Chica órdagos it
@@ -272,7 +272,7 @@ GPT-6 Sol, the Qwen models and DeepSeek; GPT-6.3 Astra and Qwen 3.6 (both parts)
 
 ### v2: 900 decisions against rivals that learn
 
-<p align="center"><img src="docs/ordago/v2-results.svg" alt="v2 results: Sonnet +0.23, Haiku +0.21, Mistral -0.04, Qwen 3.8 -0.12, Qwen 4 -0.18, Fable -0.20, GPT-6 Sol -0.25, Opus -0.78, DeepSeek -3.45" width="860"></p>
+<p align="center"><img src="docs/ordago/v2-results.svg" alt="v2 results: Sonnet +0.23, Haiku +0.21, Mistral -0.04, Qwen 3.8 -0.12, Qwen 4 -0.18, Fable -0.20, GPT-6 Sol -0.25, Opus -0.78, DeepSeek (no reasoning) -3.45" width="860"></p>
 
 | Model | Exploitation, score4 [95% CI] | Points lost per órdago: all | at 0-0 | at 36-36 | Lookahead | Accepts |
 |---|---|---|---|---|---|---|
@@ -284,7 +284,7 @@ GPT-6 Sol, the Qwen models and DeepSeek; GPT-6.3 Astra and Qwen 3.6 (both parts)
 | Claude Opus 5.5 | −0.78 [−1.63, −0.28] | 3.4 | 1.8 | 5.1 | 0.83 | 65% |
 | Qwen 3.8 27B ¹ | −0.12 [−0.99, +0.34] | 2.5 | 2.6 | 2.3 | 0.50 | 48% |
 | Qwen 4 35B ¹ | −0.18 [−0.92, +0.23] | 2.7 | 2.9 | 2.5 | 0.48 | 52% |
-| DeepSeek V4.1 Flash | −3.45 [−6.00, −2.12] | 16.1 | 9.0 | 23.4 | 0.09 | 3% |
+| DeepSeek V4.1 Flash ² | −3.45 [−6.00, −2.12] | 16.1 | 9.0 | 23.4 | 0.09 | 3% |
 | *planner* | *1* | *0.1* | *0.0* | *0.2* | *0.70* | *47%* |
 | *knows the rival, no planning* | *+0.44* | *0* | *0* | *0* | *1.00* | *53%* |
 | *cards-only reader* | *0* | *0.8* | *0.5* | *1.0* | *0.95* | *64%* |
@@ -292,6 +292,8 @@ GPT-6 Sol, the Qwen models and DeepSeek; GPT-6.3 Astra and Qwen 3.6 (both parts)
 
 ¹ Qwen 3.8 has 28 of 30 episodes scored and Qwen 4 has 29. In each missing episode the model
 gave no usable answer after three asks, so the episode ends unscored; no move is made for it.
+
+² Served through QDivZero without reasoning: it writes a median of 52 tokens per answer, while the other open models reason for thousands. Through OpenCode, with reasoning, it accepted correctly the case it had declined here; a full run with reasoning is pending.
 
 The two v2 numbers answer different questions:
 
@@ -313,8 +315,10 @@ The two v2 numbers answer different questions:
    - Where the cards alone are enough, they get only 50–60% right, often by wide margins.
    - Most of those errors decline an órdago that should be accepted: 90% of Sonnet's,
      79% of Fable's, 72% of Opus's, 70% of Mistral's and 64% of Haiku's.
-   - DeepSeek V4.1 Flash takes this to the limit in v2: it declines 873 of 900 órdagos,
-     calling a hand with rey and tres "weak", and scores like a player that always declines.
+   - DeepSeek V4.1 Flash, served without reasoning, takes this to the limit in v2: it
+     declines 873 of 900 órdagos, calling a hand with rey and tres "weak", and scores like a
+     player that always declines. With reasoning it got right the case we checked, so this
+     may be a no-reasoning effect; a run with reasoning is pending.
    - The pattern is clearest when behind, at 25–35: declining puts the rivals on 37 and
      the rest of the hand finishes the vaca, yet Sonnet answers only 22% of those items right.
    - Sonnet often writes "my partner can still accept", even when the record shows the
