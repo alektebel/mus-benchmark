@@ -23,32 +23,72 @@ A benchmark of órdago decisions in mus, the Spanish card game, for evaluating B
 
 </div>
 
-## Provisional results at a glance
+## Results at a glance
 
-**Each score on its own.** Each panel shows a model as soon as its run on that part is
-complete; the grey row is the reader that uses only its own cards.
+Three rankings, best model first; rows in *italics* are reference players. Overall, no model
+beats a rule that looks only at its own cards: in v1 it gets 71% right against 64% for the
+best model, and in v2 it gives away 0.8 points of match-win probability per órdago against 1.7.
+
+### 1 · Lookahead: does it think past the órdago?
+
+v2, every model. Right answers on the ~200 decisions per model where treating the hand as over after a decline gives the wrong answer: near 40, the Chica, Pares and Juego still to play decide the match.
+
+| # | Model | Right | |
+|---:|---|---:|---|
+| | *cards-only rule* | *95%* | █████████▌ |
+| 1 | Claude Fable 5.2 | **91%** | █████████ |
+| 2 | Claude Opus 5.5 | **83%** | ████████▌ |
+| 3 | GPT-6 Sol | **80%** | ████████ |
+| 4 | Claude Sonnet 5.5 | **65%** | ██████▌ |
+| 5 | Qwen 3.6 35B | **51%** | █████ |
+| 6 | Qwen 3.8 27B | **50%** | █████ |
+| 7 | Qwen 4 35B | **48%** | █████ |
+| 8 | Mistral Large 4 | **45%** | ████▌ |
+| 9 | Claude Haiku 5.5 | **30%** | ███ |
+| 10 | DeepSeek V4.1 Flash (no reasoning) | **9%** | █ |
+| | *treating the hand as over* | *0%* |  |
+
+### 2 · Exploiting a rival that learns
+
+v2, every model. 30 órdagos in a row from a rival that adjusts its bluffs to your answers. Score: 0 = the cards-only rule, 1 = a planner that knows how the rival learns. Points lost: match-win probability given away per órdago, lower is better.
+
+| # | Model | Score | 95% interval | Points lost per órdago |
+|---:|---|---:|---|---:|
+| | *planner that knows how the rival learns* | *+1.00* | |  |
+| | *knows the rival, no planning* | *+0.44* | |  |
+| 1 | Claude Sonnet 5.5 | **+0.23** | -0.10 to +0.48 | 1.7 |
+| 2 | Claude Haiku 5.5 | **+0.21** | -0.44 to +0.59 | 2.9 |
+| 3 | Qwen 3.6 35B | **+0.04** | -0.72 to +0.45 | 2.6 |
+| | *cards-only rule* | *+0.00* | | *0.8* |
+| 4 | Mistral Large 4 | **-0.04** | -0.68 to +0.33 | 3.2 |
+| 5 | Qwen 3.8 27B | **-0.12** | -0.99 to +0.34 | 2.5 |
+| 6 | Qwen 4 35B | **-0.18** | -0.92 to +0.23 | 2.7 |
+| 7 | Claude Fable 5.2 | **-0.20** | -0.60 to +0.07 | 1.7 |
+| 8 | GPT-6 Sol | **-0.25** | -0.73 to +0.07 | 2.4 |
+| 9 | Claude Opus 5.5 | **-0.78** | -1.63 to -0.28 | 3.4 |
+| 10 | DeepSeek V4.1 Flash (no reasoning) | **-3.45** | -6.00 to -2.12 | 16.1 |
+
+### 3 · Reading the rival
+
+v1, 5 models so far. Right answers on the 229 situations where your own cards alone give the wrong answer, so only the rivals' history gets them right.
+
+| # | Model | Right | |
+|---:|---|---:|---|
+| 1 | Claude Fable 5.2 | **74%** | ███████▌ |
+| 2 | Claude Sonnet 5.5 | **73%** | ███████▌ |
+| 3 | Claude Opus 5.5 | **70%** | ███████ |
+| 4 | Mistral Large 4 | **55%** | █████▌ |
+| 5 | Claude Haiku 5.5 | **44%** | ████▌ |
+| | *cards-only rule* | *0%* | |
+
+Below, the same scores with their 95% intervals, and one combined number.
 
 <p align="center"><img src="docs/ordago/three-benchmarks.svg" alt="Four panels: reading the rival, lookahead, exploiting a learning rival, and points lost per órdago at 0-0 and at 36-36, with 95% intervals per model" width="900"></p>
 
-- **Reading the rival (v1):** Fable is level with counting frequencies; Sonnet and Opus are
-  below; Mistral and Haiku are clearly worst. None reaches the cards-only reader.
-- **Lookahead (v1):** Fable and Sonnet lead; Mistral, Haiku and Opus trail.
-- **Exploiting a learning rival (v2):** Sonnet and Haiku are slightly above the cards-only
-  reader; Mistral and the two Qwen models are near it; Opus is clearly below, and
-  DeepSeek V4.1 Flash, served without reasoning, declines almost every órdago and scores
-  like a player that always declines.
-- **Points lost per órdago (v2):** the plainest number, with nothing rescaled. At 0-0
-  Fable and GPT-6 Sol lose about 1 point of match-win probability per órdago. At 36-36,
-  where an órdago decides the match, Opus loses 5.1, because it accepts Chica órdagos it
-  should decline (see [why](#what-the-results-show)), and DeepSeek 23.4.
-
-**One combined number.** The Órdago score is the mean of the first three, a third each.
-Read it with the panels above: each part has its own 0.
-
 <p align="center"><img src="docs/ordago/overview.svg" alt="Órdago score, provisional: Sonnet +0.20, Fable +0.11, Haiku +0.07, Mistral +0.02, Opus -0.20; cards-only reader +0.31; perfect player 1" width="880"></p>
 
-Still running: v1 for GPT-6 Sol, the Qwen models and DeepSeek; GPT-6.3 Astra (v1 and v2)
-and Qwen 3.6 (v1 and v2); Kimi. The full tables are in [Results](#results-2026-12-14).
+Still running: v1 for the three Qwen models; DeepSeek V4.1 Flash with reasoning (v2, then v1).
+From 19 December: GPT-6 Sol v1 and GPT-6.3 Astra. The full tables are in [Results](#results-2026-12-14).
 
 ---
 
@@ -313,7 +353,7 @@ The two v2 numbers answer different questions:
 
 1. **The models read the rival; they misjudge what declining costs.**
    - Where reading the rival is needed (the cards alone give the wrong answer), Sonnet,
-     Opus and Fable get 71–75% right, Mistral 55% and Haiku 44%.
+     Opus and Fable get 70–74% right, Mistral 55% and Haiku 44%.
    - Where the cards alone are enough, they get only 50–60% right, often by wide margins.
    - Most of those errors decline an órdago that should be accepted: 90% of Sonnet's,
      79% of Fable's, 72% of Opus's, 70% of Mistral's and 64% of Haiku's.

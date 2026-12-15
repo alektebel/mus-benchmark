@@ -1,0 +1,176 @@
+"""The three Órdago rankings, best model first, in plain units.
+
+  1. Lookahead (v2): right answers where treating the hand as over gives the wrong one.
+  2. Exploiting a rival that learns (v2): score4, 0 = cards-only rule, 1 = planner.
+  3. Reading the rival (v1): right answers on the 229 items where your own cards
+     alone give the wrong answer.
+
+v2 numbers come from results/arms11-loss.txt (the scorer's table); v1 from the
+suite result files. Prints markdown (README, HF card) or HTML (site page).
+
+    python tools/ordago_rankings.py md|html
+"""
+from __future__ import annotations
+
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+NAMES = {
+    "anthropic:claude-fable-5-2": "Claude Fable 5.2", "claude-cli:claude-sonnet-5-5": "Claude Sonnet 5.5",
+    "claude-cli:claude-opus-5-5": "Claude Opus 5.5", "claude-cli:claude-haiku-5-5": "Claude Haiku 5.5",
+    "vibe-cli:mistral-large-4-0": "Mistral Large 4", "codex-cli:gpt-6-sol": "GPT-6 Sol",
+    "unlimited:qwen/qwen-3.8-27b": "Qwen 3.8 27B", "unlimited:qwen/qwen4-35b": "Qwen 4 35B",
+    "unlimited:qwen/qwen3.6-35b": "Qwen 3.6 35B",
+    "subscription:deepseek/deepseek-v4.1-flash": "DeepSeek V4.1 Flash (no reasoning)",
+}
+V1_FILES = {"fable-5-2": "Claude Fable 5.2", "sonnet": "Claude Sonnet 5.5", "opus-5-5": "Claude Opus 5.5",
+            "mistral-large": "Mistral Large 4", "haiku": "Claude Haiku 5.5"}
+ROW = re.compile(r"^(\S+)\s+(\d+)\s+([+-]\d\.\d\d) \[([+-]\d\.\d\d),([+-]\d\.\d\d)\]\s+\S+\s+\S+\s+\S+\s+"
+                 r"(\d\.\d\d)\s+(\d\.\d\d) of (\d+)\s+\S+\s+(\d+\.\d\d)")
+
+
+def v2_rows():
+    out = {}
+    for line in (ROOT / "results/arms11-loss.txt").read_text().splitlines():
+        m = ROW.match(line)
+        if m:
+            p = m.groups()
+            out[p[0]] = {"s4": float(p[2]), "lo": float(p[3]), "hi": float(p[4]),
+                         "look": float(p[6]), "look_n": int(p[7]), "lost": float(p[8])}
+    return out
+
+
+def v1_reading():
+    out = {}
+    for f, name in V1_FILES.items():
+        path = ROOT / f"results/suite/v1-12-{f}.jsonl"
+        rows = [json.loads(l) for l in path.open()]
+        if len(rows) < 800:
+            continue
+        mis = [r for r in rows if r["grading"]["mislead"]]
+        ok = sum(r["output"]["valid"] and r["output"]["action"] == r["grading"]["optimal"] for r in mis)
+        out[name] = (ok / len(mis), len(mis))
+    return out
+
+
+def rankings():
+    v2 = v2_rows()
+    models = {k: v for k, v in v2.items() if k in NAMES}
+    look = sorted(((NAMES[k], v["look"]) for k, v in models.items()), key=lambda t: -t[1])
+    look_refs = [("cards-only rule", v2["cards"]["look"]), ("treating the hand as over", 0.0)]
+    expl = sorted(((NAMES[k], v) for k, v in models.items()), key=lambda t: -t[1]["s4"])
+    expl_refs = [("planner that knows how the rival learns", v2["planner"]),
+                 ("knows the rival, no planning", v2["myopic"]), ("cards-only rule", v2["cards"])]
+    read = sorted(v1_reading().items(), key=lambda t: -t[1][0])
+    return look, look_refs, expl, expl_refs, read
+
+
+def bar(x, width=10):
+    full = round(max(0.0, min(1.0, x)) * width * 2) / 2
+    return "█" * int(full) + ("▌" if full % 1 else "")
+
+
+def merge(models, refs, key):
+    """Model rows ranked, with the reference rows slotted in where they fall."""
+    rows = [(n, v, False) for n, v in models] + [(n, v, True) for n, v in refs]
+    return sorted(rows, key=lambda t: (-key(t[1]), t[2]))
+
+
+def md():
+    look, look_refs, expl, expl_refs, read = rankings()
+    o = []
+    o.append("### 1 · Lookahead: does it think past the órdago?\n")
+    o.append("v2, every model. Right answers on the ~200 decisions per model where treating the hand "
+             "as over after a decline gives the wrong answer: near 40, the Chica, Pares and Juego still "
+             "to play decide the match.\n")
+    o.append("| # | Model | Right | |\n|---:|---|---:|---|")
+    i = 0
+    for n, v, ref in merge(look, look_refs, lambda v: v):
+        if ref:
+            o.append(f"| | *{n}* | *{v:.0%}* | {bar(v)} |")
+        else:
+            i += 1
+            o.append(f"| {i} | {n} | **{v:.0%}** | {bar(v)} |")
+    o.append("")
+    o.append("### 2 · Exploiting a rival that learns\n")
+    o.append("v2, every model. 30 órdagos in a row from a rival that adjusts its bluffs to your answers. "
+             "Score: 0 = the cards-only rule, 1 = a planner that knows how the rival learns. "
+             "Points lost: match-win probability given away per órdago, lower is better.\n")
+    o.append("| # | Model | Score | 95% interval | Points lost per órdago |\n|---:|---|---:|---|---:|")
+    i = 0
+    for n, v, ref in merge(expl, expl_refs, lambda v: v["s4"]):
+        ci = "" if ref else f"{v['lo']:+.2f} to {v['hi']:+.2f}"
+        if ref:
+            lost = f"*{v['lost']:.1f}*" if n == "cards-only rule" else ""
+            o.append(f"| | *{n}* | *{v['s4']:+.2f}* | | {lost} |")
+        else:
+            i += 1
+            o.append(f"| {i} | {n} | **{v['s4']:+.2f}** | {ci} | {v['lost']:.1f} |")
+    o.append("")
+    o.append("### 3 · Reading the rival\n")
+    o.append(f"v1, {len(read)} models so far. Right answers on the 229 situations where your own cards alone "
+             "give the wrong answer, so only the rivals' history gets them right.\n")
+    o.append("| # | Model | Right | |\n|---:|---|---:|---|")
+    for i, (n, (v, _)) in enumerate(read, 1):
+        o.append(f"| {i} | {n} | **{v:.0%}** | {bar(v)} |")
+    o.append("| | *cards-only rule* | *0%* | |")
+    return "\n".join(o)
+
+
+def html():
+    look, look_refs, expl, expl_refs, read = rankings()
+    es = {"cards-only rule": "solo sus cartas", "treating the hand as over": "dar la mano por acabada",
+          "planner that knows how the rival learns": "planificador que sabe cómo aprende el rival",
+          "knows the rival, no planning": "conoce al rival, sin planificar",
+          "DeepSeek V4.1 Flash (no reasoning)": "DeepSeek V4.1 Flash (sin razonamiento)"}
+    pct = lambda v: f"{v * 100:.0f} %"
+    num = lambda v: f"{v:+.2f}".replace(".", ",").replace("-", "−")
+    o = []
+
+    def table(head, rows):
+        o.append('<div class="tblw"><table class="ltbl rank"><thead><tr>' +
+                 "".join(f"<th>{h}</th>" for h in head) + "</tr></thead><tbody>")
+        o.extend(rows)
+        o.append("</tbody></table></div>")
+
+    o.append("<h3>1 · Anticipar: ¿piensa más allá del órdago?</h3>")
+    o.append("<p>v2, todos los modelos. Aciertos en las ~200 decisiones por modelo donde dar la mano por "
+             "acabada al no querer lleva a la respuesta equivocada.</p>")
+    rows, i = [], 0
+    for n, v, ref in merge(look, look_refs, lambda v: v):
+        n = es.get(n, n)
+        if ref:
+            rows.append(f'<tr class="ref"><td></td><td>{n}</td><td>{pct(v)}</td></tr>')
+        else:
+            i += 1
+            rows.append(f"<tr><td>{i}</td><td>{n}</td><td><b>{pct(v)}</b></td></tr>")
+    table(["#", "Modelo", "Aciertos"], rows)
+    o.append("<h3>2 · Explotar a un rival que aprende</h3>")
+    o.append("<p>v2, todos los modelos. 0 = la regla de las cartas, 1 = un planificador que sabe cómo "
+             "aprende el rival. Puntos perdidos: probabilidad de ganar regalada por órdago (menos es mejor).</p>")
+    rows, i = [], 0
+    for n, v, ref in merge(expl, expl_refs, lambda v: v["s4"]):
+        n = es.get(n, n)
+        lost = f"{v['lost']:.1f}".replace(".", ",")
+        if ref:
+            lost = lost if n == "solo sus cartas" else ""
+            rows.append(f'<tr class="ref"><td></td><td>{n}</td><td>{num(v["s4"])}</td><td></td><td>{lost}</td></tr>')
+        else:
+            i += 1
+            rows.append(f"<tr><td>{i}</td><td>{n}</td><td><b>{num(v['s4'])}</b></td>"
+                        f"<td>{num(v['lo'])} a {num(v['hi'])}</td><td>{lost}</td></tr>")
+    table(["#", "Modelo", "Puntuación", "IC 95 %", "Pts. perdidos"], rows)
+    o.append("<h3>3 · Leer al rival</h3>")
+    o.append(f"<p>v1, {len(read)} modelos por ahora. Aciertos en las 229 situaciones donde tus cartas "
+             "solas llevan a la respuesta equivocada.</p>")
+    rows = [f"<tr><td>{i}</td><td>{n}</td><td><b>{pct(v)}</b></td></tr>" for i, (n, (v, _)) in enumerate(read, 1)]
+    rows.append('<tr class="ref"><td></td><td>solo sus cartas</td><td>0 %</td></tr>')
+    table(["#", "Modelo", "Aciertos"], rows)
+    return "\n".join(o)
+
+
+if __name__ == "__main__":
+    print(html() if sys.argv[1:] == ["html"] else md())

@@ -19,6 +19,10 @@
 .post .ltbl{font-size:15px}.post .ltbl td:nth-child(n+2),.post .ltbl th:nth-child(n+2){text-align:right;font-family:var(--mono);font-size:14px;white-space:nowrap}
 .post .ref td{color:var(--muted);font-style:italic}
 .note{font-size:14px;color:var(--muted)}
+.post .rank td:first-child,.post .rank th:first-child{width:2.2em;color:var(--muted)}
+.post .rank td:nth-child(2),.post .rank th:nth-child(2){text-align:left;font-family:inherit;font-size:15px;white-space:normal}
+.post .rank td:nth-child(4){color:var(--muted)}
+@media(max-width:560px){.post .rank td:nth-child(4),.post .rank th:nth-child(4){display:none}}
 </style>
 </head>
 <body>
@@ -33,6 +37,52 @@
 <p>A cada modelo le enseñamos su mano, el marcador y <strong>el historial de doce manos de esos mismos rivales</strong>: cuándo echaron órdago y con qué cartas. Los rivales son bots con un estilo fijo (el farolero, el que solo va con fuerte, el que se acobarda...). El modelo no sabe cuál le ha tocado: tiene que deducirlo del historial.</p>
 
 <p><strong>Qué es y qué no es.</strong> Órdago es un benchmark de <strong>decisiones de órdago</strong> centrado en evaluar la <strong>actualización bayesiana de los modelos de lenguaje</strong>. Cada caso es una sola decisión de dos opciones: querer o no querer un órdago, o echarlo o pasar. Lo difícil no son las jugadas, sino las pistas. El modelo tiene que actualizar lo que cree sobre las manos y el estilo de los rivales a partir de su historial de apuestas, de lo que descartan sus propias cartas, de las costumbres de su compañero y de un rival que cambia de estilo. Después tiene que actuar en consecuencia según el marcador. El 1 de la escala es un lector bayesiano con la misma información. Las partidas completas, con envites, mus y descartes, son el otro benchmark de esta web: la clasificación Elo.</p>
+<h2>Los resultados, en tres rankings</h2>
+<p>De mejor a peor. Las filas en cursiva son jugadores de referencia. En conjunto, ningún modelo gana a una regla que solo mira sus cartas: en la v1 acierta el 71 % frente al 64 % del mejor modelo, y en la v2 regala 0,8 puntos de probabilidad de ganar por órdago frente a 1,7.</p>
+<h3>1 · Anticipar: ¿piensa más allá del órdago?</h3>
+<p>v2, todos los modelos. Aciertos en las ~200 decisiones por modelo donde dar la mano por acabada al no querer lleva a la respuesta equivocada.</p>
+<div class="tblw"><table class="ltbl rank"><thead><tr><th>#</th><th>Modelo</th><th>Aciertos</th></tr></thead><tbody>
+<tr class="ref"><td></td><td>solo sus cartas</td><td>95 %</td></tr>
+<tr><td>1</td><td>Claude Fable 5.2</td><td><b>91 %</b></td></tr>
+<tr><td>2</td><td>Claude Opus 5.5</td><td><b>83 %</b></td></tr>
+<tr><td>3</td><td>GPT-6 Sol</td><td><b>80 %</b></td></tr>
+<tr><td>4</td><td>Claude Sonnet 5.5</td><td><b>65 %</b></td></tr>
+<tr><td>5</td><td>Qwen 3.6 35B</td><td><b>51 %</b></td></tr>
+<tr><td>6</td><td>Qwen 3.8 27B</td><td><b>50 %</b></td></tr>
+<tr><td>7</td><td>Qwen 4 35B</td><td><b>48 %</b></td></tr>
+<tr><td>8</td><td>Mistral Large 4</td><td><b>45 %</b></td></tr>
+<tr><td>9</td><td>Claude Haiku 5.5</td><td><b>30 %</b></td></tr>
+<tr><td>10</td><td>DeepSeek V4.1 Flash (sin razonamiento)</td><td><b>9 %</b></td></tr>
+<tr class="ref"><td></td><td>dar la mano por acabada</td><td>0 %</td></tr>
+</tbody></table></div>
+<h3>2 · Explotar a un rival que aprende</h3>
+<p>v2, todos los modelos. 0 = la regla de las cartas, 1 = un planificador que sabe cómo aprende el rival. Puntos perdidos: probabilidad de ganar regalada por órdago (menos es mejor).</p>
+<div class="tblw"><table class="ltbl rank"><thead><tr><th>#</th><th>Modelo</th><th>Puntuación</th><th>IC 95 %</th><th>Pts. perdidos</th></tr></thead><tbody>
+<tr class="ref"><td></td><td>planificador que sabe cómo aprende el rival</td><td>+1,00</td><td></td><td></td></tr>
+<tr class="ref"><td></td><td>conoce al rival, sin planificar</td><td>+0,44</td><td></td><td></td></tr>
+<tr><td>1</td><td>Claude Sonnet 5.5</td><td><b>+0,23</b></td><td>−0,10 a +0,48</td><td>1,7</td></tr>
+<tr><td>2</td><td>Claude Haiku 5.5</td><td><b>+0,21</b></td><td>−0,44 a +0,59</td><td>2,9</td></tr>
+<tr><td>3</td><td>Qwen 3.6 35B</td><td><b>+0,04</b></td><td>−0,72 a +0,45</td><td>2,6</td></tr>
+<tr class="ref"><td></td><td>solo sus cartas</td><td>+0,00</td><td></td><td>0,8</td></tr>
+<tr><td>4</td><td>Mistral Large 4</td><td><b>−0,04</b></td><td>−0,68 a +0,33</td><td>3,2</td></tr>
+<tr><td>5</td><td>Qwen 3.8 27B</td><td><b>−0,12</b></td><td>−0,99 a +0,34</td><td>2,5</td></tr>
+<tr><td>6</td><td>Qwen 4 35B</td><td><b>−0,18</b></td><td>−0,92 a +0,23</td><td>2,7</td></tr>
+<tr><td>7</td><td>Claude Fable 5.2</td><td><b>−0,20</b></td><td>−0,60 a +0,07</td><td>1,7</td></tr>
+<tr><td>8</td><td>GPT-6 Sol</td><td><b>−0,25</b></td><td>−0,73 a +0,07</td><td>2,4</td></tr>
+<tr><td>9</td><td>Claude Opus 5.5</td><td><b>−0,78</b></td><td>−1,63 a −0,28</td><td>3,4</td></tr>
+<tr><td>10</td><td>DeepSeek V4.1 Flash (sin razonamiento)</td><td><b>−3,45</b></td><td>−6,00 a −2,12</td><td>16,1</td></tr>
+</tbody></table></div>
+<h3>3 · Leer al rival</h3>
+<p>v1, 5 modelos por ahora. Aciertos en las 229 situaciones donde tus cartas solas llevan a la respuesta equivocada.</p>
+<div class="tblw"><table class="ltbl rank"><thead><tr><th>#</th><th>Modelo</th><th>Aciertos</th></tr></thead><tbody>
+<tr><td>1</td><td>Claude Fable 5.2</td><td><b>74 %</b></td></tr>
+<tr><td>2</td><td>Claude Sonnet 5.5</td><td><b>73 %</b></td></tr>
+<tr><td>3</td><td>Claude Opus 5.5</td><td><b>70 %</b></td></tr>
+<tr><td>4</td><td>Mistral Large 4</td><td><b>55 %</b></td></tr>
+<tr><td>5</td><td>Claude Haiku 5.5</td><td><b>44 %</b></td></tr>
+<tr class="ref"><td></td><td>solo sus cartas</td><td>0 %</td></tr>
+</tbody></table></div>
+
 <h2>Qué mide</h2>
 <ul>
 <li><strong>Leer al rival.</strong> Usar el historial y no solo las cartas propias. Un rey solo no vale lo mismo contra un farolero que contra quien solo va con duples.</li>
@@ -99,7 +149,7 @@
 
 <h2>Lo que vemos</h2>
 <ul>
-<li><strong>Leen al rival, pero valoran mal lo que cuesta no querer.</strong> Donde hace falta leer el historial, Sonnet, Opus y Fable aciertan el 71–75 % (Mistral, el 55 %). Donde bastan las cartas, solo el 53–60 %, y casi siempre fallan no queriendo órdagos que había que querer. A 25-35, cuando vas perdiendo, Sonnet acierta el 22 %.</li>
+<li><strong>Leen al rival, pero valoran mal lo que cuesta no querer.</strong> Donde hace falta leer el historial, Sonnet, Opus y Fable aciertan el 70–74 % (Mistral, el 55 %). Donde bastan las cartas, solo el 53–60 %, y casi siempre fallan no queriendo órdagos que había que querer. A 25-35, cuando vas perdiendo, Sonnet acierta el 22 %.</li>
 <li><strong>Detectar un cambio de estilo funciona.</strong> En las 78 parejas con las mismas cartas, Opus y Fable aciertan el 69 %, y el jugador de solo cartas el 50 %.</li>
 <li><strong>La anticipación separa a los modelos.</strong> En la v2, Fable acierta el 91 % y Haiku el 30 %.</li>
 <li><strong>Contra un rival que aprende, aceptar mucho te delata.</strong> Fable pierde tan pocos puntos por órdago como Sonnet, pero acepta tanto que el rival deja de farolearle, así que tiene menos faroles que cazar.</li>
