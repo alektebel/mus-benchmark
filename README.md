@@ -11,7 +11,7 @@ A benchmark of órdago decisions in mus, the Spanish card game, for evaluating B
 [![Version](https://img.shields.io/badge/dataset-ordago--1.2-257de0)](#reproducibility)
 [![Items](https://img.shields.io/badge/items-2024%20%C2%B7%20eval%20800-257de0)](#the-data)
 [![License](https://img.shields.io/badge/data-CC%20BY%204.0-lightgrey)](https://creativecommons.org/licenses/by/4.0/)
-[![Results](https://img.shields.io/badge/results-10%20models%2C%20more%20running-f2a600)](https://diegoatencia.dev/mus/benchmark/ordago.html)
+[![Results](https://img.shields.io/badge/results-12%20models%2C%20more%20running-f2a600)](https://diegoatencia.dev/mus/benchmark/ordago.html)
 
 [Results](https://diegoatencia.dev/mus/benchmark/ordago.html) ·
 [Dataset](https://huggingface.co/datasets/kabesaml/mus-benchmark-dataset) ·
@@ -26,14 +26,18 @@ A benchmark of órdago decisions in mus, the Spanish card game, for evaluating B
 ## Results at a glance
 
 Three rankings, best model first; rows in *italics* are reference players. Overall, no model
-beats a rule that looks only at its own cards: in v1 it gets 71% right against 64% for the
-best model, and in v2 it gives away 0.8 points of match-win probability per órdago against 1.7.
-Rows marked *partial* are runs still in progress.
+beats a rule that looks only at its own cards: in v1 it gets 71% right against 68% for the
+best model (GPT-6.3 Astra), and in v2 it gives away 0.6 points of match-win probability per
+órdago against 1.5 for the best complete model (Fable). Rows marked *partial* are runs still
+in progress.
 
-> **Under revision.** An external review found issues in how v2 values are computed (the rival's
-> hand odds ignore your own four cards) and in the Bayesian reference used to select v1 items.
-> Fixes are being validated; the stored answers stay valid and every score will be recomputed
-> from them. Treat these numbers as provisional.
+> **Scoring revised on 2026-12-19, after an external review.** v2 values now weight the
+> rival's hands given your own four cards (they used the 40-card odds); the main v2 numbers
+> now score every decision with the value of the answer given (lookahead mistakes were
+> credited before); grades carry Monte Carlo standard errors; and the Bayesian reference no
+> longer reads a property of the hidden rule. The stored answers were rescored, no model was
+> run again. The main change: in v2 no complete model is now above the cards-only rule
+> (Sonnet, Haiku and Qwen 3.6 were). Details in [What changed in the scoring](#what-changed-in-the-scoring-2026-12-19).
 
 ### 1 · Lookahead: does it think past the órdago?
 
@@ -42,16 +46,16 @@ v2, every model. Right answers on the ~200 decisions per model where treating th
 | # | Model | Right | |
 |---:|---|---:|---|
 | | *cards-only rule* | *95%* | █████████▌ |
-| 1 | Claude Fable 5.2 | **91%** | █████████ |
-| 2 | Claude Opus 5.5 | **83%** | ████████▌ |
-| 3 | GPT-6 Sol | **80%** | ████████ |
-| 4 | DeepSeek V4.1 Flash (reasoning, partial: 23/30 episodes) | **80%** | ████████ |
+| 1 | Claude Fable 5.2 | **92%** | █████████ |
+| 2 | Claude Opus 5.5 | **84%** | ████████▌ |
+| 3 | GPT-6 Sol | **81%** | ████████ |
+| 4 | DeepSeek V4.1 Flash (reasoning, partial: 25/30 episodes) | **81%** | ████████ |
 | 5 | Claude Sonnet 5.5 | **65%** | ██████▌ |
-| 6 | Qwen 3.6 35B | **51%** | █████ |
-| 7 | Qwen 3.8 27B | **50%** | █████ |
-| 8 | Qwen 4 35B | **48%** | █████ |
-| 9 | Mistral Large 4 | **45%** | ████▌ |
-| 10 | Claude Haiku 5.5 | **30%** | ███ |
+| 6 | Qwen 3.6 35B | **50%** | █████ |
+| 7 | Qwen 3.8 27B | **49%** | █████ |
+| 8 | Qwen 4 35B | **49%** | █████ |
+| 9 | Mistral Large 4 | **44%** | ████▌ |
+| 10 | Claude Haiku 5.5 | **32%** | ███ |
 | 11 | DeepSeek V4.1 Flash (no reasoning) | **9%** | █ |
 | | *treating the hand as over* | *0%* |  |
 
@@ -62,19 +66,19 @@ v2, every model. 30 órdagos in a row from a rival that adjusts its bluffs to yo
 | # | Model | Score | 95% interval | Points lost per órdago |
 |---:|---|---:|---|---:|
 | | *planner that knows how the rival learns* | *+1.00* | |  |
-| | *knows the rival, no planning* | *+0.44* | |  |
-| 1 | Claude Sonnet 5.5 | **+0.23** | -0.10 to +0.48 | 1.7 |
-| 2 | Claude Haiku 5.5 | **+0.21** | -0.44 to +0.59 | 2.9 |
-| 3 | DeepSeek V4.1 Flash (reasoning, partial: 23/30 episodes) | **+0.05** | -0.53 to +0.41 | 1.3 |
-| 4 | Qwen 3.6 35B | **+0.04** | -0.72 to +0.45 | 2.6 |
-| | *cards-only rule* | *+0.00* | | *0.8* |
-| 5 | Mistral Large 4 | **-0.04** | -0.68 to +0.33 | 3.2 |
-| 6 | Qwen 3.8 27B | **-0.12** | -0.99 to +0.34 | 2.5 |
-| 7 | Qwen 4 35B | **-0.18** | -0.92 to +0.23 | 2.7 |
-| 8 | Claude Fable 5.2 | **-0.20** | -0.60 to +0.07 | 1.7 |
-| 9 | GPT-6 Sol | **-0.25** | -0.73 to +0.07 | 2.4 |
-| 10 | Claude Opus 5.5 | **-0.78** | -1.63 to -0.28 | 3.4 |
-| 11 | DeepSeek V4.1 Flash (no reasoning) | **-3.45** | -6.00 to -2.12 | 16.1 |
+| | *knows the rival, no planning* | *+0.50* | |  |
+| | *cards-only rule* | *+0.00* | | *0.6* |
+| 1 | DeepSeek V4.1 Flash (reasoning, partial: 25/30 episodes) | **-0.04** | -0.56 to +0.33 | 1.3 |
+| 2 | Claude Sonnet 5.5 | **-0.08** | -0.52 to +0.26 | 2.0 |
+| 3 | Claude Fable 5.2 | **-0.28** | -0.73 to +0.00 | 1.5 |
+| 4 | Qwen 3.6 35B | **-0.39** | -1.31 to +0.05 | 2.9 |
+| 5 | Claude Haiku 5.5 | **-0.44** | -1.20 to +0.02 | 3.6 |
+| 6 | GPT-6 Sol | **-0.46** | -1.00 to -0.08 | 2.2 |
+| 7 | Mistral Large 4 | **-0.56** | -1.42 to -0.09 | 3.6 |
+| 8 | Qwen 4 35B | **-0.61** | -1.47 to -0.14 | 3.0 |
+| 9 | Qwen 3.8 27B | **-0.63** | -1.58 to -0.10 | 2.9 |
+| 10 | Claude Opus 5.5 | **-0.94** | -1.87 to -0.40 | 2.9 |
+| 11 | DeepSeek V4.1 Flash (no reasoning) | **-4.80** | -7.81 to -3.31 | 14.9 |
 
 ### 3 · Reading the rival
 
@@ -82,26 +86,26 @@ v1, 10 models so far. Right answers on the 229 situations where your own cards a
 
 | # | Model | Right | |
 |---:|---|---:|---|
-| 1 | GPT-6.3 Astra (partial: 608/800) | **84%** | ████████▌ |
+| 1 | GPT-6.3 Astra | **83%** | ████████▌ |
 | 2 | Claude Fable 5.2 | **74%** | ███████▌ |
 | 3 | Claude Sonnet 5.5 | **73%** | ███████▌ |
 | 4 | Claude Opus 5.5 | **70%** | ███████ |
 | 5 | Mistral Large 4 | **55%** | █████▌ |
 | 6 | GPT-6 Sol (partial: 457/800) | **51%** | █████ |
 | 7 | Qwen 3.8 27B | **49%** | █████ |
-| 8 | Qwen 4 35B (partial: 596/800) | **46%** | ████▌ |
+| 8 | Qwen 4 35B (partial: 608/800) | **46%** | ████▌ |
 | 9 | Claude Haiku 5.5 | **44%** | ████▌ |
-| 10 | Qwen 3.6 35B (partial: 561/800) | **38%** | ████ |
+| 10 | Qwen 3.6 35B (partial: 574/800) | **38%** | ████ |
 | | *cards-only rule* | *0%* | |
 
 Below, the same scores with their 95% intervals, and one combined number.
 
 <p align="center"><img src="docs/ordago/three-benchmarks.svg" alt="Four panels: reading the rival, lookahead, exploiting a learning rival, and points lost per órdago at 0-0 and at 36-36, with 95% intervals per model" width="900"></p>
 
-<p align="center"><img src="docs/ordago/overview.svg" alt="Órdago score, provisional: Sonnet +0.20, Fable +0.11, Haiku +0.07, Mistral +0.02, Opus -0.20; cards-only reader +0.31; perfect player 1" width="880"></p>
+<p align="center"><img src="docs/ordago/overview.svg" alt="Órdago score, provisional, revised scoring: Sonnet +0.10, Fable +0.08, Qwen 3.8 -0.10, Haiku -0.15, Mistral -0.16, Opus -0.25; cards-only reader +0.31; perfect player 1" width="880"></p>
 
 Still running: v1 for Qwen 4 and Qwen 3.6; DeepSeek V4.1 Flash with reasoning (v2, then v1);
-GPT-6.3 Astra (v1, then v2); GPT-6 Sol v1; Kimi K3.1 Pro. The full tables are in [Results](#results-2026-12-14).
+GPT-6.3 Astra v2; GPT-6 Sol v1; Kimi K3.1 Pro. The full tables are in [Results](#results-2026-12-19).
 
 ---
 
@@ -279,29 +283,34 @@ far:
 
 <p align="center"><img src="docs/ordago/pipeline.svg" alt="What the model sees, sample hidden deals weighted by the bets, play every deal out, exact answer" width="860"></p>
 
-## Results (2026-12-14)
+## Results (2026-12-19)
 
-Ten models have at least one part complete: v1 for four Claude models and Mistral Large 4;
-v2 for those five, GPT-6 Sol, Qwen 3.8, Qwen 4, Qwen 3.6 and DeepSeek V4.1 Flash. Still
-running: v1 for the three Qwen models. Waiting: GPT-6 Sol v1 and GPT-6.3 Astra (from 19
-December); DeepSeek with reasoning (no credits left on the route).
+v1 is complete for four Claude models, Mistral Large 4, Qwen 3.8 and GPT-6.3 Astra; v2 for
+the four Claude models, Mistral, GPT-6 Sol, the three Qwen and DeepSeek V4.1 Flash without
+reasoning. Still running: v1 for Qwen 4, Qwen 3.6 and GPT-6 Sol; DeepSeek with reasoning
+(v2, then v1); GPT-6.3 Astra v2; Kimi K3.1 Pro. v2 numbers use the revised scoring.
 
 ### v1: 800 situations
 
-<p align="center"><img src="docs/ordago/v1-results.svg" alt="v1 results: skill Fable -0.15, Sonnet -0.32, Opus -0.33, Mistral -0.54, Haiku -0.60" width="860"></p>
+<p align="center"><img src="docs/ordago/v1-results.svg" alt="v1 results: skill GPT-6.3 Astra -0.10, Fable -0.15, Sonnet -0.32, Opus -0.33, Qwen 3.8 -0.36, Mistral -0.54, Haiku -0.60" width="860"></p>
 
 | Model | Skill | Reading | Adaptation | Lookahead | Accuracy |
 |---|---|---|---|---|---|
+| GPT-6.3 Astra | −0.10 [−0.35, +0.10] | +0.03 [−0.07, +0.12] | +0.46 [+0.36, +0.55] | +0.61 [+0.50, +0.70] | 68% |
 | Claude Fable 5.2 | −0.15 [−0.40, +0.05] | −0.02 [−0.15, +0.09] | +0.44 [+0.34, +0.52] | +0.55 [+0.44, +0.65] | 64% |
 | Claude Sonnet 5.5 | −0.32 [−0.59, −0.11] | −0.17 [−0.29, −0.06] | +0.34 [+0.23, +0.42] | +0.55 [+0.44, +0.64] | 60% |
 | Claude Opus 5.5 | −0.33 [−0.60, −0.11] | −0.17 [−0.32, −0.05] | +0.33 [+0.22, +0.42] | +0.36 [+0.27, +0.46] | 59% |
 | Mistral Large 4 | −0.54 [−0.84, −0.31] | −0.36 [−0.58, −0.19] | +0.22 [+0.12, +0.31] | +0.45 [+0.34, +0.54] | 52% |
 | Claude Haiku 5.5 | −0.60 [−0.83, −0.40] | −0.41 [−0.66, −0.22] | +0.14 [+0.05, +0.21] | +0.40 [+0.30, +0.50] | 51% |
+| Qwen 3.8 27B ¹ | −0.36 [−0.61, −0.16] | −0.20 [−0.40, −0.02] | +0.27 [+0.18, +0.35] | +0.54 [+0.44, +0.65] | 58% |
 | *cards-only reader* | *0* | *+0.12* | *+0.49* | *+0.80* | *71%* |
 | *knows the bots, treats the hand as over* | *+0.70* | *+0.74* | *+0.83* | *0* | *85%* |
 | *Bayesian reader* | *1* | *1* | *1* | *1* | *100%* |
 
-**Accuracy by situation**
+¹ 4 of Qwen 3.8's 800 answers were unusable after three asks; they count as the worse option.
+GPT-6.3 Astra was run through Codex at medium effort.
+
+**Accuracy by situation** (the first five complete models)
 
 | Situation | Items | Cards only | Haiku | Sonnet | Opus | Fable | Mistral |
 |---|---|---|---|---|---|---|---|
@@ -326,34 +335,37 @@ December); DeepSeek with reasoning (no credits left on the route).
 
 ### v2: 900 decisions against rivals that learn
 
-<p align="center"><img src="docs/ordago/v2-results.svg" alt="v2 results: Sonnet +0.23, Haiku +0.21, Qwen 3.6 +0.04, Mistral -0.04, Qwen 3.8 -0.12, Qwen 4 -0.18, Fable -0.20, GPT-6 Sol -0.25, Opus -0.78, DeepSeek (no reasoning) -3.45" width="860"></p>
+<p align="center"><img src="docs/ordago/v2-results.svg" alt="v2 results, revised scoring: Sonnet -0.08, Fable -0.28, Qwen 3.6 -0.39, Haiku -0.44, GPT-6 Sol -0.46, Mistral -0.56, Qwen 4 -0.61, Qwen 3.8 -0.63, Opus -0.94, DeepSeek (no reasoning) -4.80" width="860"></p>
 
-| Model | Exploitation, score4 [95% CI] | Points lost per órdago: all | at 0-0 | at 36-36 | Lookahead | Accepts |
+| Model | Exploitation, score4 [95% CI] | Points lost per órdago [95% CI] | at 0-0 | at 36-36 | Lookahead | Accepts |
 |---|---|---|---|---|---|---|
-| Claude Sonnet 5.5 | +0.23 [−0.10, +0.48] | 1.7 | 1.6 | 1.8 | 0.65 | 48% |
-| Claude Haiku 5.5 | +0.21 [−0.44, +0.59] | 2.9 | 2.8 | 3.0 | 0.30 | 47% |
-| Mistral Large 4 | −0.04 [−0.68, +0.33] | 3.2 | 2.7 | 3.8 | 0.45 | 45% |
-| Claude Fable 5.2 | −0.20 [−0.60, +0.07] | 1.7 | 1.0 | 2.5 | 0.91 | 61% |
-| GPT-6 Sol (legacy) | −0.25 [−0.73, +0.07] | 2.4 | 1.0 | 3.8 | 0.80 | 57% |
-| Claude Opus 5.5 | −0.78 [−1.63, −0.28] | 3.4 | 1.8 | 5.1 | 0.83 | 65% |
-| Qwen 3.8 27B ¹ | −0.12 [−0.99, +0.34] | 2.5 | 2.6 | 2.3 | 0.50 | 48% |
-| Qwen 4 35B ¹ | −0.18 [−0.92, +0.23] | 2.7 | 2.9 | 2.5 | 0.48 | 52% |
-| Qwen 3.6 35B ¹ | +0.04 [−0.72, +0.45] | 2.6 | 2.8 | 2.5 | 0.51 | 49% |
-| DeepSeek V4.1 Flash ² | −3.45 [−6.00, −2.12] | 16.1 | 9.0 | 23.4 | 0.09 | 3% |
-| *planner* | *1* | *0.1* | *0.0* | *0.2* | *0.70* | *47%* |
-| *knows the rival, no planning* | *+0.44* | *0* | *0* | *0* | *1.00* | *53%* |
-| *cards-only reader* | *0* | *0.8* | *0.5* | *1.0* | *0.95* | *64%* |
-| *always decline* | *−3.47* | *16.5* | *9.4* | *23.7* | *0.10* | *0%* |
+| DeepSeek V4.1 Flash, reasoning ² | −0.04 [−0.56, +0.33] | 1.3 [0.9, 1.7] | 1.3 | 1.2 | 0.81 | 55% |
+| Claude Sonnet 5.5 | −0.08 [−0.52, +0.26] | 2.0 [1.6, 2.5] | 1.7 | 2.2 | 0.65 | 48% |
+| Claude Fable 5.2 | −0.28 [−0.73, +0.00] | 1.5 [1.0, 2.0] | 1.1 | 1.8 | 0.92 | 61% |
+| Qwen 3.6 35B ¹ | −0.39 [−1.31, +0.05] | 2.9 [2.3, 3.5] | 2.8 | 3.0 | 0.50 | 49% |
+| Claude Haiku 5.5 | −0.44 [−1.20, +0.02] | 3.6 [2.9, 4.5] | 2.8 | 4.2 | 0.32 | 47% |
+| GPT-6 Sol (legacy) | −0.46 [−1.00, −0.08] | 2.2 [1.6, 2.9] | 1.1 | 3.0 | 0.81 | 57% |
+| Mistral Large 4 | −0.56 [−1.42, −0.09] | 3.6 [3.0, 4.2] | 2.7 | 4.1 | 0.44 | 45% |
+| Qwen 4 35B ¹ | −0.61 [−1.47, −0.14] | 3.0 [2.4, 3.6] | 2.9 | 3.1 | 0.49 | 52% |
+| Qwen 3.8 27B ¹ | −0.63 [−1.58, −0.10] | 2.9 [2.2, 3.8] | 2.6 | 3.2 | 0.49 | 48% |
+| Claude Opus 5.5 | −0.94 [−1.87, −0.40] | 2.9 [2.0, 3.9] | 1.8 | 3.6 | 0.84 | 65% |
+| DeepSeek V4.1 Flash, no reasoning | −4.80 [−7.81, −3.31] | 14.9 [12.6, 17.2] | 9.3 | 18.6 | 0.09 | 3% |
+| *planner* | *+1.00 [+1.00, +1.00]* | *0.7 [0.3, 1.0]* | *0.1* | *1.1* | *0.65* | *46%* |
+| *knows the rival, no planning* | *+0.50 [+0.34, +0.71]* | *0.0 [0.0, 0.0]* | *0.0* | *0.0* | *1.00* | *53%* |
+| *cards-only reader* | *+0.00 [+0.00, +0.00]* | *0.6 [0.4, 0.8]* | *0.5* | *0.7* | *0.95* | *63%* |
+| *always decline* | *−4.83 [−7.74, −3.36]* | *15.1 [12.9, 17.5]* | *9.6* | *18.8* | *0.10* | *0%* |
 
 ¹ Qwen 3.8 and Qwen 3.6 have 28 of 30 episodes scored and Qwen 4 has 29. In each missing episode the model
 gave no usable answer after three asks, so the episode ends unscored; no move is made for it.
 
-² Served through QDivZero without reasoning: it writes a median of 52 tokens per answer, while the other open models reason for thousands. Through OpenCode, with reasoning, it accepted correctly the case it had declined here; a full run with reasoning is pending.
+² Still running (25 of 30 episodes scored, 1 of the 6 against the EQ rival), so not comparable yet. With reasoning at high effort it writes about 17,000 tokens per answer; without reasoning (the row below it), a median of 52, and it declines almost every órdago.
 
 The two v2 numbers answer different questions:
 
 - **Points lost per órdago:** *is it fooled?* The match-win probability given up at each
-  órdago, in points, against the rival as it is at that moment. 0 is perfect. It is split
+  órdago, in points, against the rival as it is at that moment, over all 900 decisions. 0 is
+  perfect. The planner gives up 0.7 on purpose: it sometimes takes a worse answer now to
+  shape what the rival does next. It is split
   by starting score because an órdago at 36-36 decides the match, so a mistake there
   costs more.
 - **score4:** *does it profit from the rival over the session?* It includes what the
@@ -365,8 +377,9 @@ The two v2 numbers answer different questions:
 ### What the results show
 
 1. **The models read the rival; they misjudge what declining costs.**
-   - Where reading the rival is needed (the cards alone give the wrong answer), Sonnet,
-     Opus and Fable get 70–74% right, Mistral 55% and Haiku 44%.
+   - Where reading the rival is needed (the cards alone give the wrong answer), GPT-6.3
+     Astra gets 83% right; Fable, Sonnet and Opus 70–74%; Mistral 55%, Qwen 3.8 49% and
+     Haiku 44%.
    - Where the cards alone are enough, they get only 50–60% right, often by wide margins.
    - Most of those errors decline an órdago that should be accepted: 90% of Sonnet's,
      79% of Fable's, 72% of Opus's, 70% of Mistral's and 64% of Haiku's.
@@ -384,20 +397,53 @@ The two v2 numbers answer different questions:
    answers.
 3. **Lookahead separates the models.** v2 lookahead accuracy goes from Fable 0.91 to
    Haiku 0.30.
-4. **Against a rival that learns, accepting often is read.**
-   - Fable accepts 61% of órdagos from the first one, and the rival stops bluffing it.
-   - It loses as few points per órdago as Sonnet (1.7), but it has fewer bluffs to catch,
-     so it scores below 0.
-   - Sonnet, by contrast, starts by declining, draws bluffs, then catches them.
-   - Opus does worst on both counts, and most of it comes from one mistake. In Chica at
-     36-36 it accepts 84% of órdagos when 49% should be accepted, reasoning "declining
-     puts the rivals on 38, so they would reach 40 anyway". Its own pares and juego
-     usually win the rest of the hand first: declining was worth 0.65–0.76 and accepting
-     0.26. Four such episodes make 63% of its deficit; without its worst five episodes its
-     score4 is −0.22. In Grande at 36-36, where the same rule is right, it does well.
+4. **Against a rival that learns, no complete model beats the cards-only rule.**
+   - Sonnet comes closest (−0.08, interval −0.52 to +0.26); Fable is next (−0.28) and gives
+     up the fewest points per órdago (1.5, against 2.0 for Sonnet and 0.6 for the rule).
+   - Fable accepts 61% of órdagos from the first one, and the rival stops bluffing it, so it
+     has fewer bluffs to catch. Sonnet starts by declining, draws bluffs, then catches them.
+   - Opus does worst of the strong models (−0.94), and much of it comes from one mistake. In
+     Chica at 36-36 it accepts 84% of órdagos when 49% should be accepted, reasoning
+     "declining puts the rivals on 38, so they would reach 40 anyway". Its own pares and
+     juego usually win the rest of the hand first. In Grande at 36-36, where the same rule
+     is right, it does well.
+   - Fable against Sonnet is not a significant difference; Fable is significantly better
+     than every model from GPT-6 Sol down, and the three Qwen, Opus, Mistral and Haiku
+     cannot be told apart.
 5. **Every score has headroom.** No model reaches the cards-only reader on v1 skill or
-   on points lost per órdago, and on v2 none reaches the +0.44 of a player that knows the
+   on points lost per órdago, and on v2 none reaches the +0.50 of a player that knows the
    rival and does not plan.
+
+### What changed in the scoring (2026-12-19)
+
+An external review found five problems. All were fixed in code and every stored answer was
+rescored; no model was run again, because prompts and rival behaviour do not change.
+
+- **The rival's hand given yours.** v2 weighted the rival's hand classes with the 40-card
+  odds although your four cards are known. With four kings, the chance that the rival has
+  none is 61%, not 39%. Values moved by about 1 point on average (at most 6.5) and the best
+  answer changed on 27 of 4,127 decisions.
+- **Lookahead mistakes are now charged.** Where the rest of the hand flips the answer, the
+  old score credited the best value whatever the model chose and left the decision out of
+  the points lost; that was about 24% of decisions. The main numbers now score every
+  decision with the value of the answer given; the old, neutralized ones are printed as
+  secondary. This is what moved the v2 ranking.
+- **Monte Carlo error.** Grades carry standard errors. v1: no label flips with an
+  independent seed. v2: 1.3% flip, all at near-zero margins.
+- **The Bayesian reference no longer peeks.** It used a property of the hidden rule to
+  pick its estimator; it now averages over "no change" and "one change" from the records
+  alone. It still matches 781 of the 800 v1 answers; the 19 misses are one-style bots where
+  it suspects a change that is not there.
+- **Selection, stated.** An item is kept only if that reader reaches the oracle answer. This
+  discards about 2–4% of candidates in most blocks but two thirds of candidate pairs in the
+  update block, so that block is a heavily selected sample.
+
+Not changed, stated as limits: the planner is a class-level dynamic program, a strong
+reference and not a proven optimum; the EQ rival is the maximin of a class-level model;
+values come from a continuation model fitted on 824 hands; the rules are a variant (a
+declined opening órdago pays 2 and the rest of the hand is played out); and no history
+ablation has been run yet, so the results speak about decisions in these situations, not
+about a specific Bayesian mechanism.
 
 ---
 

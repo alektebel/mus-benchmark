@@ -12,20 +12,25 @@ OUT = Path(__file__).resolve().parent.parent / "docs" / "ordago"
 BLUE, GRAY, INK, MUTED, GRID, BG = "#257de0", "#7d848c", "#191919", "#666666", "#e6e8eb", "#ffffff"
 FONT = 'font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif"'
 
-# v2 (arms-1.1): name, score4, CI low, CI high, lookahead accuracy
-V2 = [("Claude Sonnet 5.5", .23, -.10, .48, .65), ("Claude Haiku 5.5", .21, -.44, .59, .30),
-      ("Qwen 3.6 35B", .04, -.72, .45, .51),
-      ("Mistral Large 4", -.04, -.68, .33, .45),
-      ("Qwen 3.8 27B", -.12, -.99, .34, .50), ("Qwen 4 35B", -.18, -.92, .23, .48),
-      ("Claude Fable 5.2", -.20, -.60, .07, .91),
-      ("GPT-6 Sol (legacy)", -.25, -.73, .07, .80), ("Claude Opus 5.5", -.78, -1.63, -.28, .83),
-      ("DeepSeek (no reasoning)", -3.45, -6.00, -2.12, .09)]
+# v2 (arms-1.1 answers, corrected scoring 2026-12-19): name, score4, CI low, CI high, lookahead accuracy
+V2 = [("Claude Sonnet 5.5", -.08, -.52, .26, .65),
+      ("Claude Fable 5.2", -.28, -.73, .00, .92),
+      ("Qwen 3.6 35B", -.39, -1.31, .05, .50),
+      ("Claude Haiku 5.5", -.44, -1.20, .02, .32),
+      ("GPT-6 Sol (legacy)", -.46, -1.00, -.08, .81),
+      ("Mistral Large 4", -.56, -1.42, -.09, .44),
+      ("Qwen 4 35B", -.61, -1.47, -.14, .49),
+      ("Qwen 3.8 27B", -.63, -1.58, -.10, .49),
+      ("Claude Opus 5.5", -.94, -1.87, -.40, .84),
+      ("DeepSeek (no reasoning)", -4.80, -7.81, -3.31, .09)]
 # v1 (ordago-1.2, eval800): name, [(score, CI low, CI high) for skill, reading, adaptation, lookahead]
 V1 = [("Claude Fable 5.2", [(-.15, -.40, .05), (-.02, -.15, .09), (.44, .34, .52), (.55, .44, .65)]),
       ("Claude Sonnet 5.5", [(-.32, -.59, -.11), (-.17, -.29, -.06), (.34, .23, .42), (.55, .44, .64)]),
       ("Claude Opus 5.5", [(-.33, -.60, -.11), (-.17, -.32, -.05), (.33, .22, .42), (.36, .27, .46)]),
       ("Claude Haiku 5.5", [(-.60, -.83, -.40), (-.41, -.66, -.22), (.14, .05, .21), (.40, .30, .50)]),
-      ("Mistral Large 4", [(-.54, -.84, -.31), (-.36, -.58, -.19), (.22, .12, .31), (.45, .34, .54)])]
+      ("Mistral Large 4", [(-.54, -.84, -.31), (-.36, -.58, -.19), (.22, .12, .31), (.45, .34, .54)]),
+      ("Qwen 3.8 27B", [(-.36, -.61, -.16), (-.20, -.40, -.02), (.27, .18, .35), (.54, .44, .65)]),
+      ("GPT-6.3 Astra", [(-.10, -.35, .10), (.03, -.07, .12), (.46, .36, .55), (.61, .50, .70)])]
 V1_CARDS = [0, .12, .49, .80]          # the cards-only reader on each v1 score
 V1_NAMES = ["Skill", "Reading", "Adaptation", "Lookahead"]
 
@@ -129,9 +134,12 @@ if __name__ == "__main__":
 #   reading   v1 reading score    (0 = naive frequency count, 1 = Bayesian reader)
 #   lookahead v1 lookahead score  (0 = treats the hand as over, 1 = Bayesian reader)
 #   exploit   v2 score4           (0 = cards-only reader, 1 = planner)
-OVERVIEW = [("Claude Sonnet 5.5", -.17, .55, .23), ("Claude Fable 5.2", -.02, .55, -.20),
-            ("Claude Haiku 5.5", -.41, .40, .21), ("Mistral Large 4", -.36, .45, -.04),
-            ("Claude Opus 5.5", -.17, .36, -.78)]
+OVERVIEW = [("Claude Sonnet 5.5", -.17, .55, -.08),
+            ("Claude Fable 5.2", -.02, .55, -.28),
+            ("Qwen 3.8 27B", -.20, .54, -.63),
+            ("Claude Haiku 5.5", -.41, .40, -.44),
+            ("Mistral Large 4", -.36, .45, -.56),
+            ("Claude Opus 5.5", -.17, .36, -.94)]
 OVERVIEW_REFS = [("Cards-only reader", .12, .80, 0.0), ("Perfect player", 1, 1, 1)]
 CAPS = [("Reading the rival", "#257de0"), ("Lookahead", "#f47230"), ("Exploiting a learning rival", "#00b894")]
 
@@ -218,40 +226,37 @@ if __name__ == "__main__":
 # the cards-only reader (exact odds from its own cards, rivals treated as random).
 THREE_MODELS = ["Claude Sonnet 5.5", "Claude Fable 5.2", "Claude Haiku 5.5", "Claude Opus 5.5",
                 "Mistral Large 4", "GPT-6 Sol (legacy)", "Qwen 3.8 27B", "Qwen 4 35B", "Qwen 3.6 35B",
-                "DeepSeek (no reasoning)"]
+                "DeepSeek (no reasoning)", "GPT-6.3 Astra"]
 CARDS_ROW = "Cards-only reader"
 THREE = [
     ("Reading the rival", "v1 · higher is better", (-1, 1),
      {"Claude Fable 5.2": (-.02, -.15, .09), "Claude Sonnet 5.5": (-.17, -.29, -.06),
       "Claude Opus 5.5": (-.17, -.32, -.05), "Claude Haiku 5.5": (-.41, -.66, -.22),
-      "Mistral Large 4": (-.36, -.58, -.19), CARDS_ROW: (.12,)},
+      "Mistral Large 4": (-.36, -.58, -.19), "Qwen 3.8 27B": (-.20, -.40, -.02),
+      "GPT-6.3 Astra": (.03, -.07, .12), CARDS_ROW: (.12,)},
      [(0, "counts freq."), (1, "Bayesian")]),
     ("Lookahead", "v1 · higher is better", (-.2, 1),
      {"Claude Fable 5.2": (.55, .44, .65), "Claude Sonnet 5.5": (.55, .44, .64),
       "Claude Opus 5.5": (.36, .27, .46), "Claude Haiku 5.5": (.40, .30, .50),
-      "Mistral Large 4": (.45, .34, .54), CARDS_ROW: (.80,)},
+      "Mistral Large 4": (.45, .34, .54), "Qwen 3.8 27B": (.54, .44, .65),
+      "GPT-6.3 Astra": (.61, .50, .70), CARDS_ROW: (.80,)},
      [(0, "hand over"), (1, "Bayesian")]),
     ("Exploiting a learning rival", "v2 · higher is better", (-1.8, 1.1),
-     {"Claude Sonnet 5.5": (.23, -.10, .48), "Claude Haiku 5.5": (.21, -.44, .59),
-      "Mistral Large 4": (-.04, -.68, .33), "Claude Fable 5.2": (-.20, -.60, .07),
-      "GPT-6 Sol (legacy)": (-.25, -.73, .07), "Claude Opus 5.5": (-.78, -1.63, -.28),
-      "Qwen 3.8 27B": (-.12, -.99, .34), "Qwen 4 35B": (-.18, -.92, .23),
-      "Qwen 3.6 35B": (.04, -.72, .45),
-      "DeepSeek (no reasoning)": (-3.45, -6.00, -2.12), CARDS_ROW: (0,)},
-     [(.44, "knows rival"), (1, "planner")]),
+     {"Claude Sonnet 5.5": (-.08, -.52, .26), "Claude Fable 5.2": (-.28, -.73, .00), "Qwen 3.6 35B": (-.39, -1.31, .05), "Claude Haiku 5.5": (-.44, -1.20, .02), "GPT-6 Sol (legacy)": (-.46, -1.00, -.08), "Mistral Large 4": (-.56, -1.42, -.09), "Qwen 4 35B": (-.61, -1.47, -.14), "Qwen 3.8 27B": (-.63, -1.58, -.10), "Claude Opus 5.5": (-.94, -1.87, -.40), "DeepSeek (no reasoning)": (-4.80, -7.81, -3.31), CARDS_ROW: (0,)},
+     [(.50, "knows rival"), (1, "planner")]),
 ]
 # v2 points of match-win probability lost per órdago: (0-0, lo, hi), (36-36, lo, hi)
-LOSS = {"Claude Sonnet 5.5": ((1.61, 1.10, 2.11), (1.79, 1.01, 2.74)),
-        "Claude Fable 5.2": ((1.01, .54, 1.53), (2.50, 1.60, 3.43)),
-        "Claude Haiku 5.5": ((2.78, 2.19, 3.43), (2.98, 1.94, 4.14)),
-        "Claude Opus 5.5": ((1.84, 1.47, 2.14), (5.14, 3.05, 7.05)),
-        "Mistral Large 4": ((2.69, 1.92, 3.47), (3.82, 2.91, 4.86)),
-        "GPT-6 Sol (legacy)": ((1.04, .59, 1.52), (3.77, 2.55, 5.08)),
-        "Qwen 3.8 27B": ((2.64, 2.07, 3.31), (2.34, 1.01, 4.25)),
-        "Qwen 4 35B": ((2.92, 2.08, 3.90), (2.49, 1.64, 3.60)),
-        "Qwen 3.6 35B": ((2.82, 2.22, 3.46), (2.47, 1.50, 3.68)),
-        "DeepSeek (no reasoning)": ((9.03, 7.95, 10.23), (23.37, 20.57, 26.22)),
-        CARDS_ROW: ((.50,), (1.02,))}
+LOSS = {"Claude Sonnet 5.5": ((1.66, 1.15, 2.16), (2.21, 1.55, 2.95)),
+        "Claude Fable 5.2": ((1.05, 0.57, 1.61), (1.75, 1.05, 2.54)),
+        "Qwen 3.6 35B": ((2.79, 2.18, 3.43), (3.01, 2.11, 3.94)),
+        "Claude Haiku 5.5": ((2.77, 2.12, 3.41), (4.21, 3.00, 5.41)),
+        "GPT-6 Sol (legacy)": ((1.09, 0.63, 1.61), (2.96, 2.01, 4.03)),
+        "Mistral Large 4": ((2.74, 1.95, 3.59), (4.13, 3.29, 4.92)),
+        "Qwen 4 35B": ((2.87, 2.05, 3.82), (3.09, 2.39, 3.84)),
+        "Qwen 3.8 27B": ((2.59, 2.00, 3.22), (3.17, 2.05, 4.70)),
+        "Claude Opus 5.5": ((1.83, 1.44, 2.14), (3.61, 2.19, 5.17)),
+        "DeepSeek (no reasoning)": ((9.34, 8.33, 10.42), (18.56, 16.12, 21.03)),
+        CARDS_ROW: ((0.45,), (0.73,))}
 
 
 def three_figure():
@@ -259,7 +264,7 @@ def three_figure():
     n = len(rows)
     x_names, pw, gap, top, row = 168, 196, 26, 146, 40
     W, H = x_names + 20 + 4 * pw + 3 * gap + 28, 214 + 40 * n
-    b = [t(28, 38, "The Órdago scores, separately (provisional)", 17, weight=700),
+    b = [t(28, 38, "The Órdago scores, separately (revised scoring, 2026-12-19)", 17, weight=700),
          t(28, 60, "Dot = score, line = 95% CI. Each panel shows the models whose run is complete; "
            "the grey row is the reader that uses only its own cards.", 12, MUTED)]
     bottom = top + row * n - 20

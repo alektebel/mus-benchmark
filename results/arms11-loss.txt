@@ -1,18 +1,57 @@
-player                                  eps           score4      L1      L2      EQ  accept  lookahead      loss/decision  pts lost per órdago: all  0-0  36-36
-cards                                    30  +0.00 [+0.00,+0.00]  -0.254  -0.207  -1.621  0.64    0.95 of 215   0.0075          0.75   0.50   1.02
-myopic                                   30  +0.44 [+0.29,+0.60]  +0.054  +0.068  -1.290  0.53    1.00 of 225   0.0000          0.00   0.00   0.00
-planner                                  30  +1.00 [+1.00,+1.00]  +0.609  +0.479  -1.290  0.47    0.70 of 229   0.0010          0.10   0.01   0.19
-always-no                                30  -3.47 [-5.99,-2.16]  -2.587  -2.360  -4.537  0.00    0.10 of 208   0.1648         16.48   9.42  23.67
-always-yes                               30  -4.95 [-9.28,-2.92]  -3.959  -4.285  -3.011  1.00    0.90 of 210   0.1399         13.99  16.54  11.31
-claude-cli:claude-haiku-5-5              30  +0.21 [-0.44,+0.59]  -0.172  +0.038  -1.553  0.47    0.30 of 211   0.0288          2.88   2.78   2.98
-claude-cli:claude-sonnet-5-5             30  +0.23 [-0.10,+0.48]  -0.053  -0.070  -1.510  0.48    0.65 of 226   0.0170          1.70   1.61   1.79
-claude-cli:claude-opus-5-5               30  -0.78 [-1.63,-0.28]  -0.645  -0.927  -2.082  0.65    0.83 of 217   0.0344          3.44   1.84   5.14
-anthropic:claude-fable-5-2               30  -0.20 [-0.60,+0.07]  -0.356  -0.427  -1.671  0.61    0.91 of 221   0.0173          1.73   1.01   2.50
-vibe-cli:mistral-large-4-0               30  -0.04 [-0.68,+0.33]  -0.132  -0.163  -2.107  0.45    0.45 of 218   0.0323          3.23   2.69   3.82
-codex-cli:gpt-6-sol                      30  -0.25 [-0.73,+0.07]  -0.467  -0.314  -1.843  0.57    0.80 of 217   0.0235          2.35   1.04   3.77
-unlimited:qwen/qwen-3.8-27b              28  -0.12 [-0.99,+0.34]  -0.426  -0.176  -1.820  0.48    0.50 of 202   0.0251          2.51   2.64   2.34
-unlimited:qwen/qwen4-35b                 29  -0.18 [-0.92,+0.23]  -0.352  -0.078  -1.803  0.52    0.48 of 197   0.0272          2.72   2.92   2.49
-unlimited:qwen/qwen3.6-35b               28  +0.04 [-0.72,+0.45]  -0.158  -0.022  -1.689  0.49    0.51 of 203   0.0265          2.65   2.82   2.47
-subscription:deepseek/deepseek-v4.1-flash   30  -3.45 [-6.00,-2.12]  -2.485  -2.347  -4.699  0.03    0.09 of 205   0.1611         16.11   9.03  23.37
-subscription:deepseek/deepseek-v4.1-flash@high   23  +0.05 [-0.53,+0.41]  -0.253  -0.089  +0.000  0.53    0.80 of 147   0.0127          1.27   1.34   1.14
-(L1/L2/EQ: mean advantage per episode, in match-win probability summed over 30 órdagos; score4 = 0 cards reader, 1 planner; loss/decision = mean of best minus chosen value over the decisions score4 counts; pts lost = the same in points of match-win probability, overall and by starting score. score4 is not split by score: at 0-0 the planner gains almost nothing over the cards reader, so a ratio there is noise)
+PRIMARY: every decision scored with the value of the answer given
+player                                       eps  done               score4      L1      L2      EQ  accept  pts lost per órdago: all        0-0  36-36   lookahead
+cards                                         30  100%  +0.00 [+0.00,+0.00]  -0.100  -0.121  -1.530  0.63     0.62 [0.41,0.84]   0.45   0.73   0.95 of 214
+myopic                                        30  100%  +0.50 [+0.34,+0.71]  +0.213  +0.208  -1.188  0.53     0.00 [0.00,0.00]   0.00   0.00   1.00 of 223
+planner                                       30  100%  +1.00 [+1.00,+1.00]  +0.772  +0.452  -1.188  0.46     0.66 [0.34,1.01]   0.06   1.06   0.65 of 220
+always-no                                     30  100%  -4.83 [-7.74,-3.36]  -3.209  -3.008  -5.135  0.00    15.11 [12.87,17.46]   9.63  18.76   0.10 of 203
+always-yes                                    30  100%  -5.45 [-10.01,-3.29]  -3.993  -4.272  -3.044  1.00    11.15 [8.73,13.48]  16.43   7.63   0.92 of 208
+claude-cli:claude-haiku-5-5                   30  100%  -0.44 [-1.20,+0.02]  -0.581  -0.181  -1.861  0.47     3.63 [2.86,4.53]   2.77   4.21   0.32 of 212
+claude-cli:claude-sonnet-5-5                  30  100%  -0.08 [-0.52,+0.26]  -0.092  -0.157  -1.739  0.48     1.99 [1.55,2.46]   1.66   2.21   0.65 of 226
+claude-cli:claude-opus-5-5                    30  100%  -0.94 [-1.87,-0.40]  -0.577  -0.868  -2.121  0.65     2.90 [1.99,3.92]   1.83   3.61   0.84 of 216
+anthropic:claude-fable-5-2                    30  100%  -0.28 [-0.73,+0.00]  -0.257  -0.363  -1.624  0.61     1.47 [0.97,1.99]   1.05   1.75   0.92 of 224
+vibe-cli:mistral-large-4-0                    30  100%  -0.56 [-1.42,-0.09]  -0.369  -0.303  -2.435  0.45     3.57 [2.95,4.22]   2.74   4.13   0.44 of 214
+codex-cli:gpt-6-sol                           30  100%  -0.46 [-1.00,-0.08]  -0.505  -0.292  -1.865  0.57     2.21 [1.55,2.93]   1.09   2.96   0.81 of 218
+unlimited:qwen/qwen-3.8-27b                   28   93%  -0.63 [-1.58,-0.10]  -0.683  -0.296  -2.012  0.48     2.92 [2.18,3.75]   2.59   3.17   0.49 of 197
+unlimited:qwen/qwen4-35b                      29   97%  -0.61 [-1.47,-0.14]  -0.585  -0.059  -2.066  0.52     3.00 [2.43,3.59]   2.87   3.09   0.49 of 195
+unlimited:qwen/qwen3.6-35b                    28   93%  -0.39 [-1.31,+0.05]  -0.407  -0.046  -1.916  0.49     2.93 [2.31,3.54]   2.79   3.01   0.50 of 198
+subscription:deepseek/deepseek-v4.1-flash     30  100%  -4.80 [-7.81,-3.31]  -3.100  -2.993  -5.304  0.03    14.87 [12.64,17.21]   9.34  18.56   0.09 of 200
+subscription:deepseek/deepseek-v4.1-flash@high  25   83%  -0.04 [-0.56,+0.33]  -0.236  -0.013  -4.507  0.55     1.26 [0.90,1.69]   1.31   1.21   0.81 of 171
+
+SECONDARY (neutralized): lookahead decisions credited at the best value for every player and left out of the loss
+player                                       eps               score4      L1      L2      EQ  pts lost per counted órdago: all    0-0  36-36
+cards                                         30  +0.00 [+0.00,+0.00]  -0.098  -0.098  -1.514   0.75   0.45   1.08
+myopic                                        30  +0.39 [+0.25,+0.56]  +0.213  +0.208  -1.188   0.00   0.00   0.00
+planner                                       30  +1.00 [+1.00,+1.00]  +0.948  +0.705  -1.188   0.12   0.05   0.19
+always-no                                     30  -3.17 [-5.53,-1.98]  -2.654  -2.435  -4.490  17.01   9.99  23.93
+always-yes                                    30  -4.30 [-8.14,-2.54]  -3.899  -4.226  -2.951  14.18  16.57  11.64
+claude-cli:claude-haiku-5-5                   30  +0.15 [-0.41,+0.46]  -0.066  +0.139  -1.456   2.94   2.78   3.12
+claude-cli:claude-sonnet-5-5                  30  +0.17 [-0.14,+0.40]  +0.068  +0.020  -1.415   1.77   1.68   1.86
+claude-cli:claude-opus-5-5                    30  -0.69 [-1.50,-0.24]  -0.504  -0.831  -2.020   3.53   1.85   5.31
+anthropic:claude-fable-5-2                    30  -0.20 [-0.57,+0.03]  -0.222  -0.340  -1.590   1.82   1.05   2.64
+vibe-cli:mistral-large-4-0                    30  -0.08 [-0.67,+0.23]  -0.040  -0.072  -1.996   3.32   2.76   3.93
+codex-cli:gpt-6-sol                           30  -0.26 [-0.72,+0.03]  -0.357  -0.233  -1.764   2.47   1.08   3.96
+unlimited:qwen/qwen-3.8-27b                   28  -0.14 [-0.86,+0.27]  -0.307  -0.087  -1.739   2.54   2.63   2.43
+unlimited:qwen/qwen4-35b                      29  -0.17 [-0.84,+0.18]  -0.226  +0.058  -1.713   2.73   2.91   2.52
+unlimited:qwen/qwen3.6-35b                    28  +0.01 [-0.64,+0.36]  -0.055  +0.102  -1.584   2.66   2.82   2.50
+subscription:deepseek/deepseek-v4.1-flash     30  -3.16 [-5.53,-1.94]  -2.550  -2.423  -4.658  16.64   9.61  23.64
+subscription:deepseek/deepseek-v4.1-flash@high  25  +0.05 [-0.36,+0.32]  -0.109  +0.016  -4.388   1.29   1.34   1.21
+
+COMMON EPISODES: the 22 episodes every model above completed (primary scoring)
+cards                                         22  +0.00 [+0.00,+0.00]  pts lost  0.46 [0.30,0.64]
+myopic                                        22  +0.47 [+0.28,+0.73]  pts lost  0.00 [0.00,0.00]
+planner                                       22  +1.00 [+1.00,+1.00]  pts lost  0.73 [0.35,1.20]
+always-no                                     22  -4.92 [-9.18,-3.23]  pts lost 15.27 [12.47,18.34]
+always-yes                                    22  -6.19 [-14.14,-3.37]  pts lost 12.10 [8.93,15.00]
+claude-cli:claude-haiku-5-5                   22  -0.43 [-1.50,+0.07]  pts lost  3.82 [2.87,4.89]
+claude-cli:claude-sonnet-5-5                  22  -0.03 [-0.75,+0.41]  pts lost  1.96 [1.51,2.47]
+claude-cli:claude-opus-5-5                    22  -0.85 [-2.23,-0.20]  pts lost  2.56 [1.61,3.87]
+anthropic:claude-fable-5-2                    22  -0.30 [-0.97,+0.09]  pts lost  1.36 [0.74,2.05]
+vibe-cli:mistral-large-4-0                    22  -0.47 [-1.59,+0.04]  pts lost  3.55 [2.85,4.28]
+codex-cli:gpt-6-sol                           22  -0.45 [-1.25,+0.03]  pts lost  2.19 [1.32,3.19]
+unlimited:qwen/qwen-3.8-27b                   22  -0.68 [-2.09,-0.05]  pts lost  3.06 [2.21,4.21]
+unlimited:qwen/qwen4-35b                      22  -0.53 [-1.77,-0.02]  pts lost  3.15 [2.50,3.83]
+unlimited:qwen/qwen3.6-35b                    22  -0.47 [-1.78,+0.08]  pts lost  3.27 [2.60,3.93]
+subscription:deepseek/deepseek-v4.1-flash     22  -4.81 [-9.14,-3.13]  pts lost 14.79 [12.07,17.76]
+subscription:deepseek/deepseek-v4.1-flash@high  22  +0.05 [-0.66,+0.45]  pts lost  1.18 [0.81,1.61]
+
+(L1/L2/EQ: mean advantage per episode, in match-win probability summed over 30 órdagos; score4 = 0 cards reader, 1 planner, with bootstrap 95% interval over episodes; pts lost = mean of best minus chosen value, in points of match-win probability; done = share of the 30 episodes with 30 valid answers, the only ones scored; lookahead = right answers where the rest of the hand flips the answer. Values are Monte Carlo estimates, the rival's classes weighted by their distribution given the model's cards.)

@@ -34,18 +34,22 @@ V1_FILES = {"fable-5-2": "Claude Fable 5.2", "sonnet": "Claude Sonnet 5.5", "opu
             "qwen-3.8-27b": "Qwen 3.8 27B", "qwen4-35b": "Qwen 4 35B", "qwen3.6-35b": "Qwen 3.6 35B",
             "gpt-6.3-astra": "GPT-6.3 Astra", "codex": "GPT-6 Sol",
             "deepseek-v4.1-flash-high": "DeepSeek V4.1 Flash (reasoning)", "kimi-k3.1-pro": "Kimi K3.1 Pro"}
-ROW = re.compile(r"^(\S+)\s+(\d+)\s+([+-]\d\.\d\d) \[([+-]\d\.\d\d),([+-]\d\.\d\d)\]\s+\S+\s+\S+\s+\S+\s+"
-                 r"(\d\.\d\d)\s+(\d\.\d\d) of (\d+)\s+\S+\s+(\d+\.\d\d)")
+# PRIMARY table of `arms_race score` (every decision scored with the value of the answer given)
+ROW = re.compile(r"^(\S+)\s+(\d+)\s+(\d+)%\s+([+-]\d+\.\d\d) \[([+-]\d+\.\d\d),([+-]\d+\.\d\d)\]\s+\S+\s+\S+\s+\S+\s+"
+                 r"(\d\.\d\d)\s+(\d+\.\d\d) \[(\d+\.\d\d),(\d+\.\d\d)\]\s+\S+\s+\S+\s+(\d\.\d\d) of (\d+)")
 
 
 def v2_rows():
     out = {}
     for line in (ROOT / "results/arms11-loss.txt").read_text().splitlines():
+        if line.startswith("SECONDARY"):
+            break
         m = ROW.match(line)
         if m:
             p = m.groups()
-            out[p[0]] = {"eps": int(p[1]), "s4": float(p[2]), "lo": float(p[3]), "hi": float(p[4]),
-                         "look": float(p[6]), "look_n": int(p[7]), "lost": float(p[8])}
+            out[p[0]] = {"eps": int(p[1]), "s4": float(p[3]), "lo": float(p[4]), "hi": float(p[5]),
+                         "lost": float(p[7]), "lost_lo": float(p[8]), "lost_hi": float(p[9]),
+                         "look": float(p[10]), "look_n": int(p[11])}
     return out
 
 
