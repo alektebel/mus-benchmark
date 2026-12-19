@@ -57,8 +57,8 @@ def steps(it):
             "el marcador": r.get("static", o) != o}
 
 
-CLS_ES = {"Grande": {"strong": "dos o más reyes/treses", "mid": "un rey/tres", "weak": "ningún rey/tres"},
-          "Chica": {"strong": "dos o más ases/doses", "mid": "un as/dos", "weak": "ningún as/dos"}}
+CLS_ES = {"Grande": {"strong": "dos o más reyes o treses", "mid": "un solo rey o tres", "weak": "una mano sin reyes ni treses"},
+          "Chica": {"strong": "dos o más ases o doses", "mid": "un solo as o dos", "weak": "una mano sin ases ni doses"}}
 NAME = {"quiero": "quiero", "no-quiero": "no quiero"}
 
 
@@ -84,13 +84,14 @@ def explain(it, b=None):
     la, sc, o = it["lance"], it["score"], it["optimal"]
     pct = lambda x: f"{round(100 * x)} %"
     ev = it["ev"]
-    weak_cls = "weak" if b["rival_cls"]["weak"] >= b["rival_cls"]["strong"] else "strong"
+    weak_cls = max(CLS, key=lambda c: abs(b["rival_cls"][c] - b["rival_cls_any"][c]))
     t = [f"Lo correcto: {NAME[o]} (ganas la partida el {pct(ev[o])}, frente al {pct(ev['quiero' if o != 'quiero' else 'no-quiero'])}).",
-         f"- Si quieres, {la} decide la partida y tu pareja la gana el {pct(b['q'])}. Contra una mano cualquiera "
-         f"sería el {pct(b['q_any'])}: cuando este rival echa, lleva {CLS_ES[la][weak_cls]} el "
-         f"{pct(b['rival_cls'][weak_cls])} de las veces (en un reparto cualquiera, el {pct(b['rival_cls_any'][weak_cls])})."]
+         f"- Si quieres, la {la} decide la partida y tu pareja la gana el {pct(b['q'])} (contra una mano cualquiera, "
+         f"el {pct(b['q_any'])}). Cuando este rival echa, tiene {CLS_ES[la][weak_cls]} el "
+         f"{pct(b['rival_cls'][weak_cls])} de las veces; en un reparto cualquiera, el {pct(b['rival_cls_any'][weak_cls])}."]
     pa = b["partner_accepts"]
-    t.append(f"- Si no quieres, tu compañero lo quiere el {pct(pa)} de las veces. Si tampoco quiere, los rivales pasan a "
+    t.append(("- Si no quieres, tu compañero no lo quiere nunca. Los rivales pasan a " if pa < 0.005 else
+              f"- Si no quieres, tu compañero lo quiere el {pct(pa)} de las veces. Si tampoco quiere, los rivales pasan a ") +
              f"{sc[1] + O.DECLINE_PAYS} y, con lo que se lleva cada uno en el resto de la mano, ganas el {pct(b['v_after'])} "
              f"(si la mano acabara ahí, el {pct(b['v_myopic'])}).")
     ev_c, hid = evidence(it)

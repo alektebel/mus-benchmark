@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Revisión de casos de Órdago</title>
-<meta name="claude:search" content="Herramienta de revisión de 100 situaciones de mus del benchmark Órdago. En cada caso se ve la mano, la jugada y el historial de los rivales; quien revisa elige qué haría, si la situación es realista y deja un comentario, y luego ve la respuesta del benchmark y la de los modelos. Parecido a una herramienta de anotación o etiquetado, un caso por pantalla.">
+<meta name="claude:search" content="Herramienta de revisión de 148 situaciones de mus del benchmark Órdago. En cada caso se ve la mano, la jugada y el historial de los rivales; quien revisa elige qué haría, si la situación es realista y deja un comentario, y luego ve la respuesta del benchmark y la de los modelos. Parecido a una herramienta de anotación o etiquetado, un caso por pantalla.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@700;800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -19,7 +19,8 @@ header p{margin:4px 0 0;max-width:62ch;opacity:.95}
 .prog{font-weight:600;font-size:15px}
 .bar{height:8px;background:#ffffff55;border-radius:4px;margin-top:6px;width:min(320px,80vw)}
 .bar i{display:block;height:100%;background:#fff;border-radius:4px;width:0}
-nav{max-width:1240px;margin:12px auto 0;padding:0 16px;display:flex;flex-wrap:wrap;gap:4px}
+nav{max-width:1240px;margin:12px auto 0;padding:0 16px;display:grid;gap:8px}
+.grp>span{display:block;font-size:13px;font-weight:600;color:var(--mut);margin-bottom:4px}.grp>div{display:flex;flex-wrap:wrap;gap:4px}
 nav button{width:26px;height:26px;border:1px solid var(--line);background:var(--card);color:var(--mut);font-size:11px;border-radius:4px;cursor:pointer;padding:0}
 nav button.done{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 nav button.cur{outline:3px solid var(--acc);outline-offset:1px}
@@ -59,6 +60,7 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline
 .mods{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:14px;margin-top:6px}
 .mods .y{color:var(--ok)}.mods .x{color:var(--bad)}
 .hid{display:none}
+.exp{white-space:pre-line;font-size:15px}
 .status{font-size:13px;color:var(--mut);min-height:1.2em}
 .help{font-size:13px;color:var(--mut)}
 .rw{max-width:1240px;margin:10px auto 0;padding:0 16px}.rules{background:var(--card);border-radius:10px;padding:10px 16px}.rules summary{cursor:pointer;font-weight:600;min-height:28px}.rules pre{white-space:pre-wrap;font:14px/1.5 "Instrument Sans",sans-serif;margin:8px 0 0}
@@ -67,7 +69,7 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline
 <body>
 <header><div class="in">
   <div><h1>Revisión de casos de Órdago</h1>
-  <p>100 situaciones del benchmark. Di qué harías tú, si te parece una situación realista y por qué. Después verás la respuesta del benchmark y la de los modelos.</p></div>
+  <p>100 situaciones al azar del benchmark y, aparte, los casos que fallan los 8 modelos (52; 4 ya están en la muestra y llevan la etiqueta). Di qué harías tú, si te parece una situación realista y por qué. Después verás la respuesta del benchmark y la de los modelos.</p></div>
   <div><div class="prog" id="prog">Cargando casos…</div><div class="bar"><i id="barf"></i></div></div>
 </div></header>
 <nav id="nav" aria-label="Casos"></nav>
@@ -161,7 +163,7 @@ function renderText(t){
 function render(){
   const c = cases[cur]; if (!c) return;
   const a = ans[c.id] || {};
-  $("case").innerHTML = `<div class="tags"><span>Caso ${cur + 1} de ${cases.length}</span><span>${esc(BLOCK[c.block] || c.block)}</span><span>${esc(c.lance)}</span><span>Marcador ${esc(c.score[0])}-${esc(c.score[1])}</span></div>
+  $("case").innerHTML = `<div class="tags"><span>Caso ${cur + 1} de ${cases.length}</span><span>${esc(BLOCK[c.block] || c.block)}</span><span>${esc(c.lance)}</span><span>Marcador ${esc(c.score[0])}-${esc(c.score[1])}</span>${(c.sets || []).includes("fallan todos") ? "<span>Lo fallan los 8 modelos</span>" : ""}</div>
     <h2>${c.decision === "throw" ? "¿Pasas o echas órdago?" : "Te echan órdago: ¿quieres?"}</h2>${renderText(c.text)}`;
   $("opts").innerHTML = c.actions.map((x, k) => `<button class="opt${a.choice === x ? " on" : ""}" data-a="${esc(x)}"><b>${k + 1}. ${esc(NAMES[x] || x)}</b>${esc((c.options[k] || "").split(" -- ").slice(1).join(" -- "))}</button>`).join("");
   for (const b of $("real").children) b.classList.toggle("on", b.dataset.v === a.realism);
@@ -178,6 +180,7 @@ function reveal(){
   const evs = Object.entries(c.ev).map(([k, v]) => `${NAMES[k] || k}: ganas la partida el ${pct(v)}`).join(" · ");
   r.innerHTML = `<h2 class="ph">Respuesta del benchmark</h2><div class="big">${esc(NAMES[c.optimal] || c.optimal)}${a.choice === c.optimal ? " · coincides" : " · no coincides"}</div>
     <p>${esc(evs)}</p><p>Solo con las cartas: ${esc(NAMES[c.cards] || c.cards)}. Modelos que aciertan: ${right} de ${Object.keys(c.models).length}.</p>
+    ${c.explain ? `<p class="exp">${esc(c.explain)}</p>` : ""}${c.defense ? `<p><b>Defensa con Monte Carlo:</b> ${esc(c.defense)}</p>` : ""}
     <div class="mods">${Object.entries(c.models).map(([n, v]) => `<span class="${v === c.optimal ? "y" : "x"}">${esc(n)}: ${esc(NAMES[v] || v || "sin respuesta")}</span>`).join("")}</div>`;
   r.classList.remove("hid");
 }
@@ -186,7 +189,9 @@ function nav(){
   const done = cases.filter(c => ans[c.id]?.choice).length;
   $("prog").textContent = `${done} de ${cases.length} revisados`;
   $("barf").style.width = (100 * done / cases.length) + "%";
-  $("nav").innerHTML = cases.map((c, k) => `<button class="${ans[c.id]?.choice ? "done" : ""}${k === cur ? " cur" : ""}" data-k="${k}" aria-label="Caso ${k + 1}">${k + 1}</button>`).join("");
+  const btn = k => `<button class="${ans[cases[k].id]?.choice ? "done" : ""}${k === cur ? " cur" : ""}" data-k="${k}" aria-label="Caso ${k + 1}">${k + 1}</button>`;
+  const grp = (label, f) => { const ks = cases.map((c, k) => k).filter(k => f(cases[k])); return ks.length ? `<div class="grp"><span>${label} · ${ks.filter(k => ans[cases[k].id]?.choice).length}/${ks.length}</span><div>${ks.map(btn).join("")}</div></div>` : ""; };
+  $("nav").innerHTML = grp("Muestra al azar", c => (c.sets || ["muestra"]).includes("muestra")) + grp("Los que fallan los 8 modelos", c => (c.sets || []).includes("fallan todos") && !(c.sets || []).includes("muestra"));
 }
 
 async function save(id){
