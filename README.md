@@ -310,6 +310,21 @@ reasoning. Still running: v1 for Qwen 4, Qwen 3.6 and GPT-6 Sol; DeepSeek with r
 ¹ 4 of Qwen 3.8's 800 answers were unusable after three asks; they count as the worse option.
 GPT-6.3 Astra was run through Codex at medium effort.
 
+**Where the points go: reading versus the easy cases**
+
+The v1 *reading* score has the naive history counter at 0 and weighs every error by its cost, so a model can read the rival well and still score near 0 there. Splitting the 800 items shows why: the large models get most history-dependent items right, and lose most of their points where the cards alone give the answer, nearly always by declining or passing.
+
+| Model | History needed (229): right | Cards suffice (571): right | Share of points lost on cards-suffice items | Of those errors, declines or passes |
+|---|---|---|---|---|
+| <img src="docs/ordago/icons/openai.svg" width="14" height="14" alt=""> GPT-6.3 Astra | 83% | 62% | 90% | 86% |
+| <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Fable 5.2 | 74% | 60% | 85% | 75% |
+| <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Sonnet 5.5 | 73% | 55% | 86% | 90% |
+| <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Opus 5.5 | 70% | 54% | 85% | 68% |
+| <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.8 27B | 49% | 61% | 67% | 59% |
+| <img src="docs/ordago/icons/mistralai.svg" width="14" height="14" alt=""> Mistral Large 4 | 55% | 51% | 77% | 67% |
+| <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Haiku 5.5 | 44% | 54% | 64% | 62% |
+| *cards-only rule* | *0%* | *100%* | | |
+
 **Accuracy by situation** (the first five complete models)
 
 | Situation | Items | Cards only | Haiku | Sonnet | Opus | Fable | Mistral |
