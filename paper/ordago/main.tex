@@ -401,6 +401,7 @@ Mistral Large 4 & $-0.56$ [$-1.42$, $-0.09$] & 3.6 & 2.7 & 4.1 & 0.44 & 45\%\\
 Qwen 4 35B$^\dagger$ & $-0.61$ [$-1.47$, $-0.14$] & 3.0 & 2.9 & 3.1 & 0.49 & 52\%\\
 Qwen 3.8 27B$^\dagger$ & $-0.63$ [$-1.58$, $-0.10$] & 2.9 & 2.6 & 3.2 & 0.49 & 48\%\\
 Claude Opus 5.5 & $-0.94$ [$-1.87$, $-0.40$] & 2.9 & 1.8 & 3.6 & 0.84 & 65\%\\
+DeepSeek V4.1 Flash, reasoning & $-0.02$ [$-0.49$, $+0.31$] & 1.3 & 1.3 & 1.2 & 0.79 & 57\%\\
 DeepSeek V4.1 Flash$^\ddagger$ & $-4.80$ [$-7.81$, $-3.31$] & 14.9 & 9.3 & 18.6 & 0.09 & 3\%\\\midrule
 \emph{planner} & 1 & 0.7 & 0.1 & 1.1 & 0.65 & 46\%\\
 \emph{knows the rival, no planning} & 0.50 [0.34, 0.71] & 0 & 0 & 0 & 1.00 & 53\%\\
@@ -411,15 +412,16 @@ DeepSeek V4.1 Flash$^\ddagger$ & $-4.80$ [$-7.81$, $-3.31$] & 14.9 & 9.3 & 18.6 
 \caption{v2 results (arms-1.1 answers, revised scoring). Points lost: match-win
 probability given up per órdago, in points, over all decisions. Lookahead: accuracy on the
 decisions where the rest of the hand flips the answer. DeepSeek V4.1 Flash with reasoning
-is still running and not shown. $^\dagger$28 (Qwen 3.8, Qwen 3.6)
+was run at high effort. $^\dagger$28 (Qwen 3.8, Qwen 3.6)
 and 29 (Qwen 4) of 30 episodes scored: in the others the model gave no usable answer after three
 asks, and the episode ends unscored. $^\ddagger$Served without reasoning (median 52 output
 tokens).}\label{tab:v2}
 \end{table*}
 
-\paragraph{No model reaches the cards reader.} Every score4 is below 0; Sonnet comes
-closest ($-0.08$, interval $-0.52$ to $+0.26$) and Fable gives up the fewest points per
-órdago (1.5, against 0.6 for the cards reader). In points lost, paired by episode, Fable
+\paragraph{No model reaches the cards reader.} Every score4 is below 0; DeepSeek V4.1
+Flash with reasoning comes closest ($-0.02$, interval $-0.49$ to $+0.31$) and gives up the
+fewest points per órdago (1.3, against 0.6 for the cards reader), then Sonnet ($-0.08$) and
+Fable ($-0.28$, 1.5 points per órdago). In points lost, paired by episode, Fable
 against Sonnet is not a significant difference; Fable loses significantly less than every
 model from GPT-6 Sol down, and
 the three Qwen, Opus, Mistral and Haiku cannot be told apart (Table~\ref{tab:v2}).
@@ -447,10 +449,9 @@ score4, $-1.13$ [$-2.11$, $-0.64$].
 (a median of 52 output tokens, against thousands for the other open models), and its
 options always listed accepting first, so position bias is not ruled out. Through another
 provider, with reasoning, it accepted, with a correct reason, one clear case that it had
-declined here. A run with reasoning at high effort (about 17,000 output tokens per answer)
-is under way: on its first 25 episodes it gives up 1.3 points per órdago, among the
-lowest, so the bias looks like a no-reasoning effect; a run with the options reversed is
-pending.
+declined here. With reasoning at high effort (about 17,000 output tokens per answer) it gives up 1.3
+points per órdago, the fewest of any model, and its score4 is the highest ($-0.02$), so the
+bias is a no-reasoning effect; a run with the options reversed is pending.
 
 \paragraph{Against the equilibrium rival.} EQ plays the maximin policy of a class-level
 model of the game, so within that model the best a responder can do is its value, $-1.19$

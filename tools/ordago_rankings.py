@@ -54,7 +54,7 @@ def icon_html(name):
             f'd="{i["d"]}"/></svg>{name}')
 
 
-PARTIAL_V2 = {"subscription:deepseek/deepseek-v4.1-flash@high"}   # still running
+PARTIAL_V2: set = set()                                          # runs still in progress
 PASSIVE = ("no-quiero", "paso")
 V1_MIN = 300                                                       # partial v1 runs shown from here
 V1_FILES = {"fable-5-2": "Claude Fable 5.2", "sonnet": "Claude Sonnet 5.5", "opus-5-5": "Claude Opus 5.5",

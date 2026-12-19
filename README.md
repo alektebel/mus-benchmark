@@ -49,7 +49,7 @@ v2, every model. Right answers on the ~200 decisions per model where treating th
 | 1 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Fable 5.2 | **92%** | █████████ |
 | 2 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Opus 5.5 | **84%** | ████████▌ |
 | 3 | <img src="docs/ordago/icons/openai.svg" width="14" height="14" alt=""> GPT-6 Sol | **81%** | ████████ |
-| 4 | <img src="docs/ordago/icons/deepseek.svg" width="14" height="14" alt=""> DeepSeek V4.1 Flash (reasoning, partial: 25/30 episodes) | **81%** | ████████ |
+| 4 | <img src="docs/ordago/icons/deepseek.svg" width="14" height="14" alt=""> DeepSeek V4.1 Flash (reasoning) | **79%** | ████████ |
 | 5 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Sonnet 5.5 | **65%** | ██████▌ |
 | 6 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.6 35B | **50%** | █████ |
 | 7 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.8 27B | **49%** | █████ |
@@ -68,7 +68,7 @@ v2, every model. 30 órdagos in a row from a rival that adjusts its bluffs to yo
 | | *planner that knows how the rival learns* | *+1.00* | |  |
 | | *knows the rival, no planning* | *+0.50* | |  |
 | | *cards-only rule* | *+0.00* | | *0.6* |
-| 1 | <img src="docs/ordago/icons/deepseek.svg" width="14" height="14" alt=""> DeepSeek V4.1 Flash (reasoning, partial: 25/30 episodes) | **-0.04** | -0.56 to +0.33 | 1.3 |
+| 1 | <img src="docs/ordago/icons/deepseek.svg" width="14" height="14" alt=""> DeepSeek V4.1 Flash (reasoning) | **-0.02** | -0.49 to +0.31 | 1.2 |
 | 2 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Sonnet 5.5 | **-0.08** | -0.52 to +0.26 | 2.0 |
 | 3 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Fable 5.2 | **-0.28** | -0.73 to +0.00 | 1.5 |
 | 4 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.6 35B | **-0.39** | -1.31 to +0.05 | 2.9 |
@@ -82,7 +82,7 @@ v2, every model. 30 órdagos in a row from a rival that adjusts its bluffs to yo
 
 ### 3 · Reading the rival
 
-v1, 10 models so far. The 229 situations where your own cards alone give the wrong answer, so only the rivals' history gets them right. Score: the mean of the accuracy where the right answer is to decline or pass (173 situations) and where it is to accept or throw (56), so a player that never accepts gets 50%. (Plain accuracy, published until 2026-12-19, gave that player 76%.)
+v1, 11 models so far. The 229 situations where your own cards alone give the wrong answer, so only the rivals' history gets them right. Score: the mean of the accuracy where the right answer is to decline or pass (173 situations) and where it is to accept or throw (56), so a player that never accepts gets 50%. (Plain accuracy, published until 2026-12-19, gave that player 76%.)
 
 | # | Model | Score | Decline/pass right | Accept/throw right | |
 |---:|---|---:|---:|---:|---|
@@ -93,10 +93,11 @@ v1, 10 models so far. The 229 situations where your own cards alone give the wro
 | | *never accepts* | *50%* | *100%* | *0%* | █████ |
 | 5 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.8 27B | **49%** | 49% | 50% | █████ |
 | 6 | <img src="docs/ordago/icons/openai.svg" width="14" height="14" alt=""> GPT-6 Sol (partial: 457/800) | **48%** | 53% | 44% | █████ |
-| 7 | <img src="docs/ordago/icons/mistralai.svg" width="14" height="14" alt=""> Mistral Large 4 | **47%** | 62% | 32% | ████▌ |
-| 8 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 4 35B (partial: 638/800) | **45%** | 47% | 44% | ████▌ |
+| 7 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 4 35B (partial: 664/800) | **47%** | 46% | 49% | ████▌ |
+| 8 | <img src="docs/ordago/icons/mistralai.svg" width="14" height="14" alt=""> Mistral Large 4 | **47%** | 62% | 32% | ████▌ |
 | 9 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Haiku 5.5 | **43%** | 45% | 41% | ████▌ |
-| 10 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.6 35B (partial: 589/800) | **41%** | 39% | 42% | ████ |
+| 10 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.6 35B (partial: 597/800) | **41%** | 39% | 42% | ████ |
+| 11 | <img src="docs/ordago/icons/deepseek.svg" width="14" height="14" alt=""> DeepSeek V4.1 Flash (reasoning) (partial: 348/800) | **40%** | 54% | 25% | ████ |
 | | *cards-only rule* | *0%* | *0%* | *0%* | |
 
 Below, the same scores with their 95% intervals, and one combined number.
@@ -105,8 +106,8 @@ Below, the same scores with their 95% intervals, and one combined number.
 
 <p align="center"><img src="docs/ordago/overview.svg" alt="Órdago score, provisional, revised scoring: Sonnet +0.10, Fable +0.08, Qwen 3.8 -0.10, Haiku -0.15, Mistral -0.16, Opus -0.25; cards-only reader +0.31; perfect player 1" width="880"></p>
 
-Still running: v1 for Qwen 4 and Qwen 3.6; DeepSeek V4.1 Flash with reasoning (v2, then v1);
-GPT-6.3 Astra v2; GPT-6 Sol v1; Kimi K3.1 Pro. The full tables are in [Results](#results-2026-12-19).
+Still running: v1 for Qwen 4, Qwen 3.6, GPT-6 Sol and DeepSeek V4.1 Flash with reasoning;
+GPT-6.3 Astra v2; Kimi K3.1 Pro. The full tables are in [Results](#results-2026-12-19).
 
 ---
 
@@ -287,9 +288,9 @@ far:
 ## Results (2026-12-19)
 
 v1 is complete for four Claude models, Mistral Large 4, Qwen 3.8 and GPT-6.3 Astra; v2 for
-the four Claude models, Mistral, GPT-6 Sol, the three Qwen and DeepSeek V4.1 Flash without
-reasoning. Still running: v1 for Qwen 4, Qwen 3.6 and GPT-6 Sol; DeepSeek with reasoning
-(v2, then v1); GPT-6.3 Astra v2; Kimi K3.1 Pro. v2 numbers use the revised scoring.
+the four Claude models, Mistral, GPT-6 Sol, the three Qwen and DeepSeek V4.1 Flash with and
+without reasoning. Still running: v1 for Qwen 4, Qwen 3.6, GPT-6 Sol and DeepSeek with
+reasoning; GPT-6.3 Astra v2; Kimi K3.1 Pro. v2 numbers use the revised scoring.
 
 ### v1: 800 situations
 
@@ -357,7 +358,7 @@ The v1 *reading* score has the naive history counter at 0 and weighs every error
 
 | Model | Exploitation, score4 [95% CI] | Points lost per órdago [95% CI] | at 0-0 | at 36-36 | Lookahead | Accepts |
 |---|---|---|---|---|---|---|
-| <img src="docs/ordago/icons/deepseek.svg" width="14" height="14" alt=""> DeepSeek V4.1 Flash, reasoning ² | −0.04 [−0.56, +0.33] | 1.3 [0.9, 1.7] | 1.3 | 1.2 | 0.81 | 55% |
+| <img src="docs/ordago/icons/deepseek.svg" width="14" height="14" alt=""> DeepSeek V4.1 Flash, reasoning | −0.02 [−0.49, +0.31] | 1.3 [0.9, 1.6] | 1.3 | 1.2 | 0.79 | 57% |
 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Sonnet 5.5 | −0.08 [−0.52, +0.26] | 2.0 [1.6, 2.5] | 1.7 | 2.2 | 0.65 | 48% |
 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Fable 5.2 | −0.28 [−0.73, +0.00] | 1.5 [1.0, 2.0] | 1.1 | 1.8 | 0.92 | 61% |
 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.6 35B ¹ | −0.39 [−1.31, +0.05] | 2.9 [2.3, 3.5] | 2.8 | 3.0 | 0.50 | 49% |
@@ -367,7 +368,7 @@ The v1 *reading* score has the naive history counter at 0 and weighs every error
 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 4 35B ¹ | −0.61 [−1.47, −0.14] | 3.0 [2.4, 3.6] | 2.9 | 3.1 | 0.49 | 52% |
 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.8 27B ¹ | −0.63 [−1.58, −0.10] | 2.9 [2.2, 3.8] | 2.6 | 3.2 | 0.49 | 48% |
 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Opus 5.5 | −0.94 [−1.87, −0.40] | 2.9 [2.0, 3.9] | 1.8 | 3.6 | 0.84 | 65% |
-| <img src="docs/ordago/icons/deepseek.svg" width="14" height="14" alt=""> DeepSeek V4.1 Flash, no reasoning | −4.80 [−7.81, −3.31] | 14.9 [12.6, 17.2] | 9.3 | 18.6 | 0.09 | 3% |
+| <img src="docs/ordago/icons/deepseek.svg" width="14" height="14" alt=""> DeepSeek V4.1 Flash, no reasoning ² | −4.80 [−7.81, −3.31] | 14.9 [12.6, 17.2] | 9.3 | 18.6 | 0.09 | 3% |
 | *planner* | *+1.00 [+1.00, +1.00]* | *0.7 [0.3, 1.0]* | *0.1* | *1.1* | *0.65* | *46%* |
 | *knows the rival, no planning* | *+0.50 [+0.34, +0.71]* | *0.0 [0.0, 0.0]* | *0.0* | *0.0* | *1.00* | *53%* |
 | *cards-only reader* | *+0.00 [+0.00, +0.00]* | *0.6 [0.4, 0.8]* | *0.5* | *0.7* | *0.95* | *63%* |
@@ -376,7 +377,7 @@ The v1 *reading* score has the naive history counter at 0 and weighs every error
 ¹ Qwen 3.8 and Qwen 3.6 have 28 of 30 episodes scored and Qwen 4 has 29. In each missing episode the model
 gave no usable answer after three asks, so the episode ends unscored; no move is made for it.
 
-² Still running (25 of 30 episodes scored, 1 of the 6 against the EQ rival), so not comparable yet. With reasoning at high effort it writes about 17,000 tokens per answer; without reasoning (the row below it), a median of 52, and it declines almost every órdago.
+² With reasoning at high effort it writes about 17,000 tokens per answer; without reasoning (the row below it), a median of 52, and it declines almost every órdago.
 
 The two v2 numbers answer different questions:
 
@@ -420,8 +421,10 @@ The two v2 numbers answer different questions:
 3. **Lookahead separates the models.** v2 lookahead accuracy goes from Fable 0.91 to
    Haiku 0.30.
 4. **Against a rival that learns, no complete model beats the cards-only rule.**
-   - Sonnet comes closest (−0.08, interval −0.52 to +0.26); Fable is next (−0.28) and gives
-     up the fewest points per órdago (1.5, against 2.0 for Sonnet and 0.6 for the rule).
+   - DeepSeek V4.1 Flash with reasoning comes closest (−0.02, interval −0.49 to +0.31) and
+     gives up the fewest points per órdago (1.3, against 0.6 for the rule), writing about
+     17,000 tokens per answer. Sonnet is next (−0.08), then Fable (−0.28), which gives up
+     1.5 points per órdago, against 2.0 for Sonnet.
    - Fable accepts 61% of órdagos from the first one, and the rival stops bluffing it, so it
      has fewer bluffs to catch. Sonnet starts by declining, draws bluffs, then catches them.
    - Opus does worst of the strong models (−0.94), and much of it comes from one mistake. In
