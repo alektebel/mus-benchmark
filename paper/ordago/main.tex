@@ -530,6 +530,11 @@ Limitations:
 \item \textbf{No history ablation yet.} We have not run the models without the record,
   with it shuffled, or with another rival's record, so the results describe decisions in
   these situations rather than a specific Bayesian mechanism.
+\item \textbf{The bots ignore the score, unstated.} A bot plays the same at every score,
+  and the records do not give the score of each past hand. A model may assume that at
+  match point a rival throws with anything, and decline where we expect an accept. On the
+  229 history items, models score 4--16 points lower away from 0--0 (GPT-6.3 Astra
+  excepted). The next version states it in the prompt.
 \item \textbf{A rules variant.} A declined opening órdago pays 2 and the rest of the hand
   is played out without bets; every prompt states this, but it differs from common rules.
 \item \textbf{Contamination.} The public items may enter training data; the private

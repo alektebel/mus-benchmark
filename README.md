@@ -460,6 +460,13 @@ rescored; no model was run again, because prompts and rival behaviour do not cha
   discards about 2–4% of candidates in most blocks but two thirds of candidate pairs in the
   update block, so that block is a heavily selected sample.
 
+**The bots ignore the score, and the prompt does not say so.** A bot plays the same at
+0-0 and at 36-36, and the records do not say at what score each past hand was played. A
+model may reasonably assume that at match point a rival throws an órdago with anything,
+and then decline where the grading expects an accept. On the 229 history items, the
+models score 4–16 points lower away from 0-0 than at 0-0 (Astra is the exception). The
+next version will state it in the prompt; a check with Sonnet is running.
+
 Not changed, stated as limits: the planner is a class-level dynamic program, a strong
 reference and not a proven optimum; the EQ rival is the maximin of a class-level model;
 values come from a continuation model fitted on 824 hands; the rules are a variant (a

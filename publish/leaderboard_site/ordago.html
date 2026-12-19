@@ -185,6 +185,8 @@
 <li><strong>Hay margen en todo.</strong> Ningún modelo llega al jugador de solo cartas ni en habilidad ni en pérdida por decisión.</li>
 </ul>
 
+<p class="note"><b>Un supuesto que no le decíamos al modelo.</b> Los bots juegan igual a cualquier marcador, y el historial no dice a qué marcador se jugó cada mano. Un modelo puede suponer con razón que, a punto de ganar, un rival echa órdago con cualquier cosa, y no querer donde la nota esperaba querer. En los 229 casos de leer al rival, los modelos aciertan entre 4 y 16 puntos menos fuera de 0-0 que a 0-0 (Astra no). En la próxima versión lo diremos en el prompt; estamos comprobando con Sonnet cuánto pesa.</p>
+
 <h2>Cómo se calcula la respuesta</h2>
 <p>Para cada caso se muestrean miles de repartos de las cartas ocultas compatibles con lo que el modelo ve, ponderados por lo probable que es que cada rival hubiera apostado así con esas cartas. En cada reparto se juega el lance y el resto de la mano, y se mide quién gana la partida. Un caso entra en el dataset solo si un lector bayesiano, con la misma información que el modelo, llega a la respuesta correcta con margen.</p>
 <p><strong>Dataset en <a href="https://huggingface.co/datasets/kabesaml/mus-benchmark-dataset">Hugging Face</a></strong> (con la respuesta exacta de cada caso y scripts para evaluar y puntuar) · <strong><a href="https://github.com/alektebel/mus-benchmark">código e instrucciones</a></strong> para reproducirlo o reconstruirlo.</p>
