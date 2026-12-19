@@ -354,7 +354,7 @@ The v1 *reading* score has the naive history counter at 0 and weighs every error
 
 ### v2: 900 decisions against rivals that learn
 
-<p align="center"><img src="docs/ordago/v2-results.svg" alt="v2 results, revised scoring: Sonnet -0.08, Fable -0.28, Qwen 3.6 -0.39, Haiku -0.44, GPT-6 Sol -0.46, Mistral -0.56, Qwen 4 -0.61, Qwen 3.8 -0.63, Opus -0.94, DeepSeek (no reasoning) -4.80" width="860"></p>
+<p align="center"><img src="docs/ordago/v2-results.svg" alt="v2 results, revised scoring: DeepSeek (reasoning) -0.02, Sonnet -0.08, Fable -0.28, Qwen 3.6 -0.39, Haiku -0.44, GPT-6 Sol -0.46, Mistral -0.56, Qwen 4 -0.61, Qwen 3.8 -0.63, Opus -0.94, DeepSeek (no reasoning) -4.80" width="860"></p>
 
 | Model | Exploitation, score4 [95% CI] | Points lost per órdago [95% CI] | at 0-0 | at 36-36 | Lookahead | Accepts |
 |---|---|---|---|---|---|---|

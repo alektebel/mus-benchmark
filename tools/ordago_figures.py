@@ -13,7 +13,8 @@ BLUE, GRAY, INK, MUTED, GRID, BG = "#257de0", "#7d848c", "#191919", "#666666", "
 FONT = 'font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif"'
 
 # v2 (arms-1.1 answers, corrected scoring 2026-12-19): name, score4, CI low, CI high, lookahead accuracy
-V2 = [("Claude Sonnet 5.5", -.08, -.52, .26, .65),
+V2 = [("DeepSeek (reasoning)", -.02, -.49, .31, .79),
+      ("Claude Sonnet 5.5", -.08, -.52, .26, .65),
       ("Claude Fable 5.2", -.28, -.73, .00, .92),
       ("Qwen 3.6 35B", -.39, -1.31, .05, .50),
       ("Claude Haiku 5.5", -.44, -1.20, .02, .32),
@@ -64,11 +65,11 @@ def v2_figure():
     for v in (-1.5, -1, -.5, 0, .5, 1):
         b.append(f'<line x1="{X(v):.1f}" x2="{X(v):.1f}" y1="{top-12}" y2="{bottom}" stroke="{GRID}"/>')
         b.append(t(X(v), top + row * n, f"{v:+.1f}".replace("+0.0", "0"), 11, MUTED, "middle"))
-    for v in (0, .44, 1):
+    for v in (0, .50, 1):
         b.append(f'<line x1="{X(v):.1f}" x2="{X(v):.1f}" y1="{top-16}" y2="{bottom}" stroke="{GRAY}" '
                  f'stroke-dasharray="4 3"/>')
     b.append(t(X(0) - 4, top - 20, "cards only = 0", 11, MUTED, "end"))
-    b.append(t(X(.44) + 4, top - 32, "knows the rival = 0.44", 11, MUTED, "middle"))
+    b.append(t(X(.50) + 4, top - 32, "knows the rival = 0.50", 11, MUTED, "middle"))
     b.append(t(X(1) + 4, top - 20, "planner = 1", 11, MUTED))
     R0, R1 = 640, 860
     b.append(t(R0, 72, "Lookahead accuracy", 13, MUTED, weight=600))
@@ -88,8 +89,8 @@ def v2_figure():
                    BG if inside else INK, "end" if inside else "start", 600))
     b.append(t(R0, top + row * n - 4, "share right where the rest of", 11, MUTED))
     b.append(t(R0, top + row * n + 12, "the hand flips the answer", 11, MUTED))
-    b.append(t(28, H - 22, "No model reaches the player that simply knows the rival (0.44); "
-               "DeepSeek declines almost every órdago.", 12, MUTED))
+    b.append(t(28, H - 22, "No model reaches the cards-only reader (0). DeepSeek without reasoning declines almost every "
+               "órdago; with reasoning it does best.", 12, MUTED))
     (OUT / "v2-results.svg").write_text(svg(W, H, "".join(b), "Órdago v2 results"))
 
 
@@ -224,7 +225,7 @@ if __name__ == "__main__":
 # ------------------------------------------------------ the benchmarks, separately ----
 # One panel per score; a model appears where its run is complete. The grey row is
 # the cards-only reader (exact odds from its own cards, rivals treated as random).
-THREE_MODELS = ["Claude Sonnet 5.5", "Claude Fable 5.2", "Claude Haiku 5.5", "Claude Opus 5.5",
+THREE_MODELS = ["DeepSeek (reasoning)", "Claude Sonnet 5.5", "Claude Fable 5.2", "Claude Haiku 5.5", "Claude Opus 5.5",
                 "Mistral Large 4", "GPT-6 Sol (legacy)", "Qwen 3.8 27B", "Qwen 4 35B", "Qwen 3.6 35B",
                 "DeepSeek (no reasoning)", "GPT-6.3 Astra"]
 CARDS_ROW = "Cards-only reader"
@@ -242,11 +243,12 @@ THREE = [
       "GPT-6.3 Astra": (.61, .50, .70), CARDS_ROW: (.80,)},
      [(0, "hand over"), (1, "Bayesian")]),
     ("Exploiting a learning rival", "v2 · higher is better", (-1.8, 1.1),
-     {"Claude Sonnet 5.5": (-.08, -.52, .26), "Claude Fable 5.2": (-.28, -.73, .00), "Qwen 3.6 35B": (-.39, -1.31, .05), "Claude Haiku 5.5": (-.44, -1.20, .02), "GPT-6 Sol (legacy)": (-.46, -1.00, -.08), "Mistral Large 4": (-.56, -1.42, -.09), "Qwen 4 35B": (-.61, -1.47, -.14), "Qwen 3.8 27B": (-.63, -1.58, -.10), "Claude Opus 5.5": (-.94, -1.87, -.40), "DeepSeek (no reasoning)": (-4.80, -7.81, -3.31), CARDS_ROW: (0,)},
+     {"DeepSeek (reasoning)": (-.02, -.49, .31), "Claude Sonnet 5.5": (-.08, -.52, .26), "Claude Fable 5.2": (-.28, -.73, .00), "Qwen 3.6 35B": (-.39, -1.31, .05), "Claude Haiku 5.5": (-.44, -1.20, .02), "GPT-6 Sol (legacy)": (-.46, -1.00, -.08), "Mistral Large 4": (-.56, -1.42, -.09), "Qwen 4 35B": (-.61, -1.47, -.14), "Qwen 3.8 27B": (-.63, -1.58, -.10), "Claude Opus 5.5": (-.94, -1.87, -.40), "DeepSeek (no reasoning)": (-4.80, -7.81, -3.31), CARDS_ROW: (0,)},
      [(.50, "knows rival"), (1, "planner")]),
 ]
 # v2 points of match-win probability lost per órdago: (0-0, lo, hi), (36-36, lo, hi)
-LOSS = {"Claude Sonnet 5.5": ((1.66, 1.15, 2.16), (2.21, 1.55, 2.95)),
+LOSS = {"DeepSeek (reasoning)": ((1.31, 0.76, 1.96), (1.21, 0.82, 1.66)),
+        "Claude Sonnet 5.5": ((1.66, 1.15, 2.16), (2.21, 1.55, 2.95)),
         "Claude Fable 5.2": ((1.05, 0.57, 1.61), (1.75, 1.05, 2.54)),
         "Qwen 3.6 35B": ((2.79, 2.18, 3.43), (3.01, 2.11, 3.94)),
         "Claude Haiku 5.5": ((2.77, 2.12, 3.41), (4.21, 3.00, 5.41)),
