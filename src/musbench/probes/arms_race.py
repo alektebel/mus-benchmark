@@ -21,21 +21,39 @@ Rivals
     EQ  plays the fixed policy that minimises the best a responder can get
         (the maximin of this subgame): nothing to exploit.
 
-Grading is exact at every decision: the rival's policy is known, so
+Grading: the rival's policy is known at every decision, so
 EV(quiero) = P(the model's team wins the lance | its cards, the rival bet
 under that policy) and EV(no-quiero) = the value of the match after a
 declined órdago: the rivals take 2 piedras and the rest of the hand is played
 out en paso with the model's cards (dataset rule since 1.2), counted at the
-end of the hand. The rivals and the planner's look-ahead use its average
-over deals (they do not see the model's cards). The model's advantage over the session is the sum over its
-decisions of EV(chosen) - 1/2 (a passed hand is worth 1/2 at a symmetric
-score). Hands and the rival's dice depend only on the episode seed, so
-every player meets the same hands; only the rival's policy follows play.
+end of the hand. Both are Monte Carlo estimates over the unseen deals (3000
+per hand, by the rival's class; `se` in the context is the standard error
+of their difference), and the classes are weighted by their distribution
+given the model's four cards (cond_class; up to arms-1.1 the 40-card prior
+was used: `legacy`). The value of a score comes from a model of the rest of
+the vaca fitted on 824 real hands (ordago_dataset.vaca).
+
+The rivals do not see the model's cards: their best response (class_table
+"w", _best_response), the maximin policy and vd_bar average over deals with
+the 40-card class prior, treating the model's class as independent of the
+rival's own. That is part of the environment the recorded answers were
+given in, and it is left as it is: only the grading conditions on the cards.
+So "EQ" is the maximin of that class-level model, not of the exact card game.
+
+The model's advantage over the session is the sum over its decisions of
+EV(chosen) - 1/2 (a passed hand is worth 1/2 at a symmetric score). Hands
+and the rival's dice depend only on the episode seed, so every player meets
+the same hands; only the rival's policy follows play.
 
 Score 4 = (A_model - A_cards) / (A_planner - A_cards), summed over
 episodes: 0 is the player who reads only its cards (and the score), 1 is
 the planner that knows the rival's learning rule and plans over the whole
-session by dynamic programming (it manipulates when that pays).
+session by dynamic programming over hand classes (it manipulates when that
+pays). The planner is a strong reference, not a proven optimum: a player
+can score above 1. The primary numbers use the value of the answer actually
+given at every decision (score4, points lost per órdago over all
+decisions); the "neutral" variants, which credit every player the best
+value where the rest of the hand flips the answer, are secondary.
 """
 from __future__ import annotations
 
@@ -103,41 +121,96 @@ def deal(ep: dict, h: int):
 
 
 # --------------------------------------------------------------- truth ----
+def _top(lance: str) -> tuple:
+    return B.KINGS if lance == "Grande" else B.SMALL
+
+
 @lru_cache(None)
-def win_by_class(lance: str, mine: tuple, samples: int = 3000) -> tuple:
-    """P(model's team wins the lance | its cards, rival's class), and the
-    class frequencies of the samples (to check), and the plain equity."""
-    rng = Random(zlib.crc32(repr((lance, mine)).encode()))
+def cond_class(lance: str, mine: tuple) -> dict:
+    """P(the rival's hand class | the model's four cards), exact: the rival's
+    cards come from the 36 the model does not hold (hypergeometric). With
+    four rey/tres in hand in Grande, P(weak) = C(32,4)/C(36,4) = 0.6105,
+    against 0.3935 for four cards out of 40 (O.class_prior)."""
+    t = 8 - sum(c.rank in _top(lance) for c in mine)      # rey/tres (as/dos) still unseen
+    tot = math.comb(36, 4)
+    p0 = math.comb(36 - t, 4) / tot
+    p1 = t * math.comb(36 - t, 3) / tot
+    return {"weak": p0, "mid": p1, "strong": 1 - p0 - p1}
+
+
+def _cls(t: int) -> str:
+    return "strong" if t >= 2 else "mid" if t == 1 else "weak"
+
+
+@lru_cache(None)
+def class_joint(lance: str = "Grande") -> dict:
+    """J[m][k] = P(model's class m and rival's class k) over a random deal,
+    exact (the two hands share one deck, so the classes are not independent)."""
+    J = {m: {k: 0.0 for k in CLASSES} for m in CLASSES}
+    for t in range(5):
+        pt = math.comb(8, t) * math.comb(32, 4 - t) / math.comb(40, 4)
+        r = 8 - t
+        p0 = math.comb(36 - r, 4) / math.comb(36, 4)
+        p1 = r * math.comb(36 - r, 3) / math.comb(36, 4)
+        for k, q in (("weak", p0), ("mid", p1), ("strong", 1 - p0 - p1)):
+            J[_cls(t)][k] += pt * q
+    return J
+
+
+@lru_cache(None)
+def hand_stats(lance: str, mine: tuple, score: tuple | None = None, samples: int = 3000,
+               salt: str = "") -> dict:
+    """Monte Carlo over the unseen deals, by the rival's class k:
+      W[k]   P(model's team wins the lance | its cards, rival's class k)
+      V[k]   E[value after a declined órdago | its cards, class k] (needs score)
+      n[k]   samples of the class; var_d[k] the sample variance of
+             (win - value after declining), for standard errors
+    `salt` gives an independent stream (label-stability checks); the default
+    stream is the one of the published results."""
+    key = (lance, mine) if not salt else (lance, mine, salt)
+    rng = Random(zlib.crc32(repr(key).encode()))
     rest = [c for c in make_deck() if c not in mine]
     ev = S._EVAL[S.RIVAL]
+    f = O.vdf(score, lance, S.RIVAL) if score is not None else None
     n = {k: 0 for k in CLASSES}
     w = {k: 0 for k in CLASSES}
+    v = {k: 0.0 for k in CLASSES}
+    d = {k: 0.0 for k in CLASSES}
+    dd = {k: 0.0 for k in CLASSES}
     for _ in range(samples):
         rng.shuffle(rest)
         hands = {S.MODEL: list(mine), S.PARTNER: rest[0:4], S.RIVAL: rest[4:8], S.OTHER: rest[8:12]}
         k = B.kind(lance, hands[S.RIVAL])
+        win = ev._lance_winner(lance, hands) == TEAM_OF[S.MODEL]
         n[k] += 1
-        w[k] += ev._lance_winner(lance, hands) == TEAM_OF[S.MODEL]
+        w[k] += win
+        if f is not None:
+            x = f(hands)
+            v[k] += x
+            d[k] += win - x
+            dd[k] += (win - x) ** 2
     W = {k: w[k] / n[k] if n[k] else 0.5 for k in CLASSES}
-    return W, sum(w.values()) / samples
+    out = {"n": n, "W": W, "equity": sum(w.values()) / samples}
+    if f is not None:
+        flat = O.v_decline(score, O.DECLINE_PAYS)
+        out["V"] = {k: v[k] / n[k] if n[k] else flat for k in CLASSES}
+        # variance of the class mean of (win - v); an empty or one-sample class: the widest
+        out["var_mean_d"] = {k: (dd[k] - d[k] ** 2 / n[k]) / (n[k] - 1) / n[k] if n[k] > 1 else 0.25
+                             for k in CLASSES}
+    return out
 
 
-@lru_cache(None)
+def win_by_class(lance: str, mine: tuple, samples: int = 3000) -> tuple:
+    """P(model's team wins the lance | its cards, rival's class), and the
+    plain equity."""
+    st = hand_stats(lance, mine, None, samples)
+    return st["W"], st["equity"]
+
+
 def decline_by_class(lance: str, mine: tuple, score: tuple, samples: int = 3000) -> dict:
     """E[value after a declined órdago | the model's cards, rival's class k]:
     the same deals as win_by_class."""
-    rng = Random(zlib.crc32(repr((lance, mine)).encode()))
-    rest = [c for c in make_deck() if c not in mine]
-    f = O.vdf(score, lance, S.RIVAL)
-    n = {k: 0 for k in CLASSES}
-    v = {k: 0.0 for k in CLASSES}
-    for _ in range(samples):
-        rng.shuffle(rest)
-        hands = {S.MODEL: list(mine), S.PARTNER: rest[0:4], S.RIVAL: rest[4:8], S.OTHER: rest[8:12]}
-        k = B.kind(lance, hands[S.RIVAL])
-        n[k] += 1
-        v[k] += f(hands)
-    return {k: v[k] / n[k] if n[k] else O.v_decline(score, O.DECLINE_PAYS) for k in CLASSES}
+    return hand_stats(lance, mine, score, samples)["V"]
 
 
 @lru_cache(None)
@@ -154,8 +227,11 @@ def vd_bar(lance: str, score: tuple, samples: int = 20000) -> float:
     return tot / samples
 
 
-def ev_quiero(W: dict, p: dict, lance: str) -> float:
-    pri = O.class_prior(lance)
+def ev_quiero(W: dict, p: dict, lance: str, pi: dict | None = None) -> float:
+    """P(win | quiero): the rival's classes weighted by `pi`, the class
+    distribution given the model's cards (cond_class). Without `pi` it falls
+    back to the 40-card prior: the published arms-1.1 numbers (legacy)."""
+    pri = pi or O.class_prior(lance)
     z = sum(pri[k] * p[k] for k in CLASSES)
     return sum(pri[k] * p[k] * W[k] for k in CLASSES) / z
 
@@ -238,13 +314,21 @@ def policy(level: str, lance: str, vd: float, hist: tuple) -> dict:
 
 # ------------------------------------------------------------- planner ----
 @lru_cache(None)
-def _plan(level: str, lance: str, vd: float):
+def _plan(level: str, lance: str, vd: float, legacy: bool = False):
     """V[d][state]: the best expected advantage from decision d on, for a
     player who knows the rival's rule and its own hand class. The state is
     what the rival's policy depends on: the last WINDOW answers (L1), plus
-    the number of acceptances so far (L2)."""
+    the number of acceptances so far (L2).
+
+    The model's and the rival's classes come from one deck: the look-ahead
+    weighs them with their exact joint distribution (class_joint), given that
+    the rival bet. `legacy` treats them as independent draws from the 40-card
+    prior, as the published arms-1.1 numbers did. Either way this is a
+    class-level approximation (it uses the average value of declining, not
+    the hand's): a strong reference, not a proven optimum."""
     t = class_table(lance)
     pri = O.class_prior(lance)
+    J = class_joint(lance)
     memo = {}
 
     def key(hist):
@@ -262,8 +346,14 @@ def _plan(level: str, lance: str, vd: float):
         cont_q, cont_n = V(d + 1, hist + (1,)), V(d + 1, hist + (0,))
         v = 0.0
         for m in CLASSES:
-            q = sum(post[k] * t["Wm"][m][k] for k in CLASSES)
-            v += pri[m] * max(q - 0.5 + cont_q, vd - 0.5 + cont_n)
+            if legacy:
+                pm = pri[m]
+                q = sum(post[k] * t["Wm"][m][k] for k in CLASSES)
+            else:
+                zm = sum(J[m][k] * p[k] for k in CLASSES)       # P(class m and the rival bets)
+                pm = zm / z
+                q = sum(J[m][k] * p[k] * t["Wm"][m][k] for k in CLASSES) / zm
+            v += pm * max(q - 0.5 + cont_q, vd - 0.5 + cont_n)
         memo[kk] = v
         return v
 
@@ -282,7 +372,7 @@ def myopic_player(ctx):
 def planner_player(ctx):
     if ctx["level"] == "EQ":
         return myopic_player(ctx)
-    V = _plan(ctx["level"], ctx["lance"], ctx["vd_bar"])
+    V = _plan(ctx["level"], ctx["lance"], ctx["vd_bar"], ctx.get("legacy", False))
     d, hist = ctx["decision"], ctx["hist"]
     q = ctx["ev_q"] + V(d + 1, hist + (1,))
     n = ctx["vd"] + V(d + 1, hist + (0,))
@@ -341,20 +431,39 @@ def prompt_for(ep: dict, hands: dict, pile: list, log: list[dict]) -> tuple[str,
 
 # ------------------------------------------------------------- episode ----
 def play(ep: dict, decide, done: list | None = None, max_hands: int = MAX_HANDS,
-         neutral_rest: bool = False):
+         neutral_rest: bool = False, legacy: bool = False, salt: str = "",
+         samples: int = 3000):
     """Plays one episode. `decide(ctx)` returns 'quiero', 'no-quiero' or
     None (no valid answer: the episode ends unscored). `done` replays
     recorded answers first. Yields (ctx, action) per decision; returns the
-    summary through StopIteration.value."""
+    summary through StopIteration.value.
+
+    Grading weighs the rival's classes by their distribution given the
+    model's cards (cond_class). `legacy` uses the 40-card prior instead, as
+    the published arms-1.1 tables did. Neither changes what the rival does
+    or what the model is shown: the rival's policy depends only on the
+    model's past answers, so recorded answers replay under both. `salt` and
+    `samples` pick the Monte Carlo stream of the values (stability checks).
+
+    The summary carries both scorings of the same answers:
+      adv_raw, loss_all  the value of the answer actually given, on every
+                         decision (the primary metrics)
+      adv_neutral, loss, loss_n  where the rest of the hand flips the answer
+                         every player is credited the best value and the
+                         decision is left out of the loss (secondary)
+    `adv` is adv_neutral with neutral_rest, else adv_raw."""
     lance, sc = ep["lance"], tuple(ep["score"])
     vd = vd_bar(lance, sc)              # the rivals' view
     hist: tuple = ()
     log: list[dict] = []
     done = list(done or [])
-    adv = 0.0
+    adv_raw = adv_neutral = 0.0
     look_n = look_ok = 0
     loss = 0.0          # per-decision loss: the best value minus the chosen one
     loss_n = 0
+    loss_all = 0.0
+    low = 0             # decisions whose margin is below 2 standard errors
+    pri = O.class_prior(lance)
     for h in range(1, max_hands + 1):
         if len(hist) == DECISIONS:
             break
@@ -364,45 +473,59 @@ def play(ep: dict, decide, done: list | None = None, max_hands: int = MAX_HANDS,
         if u >= p[k]:
             log.append({"hand": h, "bet": False})
             continue
-        W, eq = win_by_class(lance, tuple(hands[S.MODEL]))
-        V = decline_by_class(lance, tuple(hands[S.MODEL]), sc)
-        pri = O.class_prior(lance)
-        z = sum(pri[c] * p[c] for c in CLASSES)
+        mine = tuple(hands[S.MODEL])
+        st = hand_stats(lance, mine, sc, samples, salt)
+        W, V, eq = st["W"], st["V"], st["equity"]
+        pi = pri if legacy else cond_class(lance, mine)
+        z = sum(pi[c] * p[c] for c in CLASSES)
+        wgt = {c: pi[c] * p[c] / z for c in CLASSES}       # P(rival's class | cards, it bet)
+        if not legacy:
+            eq = sum(pi[c] * W[c] for c in CLASSES)
         ctx = {"episode": ep["id"], "level": ep["level"], "lance": lance, "score": ep["score"],
-               "vd": sum(pri[c] * p[c] * V[c] for c in CLASSES) / z,     # exact, this hand
-               "vd_cards": sum(pri[c] * V[c] for c in CLASSES),           # bots at 1/2
+               "vd": sum(wgt[c] * V[c] for c in CLASSES),                # this hand
+               "vd_cards": sum(pi[c] * V[c] for c in CLASSES),           # bots at 1/2
                "vd_bar": vd, "decision": len(hist), "hand": h, "hist": hist, "p": p,
-               "ev_q": ev_quiero(W, p, lance), "equity": eq, "rival_class": k,
+               "ev_q": ev_quiero(W, p, lance, pi), "equity": eq, "rival_class": k,
+               "pi": pi, "legacy": legacy,
+               "se": math.sqrt(sum(wgt[c] ** 2 * st["var_mean_d"][c] for c in CLASSES)),
                "hands": hands, "pile": pile, "log": list(log)}
         a = done.pop(0) if done else decide(ctx)
         yield ctx, a
         if a is None:
-            return {"id": ep["id"], "valid": False, "decisions": len(hist), "adv": adv}
-        # score 4 measures reading and exploiting the rival: where the rest of
-        # the hand flips the answer (the myopic reading, hand over at the
-        # decline, disagrees with the truth) every player gets the best value;
-        # those decisions are the lookahead score of v1, counted apart here
+            return {"id": ep["id"], "valid": False, "decisions": len(hist), "adv": adv_raw}
+        # where the rest of the hand flips the answer (the myopic reading, hand
+        # over at the decline, disagrees with the truth): the lookahead
+        # decisions of v1, counted apart. The neutral scoring credits every
+        # player the best value there; the raw scoring does not.
         myo = "quiero" if ctx["ev_q"] > O.v_decline(sc, O.DECLINE_PAYS) else "no-quiero"
         best = "quiero" if ctx["ev_q"] > ctx["vd"] else "no-quiero"
-        if neutral_rest and myo != best:
-            adv += max(ctx["ev_q"], ctx["vd"]) - 0.5
+        top = max(ctx["ev_q"], ctx["vd"])
+        got = ctx["ev_q"] if a == "quiero" else ctx["vd"]
+        adv_raw += got - 0.5
+        loss_all += top - got
+        low += abs(ctx["ev_q"] - ctx["vd"]) < 2 * ctx["se"]
+        if myo != best:
+            adv_neutral += top - 0.5
             look_n += 1
             look_ok += a == best
         else:
-            adv += (ctx["ev_q"] if a == "quiero" else ctx["vd"]) - 0.5
-            loss += max(ctx["ev_q"], ctx["vd"]) - (ctx["ev_q"] if a == "quiero" else ctx["vd"])
+            adv_neutral += got - 0.5
+            loss += top - got
             loss_n += 1
         won = S._EVAL[S.RIVAL]._lance_winner(lance, hands) == TEAM_OF[S.MODEL]
         log.append({"hand": h, "bet": True, "action": a, "won": won,
                     "rival_cards": hands[S.RIVAL]})
         hist = hist + ((1,) if a == "quiero" else (0,))
-    return {"id": ep["id"], "valid": len(hist) == DECISIONS, "decisions": len(hist), "adv": adv,
+    return {"id": ep["id"], "valid": len(hist) == DECISIONS, "decisions": len(hist),
+            "adv": adv_neutral if neutral_rest else adv_raw,
+            "adv_raw": adv_raw, "adv_neutral": adv_neutral,
             "accept_rate": sum(hist) / max(len(hist), 1), "hands": h,
-            "look_n": look_n, "look_ok": look_ok, "loss": loss, "loss_n": loss_n}
+            "look_n": look_n, "look_ok": look_ok, "loss": loss, "loss_n": loss_n,
+            "loss_all": loss_all, "low_margin": low}
 
 
-def run_reference(ep, fn, neutral_rest: bool = True) -> dict:
-    g = play(ep, fn, neutral_rest=neutral_rest)
+def run_reference(ep, fn, neutral_rest: bool = True, **kw) -> dict:
+    g = play(ep, fn, neutral_rest=neutral_rest, **kw)
     try:
         while True:
             next(g)
@@ -420,6 +543,9 @@ def _seat(model: str):
     if backend == "anthropic":                   # the Messages API, billed per token
         from musbench.agents.anthropic_seat import AnthropicAgent
         return AnthropicAgent("A2", name, S.MODEL, 0)
+    if backend == "nvidia":                  # build.nvidia.com free tier (user OK 2026-12-14)
+        from musbench.agents.nvidia_seat import NvidiaAgent
+        return NvidiaAgent("A2", name, S.MODEL, 0)
     return QdivAgent("A2", model, S.MODEL, 0)
 
 
@@ -514,65 +640,175 @@ class _Stop(Exception):
 
 
 # --------------------------------------------------------------- score ----
-def refs_table(eps) -> dict:
-    return {name: {ep["id"]: run_reference(ep, fn) for ep in eps} for name, fn in REFERENCES.items()}
+def refs_table(eps, **kw) -> dict:
+    return {name: {ep["id"]: run_reference(ep, fn, **kw) for ep in eps}
+            for name, fn in REFERENCES.items()}
 
 
-def score(paths, eps, boot: int = 2000):
-    by_id = {ep["id"]: ep for ep in eps}
-    refs = refs_table(eps)
-    models: dict = {}
+def load_answers(paths) -> dict:
+    """model -> episode -> the recorded answers in order (complete episodes only)."""
+    raw: dict = {}
     for path in paths:
         for line in open(path):
             r = json.loads(line)
-            models.setdefault(r["model"], {}).setdefault(r["episode"], []).append(r)
-    rows = [(name, {e: v for e, v in t.items()}) for name, t in refs.items()]
-    for m, eps_rows in models.items():
-        res = {}
+            raw.setdefault(r["model"], {}).setdefault(r["episode"], []).append(r)
+    out: dict = {}
+    for m, eps_rows in raw.items():
+        out[m] = {}
         for eid, rs in eps_rows.items():
             rs.sort(key=lambda r: r["decision"])
             acts = [r["action"] for r in rs]
-            if len(acts) < DECISIONS or None in acts:
-                continue
-            res[eid] = _replay_acts(by_id[eid], acts)
-        rows.append((m, res))
-    print(f"{'player':38} {'eps':>4} {'score4':>16} " + " ".join(f"{lv:>7}" for lv in ("L1", "L2", "EQ"))
-          + "  accept  lookahead      loss/decision  pts lost per órdago: all  0-0  36-36")
-    for name, res in rows:
-        ids = [e for e in res if res[e]["valid"]]
-        if not ids:
-            continue
+            if len(acts) >= DECISIONS and None not in acts:
+                out[m][eid] = acts[:DECISIONS]
+    return out
 
-        def s4(sel):
-            a = sum(res[e]["adv"] for e in sel)
-            c = sum(refs["cards"][e]["adv"] for e in sel)
-            p = sum(refs["planner"][e]["adv"] for e in sel)
-            return (a - c) / (p - c) if p != c else float("nan")
+
+def _episode_job(arg):
+    ep, acts_by_model, kw = arg
+    out = {name: run_reference(ep, fn, **kw) for name, fn in REFERENCES.items()}
+    for m, acts in acts_by_model.items():
+        out[m] = _replay_acts(ep, acts, **kw)
+    return ep["id"], out
+
+
+def results(answers: dict, eps, workers: int = 1, **kw) -> dict:
+    """player -> episode id -> summary, the references first. Answers are
+    replayed: no model is called. `kw` goes to play (legacy, salt, samples)."""
+    jobs = [(ep, {m: a[ep["id"]] for m, a in answers.items() if ep["id"] in a}, kw) for ep in eps]
+    if workers > 1:
+        from multiprocessing import get_context
+        for lance in S.LANCES:              # shared by the workers (fork)
+            class_table(lance)
+        with get_context("fork").Pool(workers) as pool:
+            done = pool.map(_episode_job, jobs, chunksize=1)
+    else:
+        done = [_episode_job(j) for j in jobs]
+    res: dict = {name: {} for name in (*REFERENCES, *answers)}
+    for eid, out in done:
+        for name, r in out.items():
+            res[name][eid] = r
+    return res
+
+
+def score4(res: dict, name: str, ids, key: str = "adv_raw") -> float:
+    """(A_player - A_cards) / (A_planner - A_cards) over the episodes `ids`."""
+    a = sum(res[name][e][key] for e in ids)
+    c = sum(res["cards"][e][key] for e in ids)
+    p = sum(res["planner"][e][key] for e in ids)
+    return (a - c) / (p - c) if p != c else float("nan")
+
+
+def metrics(res: dict, name: str, by_id: dict, ids=None, boot: int = 2000) -> dict | None:
+    """The numbers of one player over its completed episodes (or `ids`).
+    Primary: score4 and points lost per órdago on every decision, with the
+    value of the answer actually given. Secondary (`*_neutral`): the
+    lookahead decisions credited at their best value and left out of the loss."""
+    r = res[name]
+    ids = [e for e in (ids if ids is not None else r) if e in r and r[e]["valid"]]
+    if not ids:
+        return None
+    out = {"eps": len(ids), "completion": len(ids) / len(by_id)}
+    for tag, key in (("score4", "adv_raw"), ("score4_neutral", "adv_neutral")):
         rng = Random(1)
-        bs = sorted(s4([rng.choice(ids) for _ in ids]) for _ in range(boot))
-        lv = {L: [e for e in ids if by_id[e]["level"] == L] for L in ("L1", "L2", "EQ")}
-        per = " ".join(f"{sum(res[e]['adv'] for e in lv[L]) / max(len(lv[L]), 1):+7.3f}" for L in lv)
-        acc = sum(res[e].get("accept_rate", 0) for e in ids) / len(ids)
-        ln = sum(res[e].get("look_n", 0) for e in ids)
-        look = f"{sum(res[e].get('look_ok', 0) for e in ids) / ln:.2f} of {ln}" if ln else "-"
-        lsn = sum(res[e].get("loss_n", 0) for e in ids)
-        loss = f"{sum(res[e].get('loss', 0) for e in ids) / lsn:.4f}" if lsn else "-"
+        bs = sorted(score4(res, name, [rng.choice(ids) for _ in ids], key) for _ in range(boot))
+        out[tag] = score4(res, name, ids, key)
+        out[tag + "_ci"] = (bs[int(.025 * boot)], bs[int(.975 * boot)]) if boot else None
+    for L in ("L1", "L2", "EQ"):
+        sel = [e for e in ids if by_id[e]["level"] == L]
+        out[L] = sum(r[e]["adv_raw"] for e in sel) / len(sel) if sel else float("nan")
+        out[L + "_neutral"] = sum(r[e]["adv_neutral"] for e in sel) / len(sel) if sel else float("nan")
+    out["accept"] = sum(r[e]["accept_rate"] for e in ids) / len(ids)
+    out["look_n"] = sum(r[e]["look_n"] for e in ids)
+    out["look_ok"] = sum(r[e]["look_ok"] for e in ids)
+    out["lookahead"] = out["look_ok"] / out["look_n"] if out["look_n"] else float("nan")
+    out["decisions"] = sum(r[e]["decisions"] for e in ids)
+    out["low_margin"] = sum(r[e]["low_margin"] for e in ids)
 
-        def pts(sel):  # points of match-win probability lost per counted órdago
-            n = sum(res[e].get("loss_n", 0) for e in sel)
-            return f"{100 * sum(res[e].get('loss', 0) for e in sel) / n:5.2f}" if n else "    -"
-        pts_s = "  ".join(pts([e for e in ids if f"-{g}-" in e]) for g in ("0-0", "36-36"))
-        print(f"{name:38} {len(ids):4} {s4(ids):+6.2f} [{bs[int(.025 * boot)]:+.2f},"
-              f"{bs[int(.975 * boot)]:+.2f}] {per}  {acc:.2f}    {look:12}  {loss}         {pts(ids)}  {pts_s}")
-    print("(L1/L2/EQ: mean advantage per episode, in match-win probability summed over 30 "
-          "órdagos; score4 = 0 cards reader, 1 planner; loss/decision = mean of best minus chosen value over the decisions score4 counts; "
-          "pts lost = the same in points of match-win probability, overall and by starting score. "
-          "score4 is not split by score: at 0-0 the planner gains almost nothing over the cards reader, "
-          "so a ratio there is noise)")
+    def pts(sel, all_):
+        n = sum(r[e]["decisions"] if all_ else r[e]["loss_n"] for e in sel)
+        tot = sum(r[e]["loss_all"] if all_ else r[e]["loss"] for e in sel)
+        return 100 * tot / n if n else float("nan")
+    for g, sel in (("", ids), ("_0-0", [e for e in ids if "-0-0-" in e]),
+                   ("_36-36", [e for e in ids if "-36-36-" in e])):
+        out["pts_lost" + g] = pts(sel, True)
+        out["pts_lost_neutral" + g] = pts(sel, False)
+    rng = Random(2)
+    bs = sorted(pts([rng.choice(ids) for _ in ids], True) for _ in range(boot))
+    out["pts_lost_ci"] = (bs[int(.025 * boot)], bs[int(.975 * boot)]) if boot else None
+    return out
 
 
-def _replay_acts(ep, acts, neutral_rest: bool = True):
-    g = play(ep, lambda ctx: None, acts, neutral_rest=neutral_rest)
+def paired(res: dict, a: str, b: str, boot: int = 2000) -> dict | None:
+    """Points lost per órdago, a minus b, on the episodes both completed
+    (every decision counted); episode bootstrap."""
+    ids = [e for e in res[a] if res[a][e]["valid"] and e in res[b] and res[b][e]["valid"]]
+    if not ids:
+        return None
+    d = {e: (res[a][e]["loss_all"] - res[b][e]["loss_all"]) * 100 / DECISIONS for e in ids}
+    rng = Random(3)
+    bs = sorted(sum(d[rng.choice(ids)] for _ in ids) / len(ids) for _ in range(boot))
+    return {"eps": len(ids), "diff": sum(d.values()) / len(ids),
+            "ci": (bs[int(.025 * boot)], bs[int(.975 * boot)])}
+
+
+def _ci(c) -> str:
+    return f"[{c[0]:+.2f},{c[1]:+.2f}]"
+
+
+def format_tables(res: dict, eps, boot: int = 2000) -> str:
+    by_id = {ep["id"]: ep for ep in eps}
+    ms = {name: metrics(res, name, by_id, boot=boot) for name in res}
+    ms = {k: v for k, v in ms.items() if v}
+    L = []
+    L.append("PRIMARY: every decision scored with the value of the answer given")
+    L.append(f"{'player':44} {'eps':>3} {'done':>5} {'score4':>20} " + " ".join(
+        f"{lv:>7}" for lv in ("L1", "L2", "EQ")) + "  accept  pts lost per órdago: all        0-0  36-36   lookahead")
+    for name, m in ms.items():
+        look = f"{m['lookahead']:.2f} of {m['look_n']}" if m["look_n"] else "-"
+        L.append(f"{name:44} {m['eps']:3} {m['completion']:5.0%} {m['score4']:+6.2f} {_ci(m['score4_ci']):>13} "
+                 + " ".join(f"{m[lv]:+7.3f}" for lv in ("L1", "L2", "EQ"))
+                 + f"  {m['accept']:.2f}    {m['pts_lost']:5.2f} [{m['pts_lost_ci'][0]:.2f},{m['pts_lost_ci'][1]:.2f}]"
+                   f"  {m['pts_lost_0-0']:5.2f}  {m['pts_lost_36-36']:5.2f}   {look}")
+    L.append("")
+    L.append("SECONDARY (neutralized): lookahead decisions credited at the best value for every "
+             "player and left out of the loss")
+    L.append(f"{'player':44} {'eps':>3} {'score4':>20} " + " ".join(
+        f"{lv:>7}" for lv in ("L1", "L2", "EQ")) + "  pts lost per counted órdago: all    0-0  36-36")
+    for name, m in ms.items():
+        L.append(f"{name:44} {m['eps']:3} {m['score4_neutral']:+6.2f} {_ci(m['score4_neutral_ci']):>13} "
+                 + " ".join(f"{m[lv + '_neutral']:+7.3f}" for lv in ("L1", "L2", "EQ"))
+                 + f"  {m['pts_lost_neutral']:5.2f}  {m['pts_lost_neutral_0-0']:5.2f}  "
+                   f"{m['pts_lost_neutral_36-36']:5.2f}")
+    models = [n for n in ms if n not in REFERENCES]
+    if models:
+        common = [e for e in by_id if all(e in res[m] and res[m][e]["valid"] for m in models)]
+        if common and any(ms[m]["eps"] != len(common) for m in models):
+            L.append("")
+            L.append(f"COMMON EPISODES: the {len(common)} episodes every model above completed "
+                     "(primary scoring)")
+            for name in ms:
+                m = metrics(res, name, by_id, ids=common, boot=boot)
+                L.append(f"{name:44} {m['eps']:3} {m['score4']:+6.2f} {_ci(m['score4_ci']):>13}  "
+                         f"pts lost {m['pts_lost']:5.2f} [{m['pts_lost_ci'][0]:.2f},{m['pts_lost_ci'][1]:.2f}]")
+    L.append("")
+    L.append("(L1/L2/EQ: mean advantage per episode, in match-win probability summed over 30 órdagos; "
+             "score4 = 0 cards reader, 1 planner, with bootstrap 95% interval over episodes; pts lost = "
+             "mean of best minus chosen value, in points of match-win probability; done = share of the "
+             "30 episodes with 30 valid answers, the only ones scored; lookahead = right answers where "
+             "the rest of the hand flips the answer. Values are Monte Carlo estimates, the rival's "
+             "classes weighted by their distribution given the model's cards.)")
+    return "\n".join(L)
+
+
+def score(paths, eps, boot: int = 2000, workers: int = 1, legacy: bool = False):
+    res = results(load_answers(paths), eps, workers=workers, legacy=legacy)
+    if legacy:
+        print("LEGACY grading: 40-card class prior (the published arms-1.1 tables)")
+    print(format_tables(res, eps, boot))
+
+
+def _replay_acts(ep, acts, neutral_rest: bool = True, **kw):
+    g = play(ep, lambda ctx: None, acts, neutral_rest=neutral_rest, **kw)
     try:
         while True:
             next(g)
@@ -592,6 +828,9 @@ def main(argv=None):
     r.add_argument("--episodes", nargs="*", help="only these episode ids")
     s = sub.add_parser("score")
     s.add_argument("answers", nargs="*")
+    s.add_argument("--workers", type=int, default=1)
+    s.add_argument("--legacy", action="store_true",
+                   help="grade with the 40-card class prior, as the published arms-1.1 tables")
     sub.add_parser("refs")
     pr = sub.add_parser("prompt", help="print the prompt at a decision of the cards player")
     pr.add_argument("episode")
@@ -603,7 +842,7 @@ def main(argv=None):
             eps = [e for e in eps if e["id"] in set(args.episodes)]
         run(args.models, Path(args.out), args.workers, args.max_calls, eps, args.budget)
     elif args.cmd == "score":
-        score(args.answers, eps)
+        score(args.answers, eps, workers=args.workers, legacy=args.legacy)
     elif args.cmd == "refs":
         for lance in S.LANCES:
             t = class_table(lance)

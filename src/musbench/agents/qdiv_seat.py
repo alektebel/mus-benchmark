@@ -29,26 +29,35 @@ BASE = os.environ.get("QDIV_API_BASE", "https://api.qdiv0.com/v1")
 KEY_ENV = "QDIV_key"
 MAX_TOKENS = int(os.environ.get("QDIV_MAX_TOKENS", "16000"))
 TIMEOUT = float(os.environ.get("QDIV_TIMEOUT", "240"))
+# requests' timeout bounds the wait between bytes, not the whole call: a route that
+# keeps the connection open without finishing hung a run for 20+ minutes
+# (2026-12-14). WALL bounds the whole response; past it the call fails and is retried.
+WALL = float(os.environ.get("QDIV_WALL", "600"))
 _THINK = re.compile(r"<think>.*?</think>", re.S)
 
 
 class QdivAgent(SeatBase):
     is_llm = True
+    base, key_env = BASE, KEY_ENV     # a subclass points them at another OpenAI-compatible API
 
     def __init__(self, name: str, model: str, seat: int, team: int):
-        self.name, self.model, self.seat, self.team = name, model, seat, team
+        # "route@high": reasoning_effort for that route (DeepSeek V4.1 Flash is served
+        # without reasoning unless asked); the full name, effort included, is what the
+        # results record, so runs with and without reasoning never mix
+        route, _, self.effort = model.partition("@")
+        self.name, self.model, self.seat, self.team = name, route, seat, team
         self.provider = "qdiv"
         self.deadline = None
         self.cost_usd = 0.0          # subscription route: billed flat
         allowed = {m.strip() for m in os.environ.get("MUSBENCH_QDIV_ALLOW", "").split(",")
                    if m.strip()}
-        if not model.startswith("unlimited:") and model not in allowed:
+        if not route.startswith("unlimited:") and route not in allowed:
             # the user's rule: only the subscription's unlimited routes, never
             # pay-as-you-go (public:) or metered (subscription:) ones, except a
             # route the user approved by name (MUSBENCH_QDIV_ALLOW, one run)
             raise FatalAPIError(f"qdiv model {model!r} refused: only unlimited:* routes are allowed")
-        if not os.environ.get(KEY_ENV, "").strip():
-            raise FatalAPIError(f"env var {KEY_ENV} not set for provider qdiv")
+        if not os.environ.get(self.key_env, "").strip():
+            raise FatalAPIError(f"env var {self.key_env} not set for provider {self.provider}")
         self._init_state()
 
     def decide(self, prompt: str, schema: dict | None = None) -> dict:
@@ -59,6 +68,8 @@ class QdivAgent(SeatBase):
         if schema:
             body["response_format"] = {"type": "json_schema", "json_schema":
                                        {"name": "move", "schema": schema}}
+        if self.effort:
+            body["reasoning_effort"] = self.effort
 
         def _call():
             timeout = TIMEOUT
@@ -67,12 +78,24 @@ class QdivAgent(SeatBase):
                 if remaining <= 0:
                     raise MatchTimeout("match deadline reached before qdiv request")
                 timeout = min(timeout, remaining)
-            return requests.post(
-                f"{BASE}/chat/completions", json=body, timeout=timeout,
-                headers={"Authorization": f"Bearer {os.environ.get(KEY_ENV, '').strip()}",
+            t0 = time.monotonic()
+            r = requests.post(
+                f"{self.base}/chat/completions", json=body, timeout=(15, timeout), stream=True,
+                headers={"Authorization": f"Bearer {os.environ.get(self.key_env, '').strip()}",
                          "Content-Type": "application/json"})
+            buf = bytearray()
+            for chunk in r.iter_content(65536):
+                buf += chunk
+                if time.monotonic() - t0 > WALL:
+                    r.close()
+                    raise TimeoutError(f"no complete response in {WALL:.0f}s")
+            if time.monotonic() - t0 > WALL:
+                r.close()
+                raise TimeoutError(f"no complete response in {WALL:.0f}s")
+            r._content, r._content_consumed = bytes(buf), True
+            return r
         try:
-            d = apifail.call_with_retries(_call, f"qdiv:{self.model}",
+            d = apifail.call_with_retries(_call, f"{self.provider}:{self.model}",
                                           what=f"{self.name}/{self.model}",
                                           deadline=self.deadline)
         except FatalAPIError:
@@ -80,7 +103,7 @@ class QdivAgent(SeatBase):
             raise
         except (LLMCallFailure, RetryableAPIError) as e:
             self.api_errors += 1
-            raise LLMCallFailure(f"{self.name}/qdiv:{self.model}: {e}") from e
+            raise LLMCallFailure(f"{self.name}/{self.provider}:{self.model}: {e}") from e
         self.calls += 1
         u = d.get("usage") or {}
         self.tokens_in += u.get("prompt_tokens") or 0

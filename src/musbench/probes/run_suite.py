@@ -184,6 +184,9 @@ def main():
         if backend == "anthropic":               # the Messages API, billed per token
             from musbench.agents.anthropic_seat import AnthropicAgent
             return AnthropicAgent("A2", name, S.MODEL, 0)
+        if backend == "nvidia":                  # build.nvidia.com free tier (user OK 2026-12-14)
+            from musbench.agents.nvidia_seat import NvidiaAgent
+            return NvidiaAgent("A2", name, S.MODEL, 0)
         return QdivAgent("A2", model, S.MODEL, 0)
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)

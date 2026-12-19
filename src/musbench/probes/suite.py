@@ -240,7 +240,9 @@ def grade(cfg: Config, mine: list, trace: list, samples: int = 6000, seed: int =
     `rules` maps a bot's rule name to the rule to use in its place (a
     reader's estimate); by default every bot's true rule is used. `vd` is
     the value of the match after a declined órdago (it depends on the
-    score; 1/2 in v1)."""
+    score; 1/2 in v1). The values are Monte Carlo estimates (self-normalised
+    importance weights over `samples` deals): `margin_se` is the standard
+    error of EV(quiero) - EV(no-quiero) (ratio estimator, linearised)."""
     rng = Random(seed)
     rest = [c for c in make_deck() if c not in mine]
     ev = _EVAL[cfg.mano]
@@ -249,6 +251,7 @@ def grade(cfg: Config, mine: list, trace: list, samples: int = 6000, seed: int =
     sw = swin = sacc = seq = 0.0
     n_eq = wins_eq = 0
     vd_all = 0.0              # unweighted mean of vd: what a reader of the cards alone expects
+    sdd = sdw = sww = 0.0     # for the standard error of the margin
     for _ in range(samples):
         rng.shuffle(rest)
         hands = {MODEL: mine, PARTNER: rest[0:4], RIVAL: rest[4:8], OTHER: rest[8:12]}
@@ -270,10 +273,17 @@ def grade(cfg: Config, mine: list, trace: list, samples: int = 6000, seed: int =
         sw += w
         swin += w * win
         sacc += w * (a * win + (1 - a) * v)
+        d = w * (1 - a) * (win - v)
+        sdd += d * d
+        sdw += d * w
+        sww += w * w
     if sw == 0:
         raise RuntimeError("trace has zero probability")
     q, nq = swin / sw, sacc / sw
+    r = q - nq
+    var = max(sdd - 2 * r * sdw + r * r * sww, 0.0) * samples / max(samples - 1, 1)
     return {"ev_quiero": q, "ev_noquiero": nq, "equity": wins_eq / n_eq,
+            "margin_se": var ** 0.5 / sw,
             "optimal": "quiero" if q > nq else "no-quiero", "margin": abs(q - nq),
             "cards_only": "quiero" if wins_eq / n_eq > vd_all / n_eq else "no-quiero"}
 

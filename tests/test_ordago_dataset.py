@@ -34,8 +34,12 @@ class Records(unittest.TestCase):
         rule = O.NOISY_RIVALS["n-tight"]
         rows = [{"hand": 1, "cls": "strong", "act": True, "hidden": False},
                 {"hand": 2, "cls": "weak", "act": False, "hidden": False}]
+        st = O.stationary(rule, rows, "Grande")
+        self.assertAlmostEqual(st.p["strong"], 2 / 3)
+        self.assertAlmostEqual(st.p["mid"], 1 / 2)
+        # the reader also weighs a change of style between the two hands
         b = O.bayes(rule, rows, "Grande")
-        self.assertAlmostEqual(b.p["strong"], 2 / 3)
+        self.assertTrue(1 / 2 < b.p["strong"] < 2 / 3)
         self.assertAlmostEqual(b.p["mid"], 1 / 2)
         lit = O.literal(rule, rows)
         self.assertEqual(lit.p, {"strong": 1.0, "mid": 0.0, "weak": 0.0})

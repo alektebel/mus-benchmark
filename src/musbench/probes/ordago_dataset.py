@@ -36,8 +36,8 @@ References on every item (the answer of each player):
   literal   reads the record at face value: a bot does what it was once
             seen doing with that hand class, always, and never otherwise
   bayes     Beta(1,1) per hand class from the record, censored hands
-            included through their likelihood; change-point reader for a
-            bot that changes style
+            included through their likelihood, averaged over "no change"
+            and "one change of style at any hand" (it is not told which)
   static    the pooled Bayesian reader that ignores the score (values of
             0-0) and style changes
   oracle    the true rules: the grading itself
@@ -283,11 +283,81 @@ HEADER = ("Records of these players from earlier hands against your team, 12 eac
 
 
 # ---------------------------------------------------------------- readers ----
-def bayes(rule: B.Rule, rows: list[dict], lance: str, seed: int = 0, draws: int = 3000) -> B.Rule:
-    """Posterior mean of P(act | class), Beta(1,1) per class; a hidden row
-    adds the likelihood sum_c P(c) P(its action | c)."""
-    if rule.cuts(12):
-        return T.cp_estimate(rule, rows)
+P_CHANGE = 0.5            # the reader's prior that a record holds one change of style
+
+
+def _compositions(n: int):
+    """(i, j, k) >= 0 with i + j + k = n, and the multinomial coefficient."""
+    for i in range(n + 1):
+        for j in range(n - i + 1):
+            k = n - i - j
+            yield (i, j, k), math.comb(n, i) * math.comb(n - i, j)
+
+
+def _lbeta(x: float, y: float) -> float:
+    return math.lgamma(x) + math.lgamma(y) - math.lgamma(x + y)
+
+
+def _segment(rows: list[dict], prior: dict) -> tuple[float, dict]:
+    """One regime, Beta(1,1) per hand class: (log marginal likelihood of the
+    rows, posterior mean of P(act | class)). Exact, hidden rows included: a
+    hidden row's likelihood is sum_c P(c) p_c (it acted) or sum_c P(c)
+    (1 - p_c), a polynomial in the p_c whose Beta integrals are closed form."""
+    shown = [r for r in rows if not r.get("hidden")]
+    k = [sum(r["act"] for r in shown if r["cls"] == c) for c in B.CLASSES]
+    f = [sum(not r["act"] for r in shown if r["cls"] == c) for c in B.CLASSES]
+    a = sum(1 for r in rows if r.get("hidden") and r["act"])
+    b = sum(1 for r in rows if r.get("hidden") and not r["act"])
+    pi = [prior[c] for c in B.CLASSES]
+    tot = 0.0
+    num = [0.0, 0.0, 0.0]
+    base = sum(_lbeta(k[c] + 1, f[c] + 1) for c in range(3))
+    for i, ci in _compositions(a):
+        for j, cj in _compositions(b):
+            lw = math.log(ci * cj)
+            for c in range(3):
+                lw += (i[c] + j[c]) * math.log(pi[c]) + _lbeta(k[c] + 1 + i[c], f[c] + 1 + j[c])
+            w = math.exp(lw - base)          # relative to the shown rows alone: O(1)
+            tot += w
+            for c in range(3):
+                num[c] += w * (k[c] + 1 + i[c]) / (k[c] + f[c] + 2 + i[c] + j[c])
+    return base + math.log(tot), {c: num[x] / tot for x, c in enumerate(B.CLASSES)}
+
+
+def bayes(rule: B.Rule, rows: list[dict], lance: str, seed: int = 0, draws: int = 3000,
+          p_change: float = P_CHANGE) -> B.Rule:
+    """The Bayesian reader of a record, from what the record shows and
+    nothing else: model averaging over "one style throughout" (prior
+    1 - p_change) and "one change of style, at any hand 2..n" (p_change,
+    spread evenly); within a regime Beta(1,1) per hand class, hidden rows
+    through their likelihood. Returns the posterior predictive rule for the
+    next hand. `rule` gives only the name and the kind of action recorded:
+    whether the bot really changes is never read (up to 1.2 it was: see
+    bayes_v12). `seed` and `draws` are unused (the reader is exact)."""
+    prior = class_prior(lance)
+    n = max(r["hand"] for r in rows)
+    models = []
+    if p_change < 1:
+        ll, pred = _segment(rows, prior)
+        models.append((math.log(1 - p_change) + ll, pred))
+    if p_change > 0 and n > 1:
+        for k in range(2, n + 1):
+            before = [r for r in rows if r["hand"] < k]
+            after = [r for r in rows if r["hand"] >= k]
+            la, pa = _segment(after, prior)
+            models.append((math.log(p_change / (n - 1)) + _segment(before, prior)[0] + la, pa))
+    top = max(m for m, _ in models)
+    w = [math.exp(m - top) for m, _ in models]
+    z = sum(w)
+    return _as(rule, {c: sum(wi * pr[c] for wi, (_, pr) in zip(w, models)) / z
+                      for c in B.CLASSES})
+
+
+def stationary(rule: B.Rule, rows: list[dict], lance: str, seed: int = 0,
+               draws: int = 3000) -> B.Rule:
+    """Posterior mean of P(act | class) for one style throughout, Beta(1,1)
+    per class; a hidden row adds the likelihood sum_c P(c) P(its action | c)
+    (importance sampling: the estimator of the 1.2 references)."""
     shown = [r for r in rows if not r.get("hidden")]
     hidden = [r for r in rows if r.get("hidden")]
     k = {c: sum(r["act"] for r in shown if r["cls"] == c) for c in B.CLASSES}
@@ -310,10 +380,19 @@ def bayes(rule: B.Rule, rows: list[dict], lance: str, seed: int = 0, draws: int 
     return _as(rule, {c: acc[c] / tot for c in B.CLASSES})
 
 
+def bayes_v12(rule: B.Rule, rows: list[dict], lance: str, seed: int = 0, draws: int = 3000) -> B.Rule:
+    """The reader behind the stored `bayes` references and the item filter of
+    dataset 1.2. It picks its estimator from the hidden rule (change-point
+    reader iff the bot really changes): privileged information. Kept only to
+    reproduce and audit 1.2; use bayes()."""
+    if rule.cuts(12):
+        return T.cp_estimate(rule, rows)
+    return stationary(rule, rows, lance, seed, draws)
+
+
 def pooled(rule: B.Rule, rows: list[dict], lance: str, seed: int = 0) -> B.Rule:
     """The Bayesian reader that ignores style changes."""
-    flat = _as(rule, rule.at(13).p) if rule.cuts(12) else rule
-    return bayes(flat, rows, lance, seed)
+    return stationary(rule, rows, lance, seed)
 
 
 def literal(rule: B.Rule, rows: list[dict], lance: str = "", seed: int = 0) -> B.Rule:
@@ -581,6 +660,7 @@ def throw_grade(lance, mine, rules, score, samples=6000, seed=0, rest: int | Non
     rng = Random(seed)
     rest = [c for c in make_deck() if c not in mine]
     eo = ep = eq = 0.0
+    sx = sxx = 0.0            # for the standard error of EV(órdago) - EV(paso)
     for _ in range(samples):
         rng.shuffle(rest)
         hands = {S.MODEL: mine, S.PARTNER: rest[0:4], S.RIVAL: rest[4:8],
@@ -590,14 +670,17 @@ def throw_grade(lance, mine, rules, score, samples=6000, seed=0, rest: int | Non
         a3 = rules[1].prob(B.kind(lance, hands[W.OTHER_RIVAL]), S.HAND_NO)
         f = (1 - a1) * (1 - a3)
         if myopic:
-            eo += f * up + (1 - f) * win
-            ep += up if win else down
+            xo, xp = f * up + (1 - f) * win, up if win else down
         else:
-            eo += f * f_up(hands) + (1 - f) * win
-            ep += f_paso(hands)
+            xo, xp = f * f_up(hands) + (1 - f) * win, f_paso(hands)
+        eo += xo
+        ep += xp
+        sx += xo - xp
+        sxx += (xo - xp) ** 2
         eq += win
     eo, ep, eq = eo / samples, ep / samples, eq / samples
-    return {"ev": {"ordago": eo, "paso": ep}, "equity": eq,
+    se = (max(sxx - sx * sx / samples, 0.0) / max(samples - 1, 1) / samples) ** 0.5
+    return {"ev": {"ordago": eo, "paso": ep}, "equity": eq, "margin_se": se,
             "optimal": "ordago" if eo > ep else "paso", "margin": abs(eo - ep)}
 
 

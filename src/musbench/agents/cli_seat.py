@@ -36,7 +36,7 @@ CLI_TIMEOUT = float(os.environ.get("CLI_SEAT_TIMEOUT", "240"))
 CODEX_EFFORT = os.environ.get("CODEX_SEAT_EFFORT", "medium")
 SYSTEM = ("You are a mus (Spanish card game) player in a benchmark. Decide "
           "from the information given. Answer only with the requested JSON.")
-BACKENDS = ("claude-cli", "codex-cli", "cursor-cli", "vibe-cli")
+BACKENDS = ("claude-cli", "codex-cli", "cursor-cli", "vibe-cli", "opencode-cli")
 EFFORTS = {"claude-cli": ("low", "medium", "high", "xhigh", "max"),
            "codex-cli": ("minimal", "low", "medium", "high", "xhigh"),
            "vibe-cli": ("off", "low", "medium", "high", "xhigh", "max")}
@@ -77,7 +77,8 @@ def menu_schema(n: int) -> dict:
 
 _VERSIONS: dict[str, str] = {}
 _VERSION_CMD = {"claude-cli": ["claude", "--version"], "codex-cli": ["codex", "--version"],
-                "cursor-cli": ["cursor-agent", "--version"], "vibe-cli": ["vibe", "--version"]}
+                "cursor-cli": ["cursor-agent", "--version"], "vibe-cli": ["vibe", "--version"],
+                "opencode-cli": ["opencode", "--version"]}
 
 
 def cli_version(provider: str) -> str:
@@ -125,6 +126,16 @@ class CliAgent(SeatBase):
         if backend == "vibe-cli":
             # our system prompt replaces Vibe's coding-agent one
             (self._dir / "system.txt").write_text(SYSTEM)
+        if backend == "opencode-cli":
+            # A project agent in the seat's own directory, "mus": our system prompt, every
+            # tool and permission off, so the model can only answer. (opencode loads agents
+            # from .opencode/agent/*.md in the working directory; an opencode.json there
+            # was not picked up.)
+            agent_dir = self._dir / ".opencode" / "agent"
+            agent_dir.mkdir(parents=True)
+            (agent_dir / "mus.md").write_text(
+                "---\ndescription: mus benchmark seat\nmode: primary\n"
+                "tools:\n  \"*\": false\npermission:\n  \"*\": deny\n---\n" + SYSTEM + "\n")
         self._init_state()
 
     def _cmd(self, out_file: Path, schema: dict | None = None) -> list[str]:
@@ -154,6 +165,10 @@ class CliAgent(SeatBase):
                     "--system-prompt-file", str(self._dir / "system.txt"),
                     "--output-dir", str(self._dir / "export"),
                     *(["--thinking", self.effort] if self.effort else [])]
+        if self.provider == "opencode-cli":
+            # --standalone: a private server per call (the shared background service hung)
+            return ["opencode", "run", "--standalone", "--agent", "mus", "-m", self.model,
+                    "--format", "json", self._text]
         return ["cursor-agent", "-p", "--model", self.model, "--output-format", "json",
                 "--mode", "ask", "--trust", "--workspace", str(self._dir)]
 
@@ -173,6 +188,9 @@ class CliAgent(SeatBase):
         text = prompt if self.provider in ("claude-cli", "vibe-cli") else f"{SYSTEM}\n\n{prompt}"
         if self.provider == "vibe-cli":
             (self._dir / "prompt.txt").write_text(text)
+        if self.provider == "opencode-cli":
+            text = prompt                        # SYSTEM is the agent's own prompt
+        self._text = text
         last_err = None
         for attempt in range(3):
             if attempt:
@@ -217,6 +235,8 @@ class CliAgent(SeatBase):
         if self.provider == "codex-cli":
             self._codex_events(stdout)
             return out_file.read_text() if out_file.exists() else stdout
+        if self.provider == "opencode-cli":
+            return self._opencode_events(stdout)
         try:
             d = json.loads(stdout)
         except json.JSONDecodeError:
@@ -256,6 +276,39 @@ class CliAgent(SeatBase):
         self._events = events
         self._tool_calls = tools
         self._reasoning = "\n".join(thoughts) or None
+
+    def _opencode_events(self, stdout: str) -> str:
+        """`opencode run --format json` prints JSONL events. The reply is the text
+        parts; reasoning parts and token counts are kept; a tool part is counted
+        (the agent has none enabled, so it should never appear); any cost stops."""
+        events, tools, thoughts, texts = [], [], [], []
+        for line in stdout.splitlines():
+            try:
+                e = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            events.append(e)
+            part = e.get("part") if isinstance(e.get("part"), dict) else {}
+            kind = part.get("type")
+            if kind == "text":
+                texts.append(part.get("text") or "")
+            elif kind == "reasoning" and part.get("text"):
+                thoughts.append(part["text"])
+            elif kind == "tool":
+                tools.append(part.get("tool") or "tool")
+            elif kind == "step-finish":
+                tok = part.get("tokens") or {}
+                self.tokens_in += int(tok.get("input") or 0) + int((tok.get("cache") or {}).get("read") or 0)
+                self.tokens_out += int(tok.get("output") or 0) + int(tok.get("reasoning") or 0)
+                self.reasoning += int(tok.get("reasoning") or 0)
+                if float(part.get("cost") or 0) > 0:
+                    raise LLMCallFailure(f"opencode reported a cost of {part['cost']} USD; stopping")
+            if e.get("type") == "error":
+                raise LLMCallFailure(f"opencode error: {str(e.get('error'))[:300]}")
+        self._events = events
+        self._tool_calls = tools
+        self._reasoning = "\n".join(thoughts) or None
+        return "".join(texts)
 
     def _vibe_turn_limit(self) -> bool:
         exp = self._dir / "export" / "export.json"
