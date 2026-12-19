@@ -464,8 +464,12 @@ rescored; no model was run again, because prompts and rival behaviour do not cha
 0-0 and at 36-36, and the records do not say at what score each past hand was played. A
 model may reasonably assume that at match point a rival throws an órdago with anything,
 and then decline where the grading expects an accept. On the 229 history items, the
-models score 4–16 points lower away from 0-0 than at 0-0 (Astra is the exception). The
-next version will state it in the prompt; a check with Sonnet is running.
+models score 4–16 points lower away from 0-0 than at 0-0 (Astra is the exception). But
+it does not explain the errors: on those 172 items, Sonnet with one sentence added ("these
+players' habits do not depend on the score") scores 47% on the balanced score, against
+56% with the original prompt and 55% on a second run of it (paired difference −9 points,
+95% interval −14 to −4). Between two runs of the same prompt, 12% of its answers change
+but the score barely moves. We keep the prompt as it is.
 
 Not changed, stated as limits: the planner is a class-level dynamic program, a strong
 reference and not a proven optimum; the EQ rival is the maximin of a class-level model;

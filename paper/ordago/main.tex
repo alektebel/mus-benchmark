@@ -534,7 +534,9 @@ Limitations:
   and the records do not give the score of each past hand. A model may assume that at
   match point a rival throws with anything, and decline where we expect an accept. On the
   229 history items, models score 4--16 points lower away from 0--0 (GPT-6.3 Astra
-  excepted). The next version states it in the prompt.
+  excepted). Stating it does not help: on those 172 items Sonnet's balanced score falls
+  from 56\% (55\% on a second run of the same prompt) to 47\% with one added sentence
+  (paired difference $-9$ points, 95\% interval $-14$ to $-4$).
 \item \textbf{A rules variant.} A declined opening órdago pays 2 and the rest of the hand
   is played out without bets; every prompt states this, but it differs from common rules.
 \item \textbf{Contamination.} The public items may enter training data; the private
