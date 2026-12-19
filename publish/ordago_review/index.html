@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Revisión de casos de Órdago</title>
+<meta name="claude:search" content="Herramienta de revisión de 100 situaciones de mus del benchmark Órdago. En cada caso se ve la mano, la jugada y el historial de los rivales; quien revisa elige qué haría, si la situación es realista y deja un comentario, y luego ve la respuesta del benchmark y la de los modelos. Parecido a una herramienta de anotación o etiquetado, un caso por pantalla.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@700;800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#120d0b);--ink:light-dark(#141414,#f2ece8);--mut:light-dark(#5c5c5c,#b5aca6);--line:light-dark(#e4e0dd,#33292540);--acc:light-dark(#d9361a,#ff6a45);--soft:light-dark(#fbf1ee,#2a1712);--card:light-dark(#f7f5f3,#1c1512);--ok:light-dark(#1d6b3a,#6fd39a);--bad:light-dark(#b3261e,#ff8a7a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--acc);color:#fff;padding:18px 20px 14px}
+header .in{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between}
+h1{font:800 clamp(30px,5vw,46px)/1.05 "Sofia Sans Condensed",sans-serif;margin:0}
+header p{margin:4px 0 0;max-width:62ch;opacity:.95}
+.prog{font-weight:600;font-size:15px}
+.bar{height:8px;background:#ffffff55;border-radius:4px;margin-top:6px;width:min(320px,80vw)}
+.bar i{display:block;height:100%;background:#fff;border-radius:4px;width:0}
+nav{max-width:1240px;margin:12px auto 0;padding:0 16px;display:flex;flex-wrap:wrap;gap:4px}
+nav button{width:26px;height:26px;border:1px solid var(--line);background:var(--card);color:var(--mut);font-size:11px;border-radius:4px;cursor:pointer;padding:0}
+nav button.done{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+nav button.cur{outline:3px solid var(--acc);outline-offset:1px}
+main{max-width:1240px;margin:0 auto;padding:16px;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.case{background:var(--card);border-radius:10px;padding:18px 20px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.tags span{font-size:13px;background:var(--bg);border:1px solid var(--line);border-radius:20px;padding:2px 10px;color:var(--mut)}
+.case h2{font:700 26px/1.1 "Sofia Sans Condensed",sans-serif;margin:0 0 8px}
+.case p{margin:4px 0}
+.case h3{font-size:15px;margin:16px 0 6px;color:var(--mut);font-weight:600}
+.ev{margin:2px 0;padding-left:12px;border-left:3px solid var(--line)}
+.rec{display:grid;grid-template-columns:3em minmax(0,1fr) auto;gap:8px;padding:3px 0;border-bottom:1px solid var(--line);font-size:15px}
+.rec .n{color:var(--mut)}.rec .a{font-weight:600}
+.rec.hot .a{color:var(--acc)}
+.call{margin-top:14px;font-weight:700;font-size:18px;color:var(--acc)}
+.mine{font-size:18px;font-weight:600}
+aside{position:sticky;top:12px;display:grid;gap:14px}
+@media(max-width:860px){aside{position:static}}
+.panel{border:2px solid var(--ink);border-radius:10px;padding:16px}
+.panel h3{margin:0 0 8px;font-size:16px}
+.opts{display:grid;gap:8px}
+.opt{text-align:left;font:inherit;font-size:15px;padding:10px 12px;min-height:44px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;cursor:pointer}
+.opt b{display:block;font-size:17px}
+.opt.on{border:2px solid var(--acc);background:var(--soft)}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{flex:1;font:inherit;min-height:44px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;cursor:pointer}
+.seg button.on{background:var(--ink);color:var(--bg)}
+textarea{width:100%;font:inherit;font-size:16px;min-height:90px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.row{display:flex;gap:8px}
+.row button{flex:1;font:600 16px "Instrument Sans",sans-serif;min-height:44px;border-radius:8px;border:0;cursor:pointer;background:var(--ink);color:var(--bg)}
+.row button.sec{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.reveal{background:var(--soft);border-radius:10px;padding:14px 16px}
+.reveal h3{margin:0 0 6px;font-size:16px}
+.reveal .big{font:800 24px/1.1 "Sofia Sans Condensed",sans-serif}
+.mods{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:14px;margin-top:6px}
+.mods .y{color:var(--ok)}.mods .x{color:var(--bad)}
+.hid{display:none}
+.status{font-size:13px;color:var(--mut);min-height:1.2em}
+.help{font-size:13px;color:var(--mut)}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <div><h1>Revisión de casos de Órdago</h1>
+  <p>100 situaciones del benchmark. Di qué harías tú, si te parece una situación realista y por qué. Después verás la respuesta del benchmark y la de los modelos.</p></div>
+  <div><div class="prog" id="prog">Cargando casos…</div><div class="bar"><i id="barf"></i></div></div>
+</div></header>
+<nav id="nav" aria-label="Casos"></nav>
+<main>
+  <section class="case" id="case"><p>Cargando…</p></section>
+  <aside>
+    <div class="panel">
+      <h3>¿Qué harías tú?</h3>
+      <div class="opts" id="opts"></div>
+      <h3 style="margin-top:14px">¿Es una situación realista?</h3>
+      <div class="seg" id="real">
+        <button data-v="si">Sí</button><button data-v="dudoso">Dudoso</button><button data-v="no">No</button>
+      </div>
+      <h3 style="margin-top:14px">Comentario</h3>
+      <textarea id="note" placeholder="Por qué lo harías, qué no cuadra, qué haría un rival de verdad…"></textarea>
+      <div class="status" id="status"></div>
+      <div class="row" style="margin-top:8px"><button class="sec" id="prev">← Anterior</button><button id="next">Siguiente →</button></div>
+      <p class="help">Atajos: 1 y 2 eligen opción; flechas para moverte (fuera del comentario).</p>
+    </div>
+    <div class="reveal hid" id="rev"></div>
+  </aside>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const LK = "ordago-review-v1";
+let cases = [], ans = {}, cur = 0, db = null, saving = {};
+const key = id => id.replace(/[^A-Za-z0-9_-]/g, "_");
+const NAMES = {quiero:"Quiero", "no-quiero":"No quiero", paso:"Paso", ordago:"Órdago"};
+const BLOCK = {respond:"Responder a un órdago", update:"Rival que cambia de estilo", throw:"¿Echas órdago?", lookahead:"Anticipar el resto de la mano"};
+const pct = x => Math.round(x * 100) + " %";
+
+function loadLocal(){ try { return JSON.parse(localStorage.getItem(LK) || "{}"); } catch { return {}; } }
+function saveLocal(){ try { localStorage.setItem(LK, JSON.stringify(ans)); } catch {} }
+
+function renderText(t){
+  const body = t.split("\nOptions:")[0];
+  const lines = body.split("\n");
+  let h = "", recs = false;
+  for (const L of lines){
+    const l = L.trim();
+    if (!l) continue;
+    if (l.startsWith("Your cards:")) { h += `<p class="mine">${esc(l.replace("Your cards:", "Tus cartas:"))}</p>`; continue; }
+    if (l.startsWith("This hand so far")) { h += `<h3>Esta mano hasta ahora</h3>`; continue; }
+    if (l.startsWith("Records of")) { recs = true; h += `<h3>Historial</h3><p class="help">${esc(l)}</p>`; continue; }
+    if (/^- #\d+:/.test(l)) {
+      const m = l.match(/^- #(\d+): (.*?)(?: -- (.*))?$/);
+      const act = m[3] || "";
+      const hot = /órdago|accepted|called/i.test(act) && !/declined|passed/i.test(act);
+      h += `<div class="rec${hot ? " hot" : ""}"><span class="n">#${esc(m[1])}</span><span>${esc(m[2])}</span><span class="a">${esc(act)}</span></div>`;
+      continue;
+    }
+    if (l.startsWith("- ")) { h += `<p class="ev">${esc(l.slice(2))}</p>`; continue; }
+    if (/ÓRDAGO/.test(l)) { h += `<p class="call">${esc(l)}</p>`; continue; }
+    if (l.endsWith(":") && recs) { h += `<h3>${esc(l)}</h3>`; continue; }
+    h += `<p>${esc(l)}</p>`;
+  }
+  return h;
+}
+
+function render(){
+  const c = cases[cur]; if (!c) return;
+  const a = ans[c.id] || {};
+  $("case").innerHTML = `<div class="tags"><span>Caso ${cur + 1} de ${cases.length}</span><span>${esc(BLOCK[c.block] || c.block)}</span><span>${esc(c.lance)}</span><span>Marcador ${esc(c.score[0])}-${esc(c.score[1])}</span></div>
+    <h2>${c.decision === "throw" ? "¿Pasas o echas órdago?" : "Te echan órdago: ¿quieres?"}</h2>${renderText(c.text)}`;
+  $("opts").innerHTML = c.actions.map((x, k) => `<button class="opt${a.choice === x ? " on" : ""}" data-a="${esc(x)}"><b>${k + 1}. ${esc(NAMES[x] || x)}</b>${esc((c.options[k] || "").split(" -- ").slice(1).join(" -- "))}</button>`).join("");
+  for (const b of $("real").children) b.classList.toggle("on", b.dataset.v === a.realism);
+  if (document.activeElement !== $("note")) $("note").value = a.note || "";
+  $("status").textContent = a.at ? "Guardado" : "";
+  reveal();
+  nav();
+}
+
+function reveal(){
+  const c = cases[cur], a = ans[c.id] || {}, r = $("rev");
+  if (!a.choice) { r.classList.add("hid"); return; }
+  const right = Object.entries(c.models).filter(([, v]) => v === c.optimal).length;
+  const evs = Object.entries(c.ev).map(([k, v]) => `${NAMES[k] || k}: ganas la partida el ${pct(v)}`).join(" · ");
+  r.innerHTML = `<h3>Respuesta del benchmark</h3><div class="big">${esc(NAMES[c.optimal] || c.optimal)}${a.choice === c.optimal ? " · coincides" : " · no coincides"}</div>
+    <p>${esc(evs)}</p><p>Solo con las cartas: ${esc(NAMES[c.cards] || c.cards)}. Modelos que aciertan: ${right} de ${Object.keys(c.models).length}.</p>
+    <div class="mods">${Object.entries(c.models).map(([n, v]) => `<span class="${v === c.optimal ? "y" : "x"}">${esc(n)}: ${esc(NAMES[v] || v || "sin respuesta")}</span>`).join("")}</div>`;
+  r.classList.remove("hid");
+}
+
+function nav(){
+  const done = cases.filter(c => ans[c.id]?.choice).length;
+  $("prog").textContent = `${done} de ${cases.length} revisados`;
+  $("barf").style.width = (100 * done / cases.length) + "%";
+  $("nav").innerHTML = cases.map((c, k) => `<button class="${ans[c.id]?.choice ? "done" : ""}${k === cur ? " cur" : ""}" data-k="${k}" aria-label="Caso ${k + 1}">${k + 1}</button>`).join("");
+}
+
+async function save(id){
+  const a = ans[id]; a.at = new Date().toISOString(); saveLocal();
+  if (!db) { $("status").textContent = "Guardado solo en este navegador"; return; }
+  if (saving[id]) { saving[id] = 2; return; }
+  saving[id] = 1; $("status").textContent = "Guardando…";
+  try {
+    do { if (saving[id] === 2) saving[id] = 1; await db.doc("reviews/" + key(id)).set({id, ...ans[id]}); } while (saving[id] === 2);
+    $("status").textContent = "Guardado";
+  } catch (e) { $("status").textContent = "No se pudo guardar en el servidor; queda en este navegador"; }
+  saving[id] = 0;
+}
+
+function set(field, v){
+  const c = cases[cur]; ans[c.id] = {...(ans[c.id] || {}), [field]: v}; save(c.id);
+  if (field !== "note") render(); else nav();
+}
+function go(k){ if (k >= 0 && k < cases.length) { cur = k; render(); window.scrollTo({top: 0}); snap(); } }
+function snap(){ window.claude?.hot?.snapshot?.(() => ({cur})); }
+
+$("opts").addEventListener("click", e => { const b = e.target.closest(".opt"); if (b) set("choice", b.dataset.a); });
+$("real").addEventListener("click", e => { const b = e.target.closest("button"); if (b) set("realism", b.dataset.v); });
+let nt; $("note").addEventListener("input", () => { clearTimeout(nt); const v = $("note").value; nt = setTimeout(() => set("note", v), 700); });
+$("prev").onclick = () => go(cur - 1);
+$("next").onclick = () => go(cur + 1);
+$("nav").addEventListener("click", e => { const b = e.target.closest("button"); if (b) go(+b.dataset.k); });
+addEventListener("keydown", e => {
+  if (e.target.tagName === "TEXTAREA" || e.metaKey || e.ctrlKey) return;
+  const c = cases[cur]; if (!c) return;
+  if (e.key === "1" || e.key === "2") set("choice", c.actions[+e.key - 1]);
+  if (e.key === "ArrowRight") go(cur + 1);
+  if (e.key === "ArrowLeft") go(cur - 1);
+});
+addEventListener("claude:export", e => e.detail.setRows("#case", cases.map((c, k) => ({
+  "Caso": k + 1, "Id": c.id, "Mi respuesta": ans[c.id]?.choice || "", "Realista": ans[c.id]?.realism || "",
+  "Comentario": ans[c.id]?.note || "", "Benchmark": c.optimal}))));
+
+async function start(data){
+  ans = loadLocal();
+  if (data && Number.isInteger(data.cur)) cur = data.cur;
+  try { cases = await (await fetch("cases.json")).json(); } catch { $("case").innerHTML = "<p>No se pudieron cargar los casos.</p>"; return; }
+  cur = Math.min(cur, cases.length - 1);
+  if (!data || !Number.isInteger(data.cur)) { const f = cases.findIndex(c => !ans[c.id]?.choice); cur = f < 0 ? 0 : f; }
+  render();
+  db = await window.claude?.use?.("db").catch(() => null) ?? null;
+  if (!db) { $("status").textContent = "Sin conexión a la base de datos: se guarda en este navegador"; return; }
+  try {
+    const s = await db.collection("reviews").get();
+    for (const d of s.docs) { const v = d.data(); if (v?.id) { const loc = ans[v.id]; if (!loc?.at || (v.at && v.at >= loc.at)) ans[v.id] = {...v}; } }
+    saveLocal();
+    for (const c of cases) { const loc = ans[c.id]; if (loc?.at && !s.docs.some(d => d.data()?.id === c.id && d.data()?.at >= loc.at)) save(c.id); }
+    render();
+  } catch (e) { $("status").textContent = "No se pudo leer la base de datos; se guarda en este navegador"; }
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
