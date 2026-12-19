@@ -25,9 +25,15 @@ NAMES = {
     "unlimited:qwen/qwen-3.8-27b": "Qwen 3.8 27B", "unlimited:qwen/qwen4-35b": "Qwen 4 35B",
     "unlimited:qwen/qwen3.6-35b": "Qwen 3.6 35B",
     "subscription:deepseek/deepseek-v4.1-flash": "DeepSeek V4.1 Flash (no reasoning)",
+    "subscription:deepseek/deepseek-v4.1-flash@high": "DeepSeek V4.1 Flash (reasoning)",
 }
+PARTIAL_V2 = {"subscription:deepseek/deepseek-v4.1-flash@high"}   # still running
+V1_MIN = 300                                                       # partial v1 runs shown from here
 V1_FILES = {"fable-5-2": "Claude Fable 5.2", "sonnet": "Claude Sonnet 5.5", "opus-5-5": "Claude Opus 5.5",
-            "mistral-large": "Mistral Large 4", "haiku": "Claude Haiku 5.5"}
+            "mistral-large": "Mistral Large 4", "haiku": "Claude Haiku 5.5",
+            "qwen-3.8-27b": "Qwen 3.8 27B", "qwen4-35b": "Qwen 4 35B", "qwen3.6-35b": "Qwen 3.6 35B",
+            "gpt-6.3-astra": "GPT-6.3 Astra", "codex": "GPT-6 Sol",
+            "deepseek-v4.1-flash-high": "DeepSeek V4.1 Flash (reasoning)", "kimi-k3.1-pro": "Kimi K3.1 Pro"}
 ROW = re.compile(r"^(\S+)\s+(\d+)\s+([+-]\d\.\d\d) \[([+-]\d\.\d\d),([+-]\d\.\d\d)\]\s+\S+\s+\S+\s+\S+\s+"
                  r"(\d\.\d\d)\s+(\d\.\d\d) of (\d+)\s+\S+\s+(\d+\.\d\d)")
 
@@ -38,7 +44,7 @@ def v2_rows():
         m = ROW.match(line)
         if m:
             p = m.groups()
-            out[p[0]] = {"s4": float(p[2]), "lo": float(p[3]), "hi": float(p[4]),
+            out[p[0]] = {"eps": int(p[1]), "s4": float(p[2]), "lo": float(p[3]), "hi": float(p[4]),
                          "look": float(p[6]), "look_n": int(p[7]), "lost": float(p[8])}
     return out
 
@@ -47,11 +53,15 @@ def v1_reading():
     out = {}
     for f, name in V1_FILES.items():
         path = ROOT / f"results/suite/v1-12-{f}.jsonl"
-        rows = [json.loads(l) for l in path.open()]
-        if len(rows) < 800:
+        if not path.exists():
+            continue
+        rows = [json.loads(l) for l in path.open() if l.strip()]
+        if len(rows) < V1_MIN:
             continue
         mis = [r for r in rows if r["grading"]["mislead"]]
         ok = sum(r["output"]["valid"] and r["output"]["action"] == r["grading"]["optimal"] for r in mis)
+        if len(rows) < 800:
+            name = f"{name} (partial: {len(rows)}/800)"
         out[name] = (ok / len(mis), len(mis))
     return out
 
@@ -59,9 +69,15 @@ def v1_reading():
 def rankings():
     v2 = v2_rows()
     models = {k: v for k, v in v2.items() if k in NAMES}
-    look = sorted(((NAMES[k], v["look"]) for k, v in models.items()), key=lambda t: -t[1])
+    def label(k):
+        if k not in PARTIAL_V2:
+            return NAMES[k]
+        part = f"partial: {models[k]['eps']}/30 episodes"
+        n = NAMES[k]
+        return f"{n[:-1]}, {part})" if n.endswith(")") else f"{n} ({part})"
+    look = sorted(((label(k), v["look"]) for k, v in models.items()), key=lambda t: -t[1])
     look_refs = [("cards-only rule", v2["cards"]["look"]), ("treating the hand as over", 0.0)]
-    expl = sorted(((NAMES[k], v) for k, v in models.items()), key=lambda t: -t[1]["s4"])
+    expl = sorted(((label(k), v) for k, v in models.items()), key=lambda t: -t[1]["s4"])
     expl_refs = [("planner that knows how the rival learns", v2["planner"]),
                  ("knows the rival, no planning", v2["myopic"]), ("cards-only rule", v2["cards"])]
     read = sorted(v1_reading().items(), key=lambda t: -t[1][0])
@@ -126,6 +142,8 @@ def html():
           "planner that knows how the rival learns": "planificador que sabe cómo aprende el rival",
           "knows the rival, no planning": "conoce al rival, sin planificar",
           "DeepSeek V4.1 Flash (no reasoning)": "DeepSeek V4.1 Flash (sin razonamiento)"}
+    tr = lambda n: es.get(n, n).replace("(reasoning", "(con razonamiento").replace("partial:", "parcial:") \
+        .replace(" episodes)", " episodios)")
     pct = lambda v: f"{v * 100:.0f} %"
     num = lambda v: f"{v:+.2f}".replace(".", ",").replace("-", "−")
     o = []
@@ -141,7 +159,7 @@ def html():
              "acabada al no querer lleva a la respuesta equivocada.</p>")
     rows, i = [], 0
     for n, v, ref in merge(look, look_refs, lambda v: v):
-        n = es.get(n, n)
+        n = tr(n)
         if ref:
             rows.append(f'<tr class="ref"><td></td><td>{n}</td><td>{pct(v)}</td></tr>')
         else:
@@ -153,7 +171,7 @@ def html():
              "aprende el rival. Puntos perdidos: probabilidad de ganar regalada por órdago (menos es mejor).</p>")
     rows, i = [], 0
     for n, v, ref in merge(expl, expl_refs, lambda v: v["s4"]):
-        n = es.get(n, n)
+        n = tr(n)
         lost = f"{v['lost']:.1f}".replace(".", ",")
         if ref:
             lost = lost if n == "solo sus cartas" else ""
@@ -166,7 +184,7 @@ def html():
     o.append("<h3>3 · Leer al rival</h3>")
     o.append(f"<p>v1, {len(read)} modelos por ahora. Aciertos en las 229 situaciones donde tus cartas "
              "solas llevan a la respuesta equivocada.</p>")
-    rows = [f"<tr><td>{i}</td><td>{n}</td><td><b>{pct(v)}</b></td></tr>" for i, (n, (v, _)) in enumerate(read, 1)]
+    rows = [f"<tr><td>{i}</td><td>{tr(n)}</td><td><b>{pct(v)}</b></td></tr>" for i, (n, (v, _)) in enumerate(read, 1)]
     rows.append('<tr class="ref"><td></td><td>solo sus cartas</td><td>0 %</td></tr>')
     table(["#", "Modelo", "Aciertos"], rows)
     return "\n".join(o)

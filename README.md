@@ -28,6 +28,12 @@ A benchmark of órdago decisions in mus, the Spanish card game, for evaluating B
 Three rankings, best model first; rows in *italics* are reference players. Overall, no model
 beats a rule that looks only at its own cards: in v1 it gets 71% right against 64% for the
 best model, and in v2 it gives away 0.8 points of match-win probability per órdago against 1.7.
+Rows marked *partial* are runs still in progress.
+
+> **Under revision.** An external review found issues in how v2 values are computed (the rival's
+> hand odds ignore your own four cards) and in the Bayesian reference used to select v1 items.
+> Fixes are being validated; the stored answers stay valid and every score will be recomputed
+> from them. Treat these numbers as provisional.
 
 ### 1 · Lookahead: does it think past the órdago?
 
@@ -39,13 +45,14 @@ v2, every model. Right answers on the ~200 decisions per model where treating th
 | 1 | Claude Fable 5.2 | **91%** | █████████ |
 | 2 | Claude Opus 5.5 | **83%** | ████████▌ |
 | 3 | GPT-6 Sol | **80%** | ████████ |
-| 4 | Claude Sonnet 5.5 | **65%** | ██████▌ |
-| 5 | Qwen 3.6 35B | **51%** | █████ |
-| 6 | Qwen 3.8 27B | **50%** | █████ |
-| 7 | Qwen 4 35B | **48%** | █████ |
-| 8 | Mistral Large 4 | **45%** | ████▌ |
-| 9 | Claude Haiku 5.5 | **30%** | ███ |
-| 10 | DeepSeek V4.1 Flash (no reasoning) | **9%** | █ |
+| 4 | DeepSeek V4.1 Flash (reasoning, partial: 23/30 episodes) | **80%** | ████████ |
+| 5 | Claude Sonnet 5.5 | **65%** | ██████▌ |
+| 6 | Qwen 3.6 35B | **51%** | █████ |
+| 7 | Qwen 3.8 27B | **50%** | █████ |
+| 8 | Qwen 4 35B | **48%** | █████ |
+| 9 | Mistral Large 4 | **45%** | ████▌ |
+| 10 | Claude Haiku 5.5 | **30%** | ███ |
+| 11 | DeepSeek V4.1 Flash (no reasoning) | **9%** | █ |
 | | *treating the hand as over* | *0%* |  |
 
 ### 2 · Exploiting a rival that learns
@@ -58,27 +65,33 @@ v2, every model. 30 órdagos in a row from a rival that adjusts its bluffs to yo
 | | *knows the rival, no planning* | *+0.44* | |  |
 | 1 | Claude Sonnet 5.5 | **+0.23** | -0.10 to +0.48 | 1.7 |
 | 2 | Claude Haiku 5.5 | **+0.21** | -0.44 to +0.59 | 2.9 |
-| 3 | Qwen 3.6 35B | **+0.04** | -0.72 to +0.45 | 2.6 |
+| 3 | DeepSeek V4.1 Flash (reasoning, partial: 23/30 episodes) | **+0.05** | -0.53 to +0.41 | 1.3 |
+| 4 | Qwen 3.6 35B | **+0.04** | -0.72 to +0.45 | 2.6 |
 | | *cards-only rule* | *+0.00* | | *0.8* |
-| 4 | Mistral Large 4 | **-0.04** | -0.68 to +0.33 | 3.2 |
-| 5 | Qwen 3.8 27B | **-0.12** | -0.99 to +0.34 | 2.5 |
-| 6 | Qwen 4 35B | **-0.18** | -0.92 to +0.23 | 2.7 |
-| 7 | Claude Fable 5.2 | **-0.20** | -0.60 to +0.07 | 1.7 |
-| 8 | GPT-6 Sol | **-0.25** | -0.73 to +0.07 | 2.4 |
-| 9 | Claude Opus 5.5 | **-0.78** | -1.63 to -0.28 | 3.4 |
-| 10 | DeepSeek V4.1 Flash (no reasoning) | **-3.45** | -6.00 to -2.12 | 16.1 |
+| 5 | Mistral Large 4 | **-0.04** | -0.68 to +0.33 | 3.2 |
+| 6 | Qwen 3.8 27B | **-0.12** | -0.99 to +0.34 | 2.5 |
+| 7 | Qwen 4 35B | **-0.18** | -0.92 to +0.23 | 2.7 |
+| 8 | Claude Fable 5.2 | **-0.20** | -0.60 to +0.07 | 1.7 |
+| 9 | GPT-6 Sol | **-0.25** | -0.73 to +0.07 | 2.4 |
+| 10 | Claude Opus 5.5 | **-0.78** | -1.63 to -0.28 | 3.4 |
+| 11 | DeepSeek V4.1 Flash (no reasoning) | **-3.45** | -6.00 to -2.12 | 16.1 |
 
 ### 3 · Reading the rival
 
-v1, 5 models so far. Right answers on the 229 situations where your own cards alone give the wrong answer, so only the rivals' history gets them right.
+v1, 10 models so far. Right answers on the 229 situations where your own cards alone give the wrong answer, so only the rivals' history gets them right.
 
 | # | Model | Right | |
 |---:|---|---:|---|
-| 1 | Claude Fable 5.2 | **74%** | ███████▌ |
-| 2 | Claude Sonnet 5.5 | **73%** | ███████▌ |
-| 3 | Claude Opus 5.5 | **70%** | ███████ |
-| 4 | Mistral Large 4 | **55%** | █████▌ |
-| 5 | Claude Haiku 5.5 | **44%** | ████▌ |
+| 1 | GPT-6.3 Astra (partial: 608/800) | **84%** | ████████▌ |
+| 2 | Claude Fable 5.2 | **74%** | ███████▌ |
+| 3 | Claude Sonnet 5.5 | **73%** | ███████▌ |
+| 4 | Claude Opus 5.5 | **70%** | ███████ |
+| 5 | Mistral Large 4 | **55%** | █████▌ |
+| 6 | GPT-6 Sol (partial: 457/800) | **51%** | █████ |
+| 7 | Qwen 3.8 27B | **49%** | █████ |
+| 8 | Qwen 4 35B (partial: 596/800) | **46%** | ████▌ |
+| 9 | Claude Haiku 5.5 | **44%** | ████▌ |
+| 10 | Qwen 3.6 35B (partial: 561/800) | **38%** | ████ |
 | | *cards-only rule* | *0%* | |
 
 Below, the same scores with their 95% intervals, and one combined number.
@@ -87,8 +100,8 @@ Below, the same scores with their 95% intervals, and one combined number.
 
 <p align="center"><img src="docs/ordago/overview.svg" alt="Órdago score, provisional: Sonnet +0.20, Fable +0.11, Haiku +0.07, Mistral +0.02, Opus -0.20; cards-only reader +0.31; perfect player 1" width="880"></p>
 
-Still running: v1 for the three Qwen models; DeepSeek V4.1 Flash with reasoning (v2, then v1).
-From 19 December: GPT-6 Sol v1 and GPT-6.3 Astra. The full tables are in [Results](#results-2026-12-14).
+Still running: v1 for Qwen 4 and Qwen 3.6; DeepSeek V4.1 Flash with reasoning (v2, then v1);
+GPT-6.3 Astra (v1, then v2); GPT-6 Sol v1; Kimi K3.1 Pro. The full tables are in [Results](#results-2026-12-14).
 
 ---
 

@@ -14,4 +14,5 @@ unlimited:qwen/qwen-3.8-27b              28  -0.12 [-0.99,+0.34]  -0.426  -0.176
 unlimited:qwen/qwen4-35b                 29  -0.18 [-0.92,+0.23]  -0.352  -0.078  -1.803  0.52    0.48 of 197   0.0272          2.72   2.92   2.49
 unlimited:qwen/qwen3.6-35b               28  +0.04 [-0.72,+0.45]  -0.158  -0.022  -1.689  0.49    0.51 of 203   0.0265          2.65   2.82   2.47
 subscription:deepseek/deepseek-v4.1-flash   30  -3.45 [-6.00,-2.12]  -2.485  -2.347  -4.699  0.03    0.09 of 205   0.1611         16.11   9.03  23.37
+subscription:deepseek/deepseek-v4.1-flash@high   23  +0.05 [-0.53,+0.41]  -0.253  -0.089  +0.000  0.53    0.80 of 147   0.0127          1.27   1.34   1.14
 (L1/L2/EQ: mean advantage per episode, in match-win probability summed over 30 órdagos; score4 = 0 cards reader, 1 planner; loss/decision = mean of best minus chosen value over the decisions score4 counts; pts lost = the same in points of match-win probability, overall and by starting score. score4 is not split by score: at 0-0 the planner gains almost nothing over the cards reader, so a ratio there is noise)
