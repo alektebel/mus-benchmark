@@ -31,7 +31,8 @@ V1 = [("Claude Fable 5.2", [(-.15, -.40, .05), (-.02, -.15, .09), (.44, .34, .52
       ("Claude Haiku 5.5", [(-.60, -.83, -.40), (-.41, -.66, -.22), (.14, .05, .21), (.40, .30, .50)]),
       ("Mistral Large 4", [(-.54, -.84, -.31), (-.36, -.58, -.19), (.22, .12, .31), (.45, .34, .54)]),
       ("Qwen 3.8 27B", [(-.36, -.61, -.16), (-.20, -.40, -.02), (.27, .18, .35), (.54, .44, .65)]),
-      ("GPT-6.3 Astra", [(-.10, -.35, .10), (.03, -.07, .12), (.46, .36, .55), (.61, .50, .70)])]
+      ("GPT-6.3 Astra", [(-.10, -.35, .10), (.03, -.07, .12), (.46, .36, .55), (.61, .50, .70)]),
+      ("DeepSeek (reasoning)", [(-.16, -.39, .04), (-.03, -.16, .09), (.42, .33, .50), (.49, .38, .59)])]
 V1_CARDS = [0, .12, .49, .80]          # the cards-only reader on each v1 score
 V1_NAMES = ["Skill", "Reading", "Adaptation", "Lookahead"]
 
@@ -135,7 +136,8 @@ if __name__ == "__main__":
 #   reading   v1 reading score    (0 = naive frequency count, 1 = Bayesian reader)
 #   lookahead v1 lookahead score  (0 = treats the hand as over, 1 = Bayesian reader)
 #   exploit   v2 score4           (0 = cards-only reader, 1 = planner)
-OVERVIEW = [("Claude Sonnet 5.5", -.17, .55, -.08),
+OVERVIEW = [("DeepSeek (reasoning)", -.03, .49, -.02),
+            ("Claude Sonnet 5.5", -.17, .55, -.08),
             ("Claude Fable 5.2", -.02, .55, -.28),
             ("Qwen 3.8 27B", -.20, .54, -.63),
             ("Claude Haiku 5.5", -.41, .40, -.44),
@@ -197,7 +199,7 @@ def overview_figure():
                  f'stroke-width="2.5"/>')
         b.append(t(x + bw / 2, Y(max(up, total)) - 10, f"{total:+.2f}".replace("+1.00", "1"), 14, INK,
                    "middle", 700))
-        words = name.replace("Claude ", "Claude\n").split("\n") if not ref else name.split(" ", 1)
+        words = name.replace("Claude ", "Claude\n").replace(" (", "\n(").split("\n") if not ref else name.split(" ", 1)
         for j, w in enumerate(words):
             b.append(t(x + bw / 2, bot + 22 + 15 * j, w, 12, MUTED if ref else INK, "middle",
                        400 if ref else 600))
@@ -234,13 +236,13 @@ THREE = [
      {"Claude Fable 5.2": (-.02, -.15, .09), "Claude Sonnet 5.5": (-.17, -.29, -.06),
       "Claude Opus 5.5": (-.17, -.32, -.05), "Claude Haiku 5.5": (-.41, -.66, -.22),
       "Mistral Large 4": (-.36, -.58, -.19), "Qwen 3.8 27B": (-.20, -.40, -.02),
-      "GPT-6.3 Astra": (.03, -.07, .12), CARDS_ROW: (.12,)},
+      "GPT-6.3 Astra": (.03, -.07, .12), "DeepSeek (reasoning)": (-.03, -.16, .09), CARDS_ROW: (.12,)},
      [(0, "counts freq."), (1, "Bayesian")]),
     ("Lookahead", "v1 · higher is better", (-.2, 1),
      {"Claude Fable 5.2": (.55, .44, .65), "Claude Sonnet 5.5": (.55, .44, .64),
       "Claude Opus 5.5": (.36, .27, .46), "Claude Haiku 5.5": (.40, .30, .50),
       "Mistral Large 4": (.45, .34, .54), "Qwen 3.8 27B": (.54, .44, .65),
-      "GPT-6.3 Astra": (.61, .50, .70), CARDS_ROW: (.80,)},
+      "GPT-6.3 Astra": (.61, .50, .70), "DeepSeek (reasoning)": (.49, .38, .59), CARDS_ROW: (.80,)},
      [(0, "hand over"), (1, "Bayesian")]),
     ("Exploiting a learning rival", "v2 · higher is better", (-1.8, 1.1),
      {"DeepSeek (reasoning)": (-.02, -.49, .31), "Claude Sonnet 5.5": (-.08, -.52, .26), "Claude Fable 5.2": (-.28, -.73, .00), "Qwen 3.6 35B": (-.39, -1.31, .05), "Claude Haiku 5.5": (-.44, -1.20, .02), "GPT-6 Sol (legacy)": (-.46, -1.00, -.08), "Mistral Large 4": (-.56, -1.42, -.09), "Qwen 4 35B": (-.61, -1.47, -.14), "Qwen 3.8 27B": (-.63, -1.58, -.10), "Claude Opus 5.5": (-.94, -1.87, -.40), "DeepSeek (no reasoning)": (-4.80, -7.81, -3.31), CARDS_ROW: (0,)},

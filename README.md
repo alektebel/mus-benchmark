@@ -89,25 +89,24 @@ v1, 11 models so far. The 229 situations where your own cards alone give the wro
 | 1 | <img src="docs/ordago/icons/openai.svg" width="14" height="14" alt=""> GPT-6.3 Astra | **76%** | 91% | 61% | ███████▌ |
 | 2 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Fable 5.2 | **66%** | 81% | 52% | ██████▌ |
 | 3 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Opus 5.5 | **65%** | 75% | 55% | ██████▌ |
-| 4 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Sonnet 5.5 | **56%** | 89% | 23% | █████▌ |
+| 4 | <img src="docs/ordago/icons/deepseek.svg" width="14" height="14" alt=""> DeepSeek V4.1 Flash (reasoning) | **58%** | 71% | 46% | ██████ |
+| 5 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Sonnet 5.5 | **56%** | 89% | 23% | █████▌ |
 | | *never accepts* | *50%* | *100%* | *0%* | █████ |
-| 5 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.8 27B | **49%** | 49% | 50% | █████ |
-| 6 | <img src="docs/ordago/icons/openai.svg" width="14" height="14" alt=""> GPT-6 Sol (partial: 457/800) | **48%** | 53% | 44% | █████ |
-| 7 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 4 35B (partial: 664/800) | **47%** | 46% | 49% | ████▌ |
+| 6 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.8 27B | **49%** | 49% | 50% | █████ |
+| 7 | <img src="docs/ordago/icons/openai.svg" width="14" height="14" alt=""> GPT-6 Sol (partial: 457/800) | **48%** | 53% | 44% | █████ |
 | 8 | <img src="docs/ordago/icons/mistralai.svg" width="14" height="14" alt=""> Mistral Large 4 | **47%** | 62% | 32% | ████▌ |
 | 9 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Haiku 5.5 | **43%** | 45% | 41% | ████▌ |
-| 10 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.6 35B (partial: 597/800) | **41%** | 39% | 42% | ████ |
-| 11 | <img src="docs/ordago/icons/deepseek.svg" width="14" height="14" alt=""> DeepSeek V4.1 Flash (reasoning) (partial: 348/800) | **40%** | 54% | 25% | ████ |
+| 10 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 4 35B (partial: 703/800) | **42%** | 44% | 40% | ████ |
+| 11 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.6 35B (partial: 608/800) | **41%** | 39% | 42% | ████ |
 | | *cards-only rule* | *0%* | *0%* | *0%* | |
 
 Below, the same scores with their 95% intervals, and one combined number.
 
 <p align="center"><img src="docs/ordago/three-benchmarks.svg" alt="Four panels: reading the rival, lookahead, exploiting a learning rival, and points lost per órdago at 0-0 and at 36-36, with 95% intervals per model" width="900"></p>
 
-<p align="center"><img src="docs/ordago/overview.svg" alt="Órdago score, provisional, revised scoring: Sonnet +0.10, Fable +0.08, Qwen 3.8 -0.10, Haiku -0.15, Mistral -0.16, Opus -0.25; cards-only reader +0.31; perfect player 1" width="880"></p>
+<p align="center"><img src="docs/ordago/overview.svg" alt="Órdago score, provisional, revised scoring: DeepSeek (reasoning) +0.15, Sonnet +0.10, Fable +0.08, Qwen 3.8 -0.10, Haiku -0.15, Mistral -0.16, Opus -0.25; cards-only reader +0.31; perfect player 1" width="880"></p>
 
-Still running: v1 for Qwen 4, Qwen 3.6, GPT-6 Sol and DeepSeek V4.1 Flash with reasoning;
-GPT-6.3 Astra v2; Kimi K3.1 Pro. The full tables are in [Results](#results-2026-12-19).
+Still running: v1 for Qwen 4, Qwen 3.6 and GPT-6 Sol; GPT-6.3 Astra v2; Kimi K3.1 Pro. The full tables are in [Results](#results-2026-12-19).
 
 ---
 
@@ -287,19 +286,19 @@ far:
 
 ## Results (2026-12-19)
 
-v1 is complete for four Claude models, Mistral Large 4, Qwen 3.8 and GPT-6.3 Astra; v2 for
-the four Claude models, Mistral, GPT-6 Sol, the three Qwen and DeepSeek V4.1 Flash with and
-without reasoning. Still running: v1 for Qwen 4, Qwen 3.6, GPT-6 Sol and DeepSeek with
-reasoning; GPT-6.3 Astra v2; Kimi K3.1 Pro. v2 numbers use the revised scoring.
+v1 is complete for four Claude models, Mistral Large 4, Qwen 3.8, GPT-6.3 Astra and DeepSeek
+V4.1 Flash with reasoning; v2 for the four Claude models, Mistral, GPT-6 Sol, the three Qwen and
+DeepSeek V4.1 Flash with and without reasoning. Still running: v1 for Qwen 4, Qwen 3.6 and GPT-6 Sol; GPT-6.3 Astra v2; Kimi K3.1 Pro. v2 numbers use the revised scoring.
 
 ### v1: 800 situations
 
-<p align="center"><img src="docs/ordago/v1-results.svg" alt="v1 results: skill GPT-6.3 Astra -0.10, Fable -0.15, Sonnet -0.32, Opus -0.33, Qwen 3.8 -0.36, Mistral -0.54, Haiku -0.60" width="860"></p>
+<p align="center"><img src="docs/ordago/v1-results.svg" alt="v1 results: skill GPT-6.3 Astra -0.10, Fable -0.15, DeepSeek (reasoning) -0.16, Sonnet -0.32, Opus -0.33, Qwen 3.8 -0.36, Mistral -0.54, Haiku -0.60" width="860"></p>
 
 | Model | Skill | Reading | Adaptation | Lookahead | Accuracy |
 |---|---|---|---|---|---|
 | <img src="docs/ordago/icons/openai.svg" width="14" height="14" alt=""> GPT-6.3 Astra | −0.10 [−0.35, +0.10] | +0.03 [−0.07, +0.12] | +0.46 [+0.36, +0.55] | +0.61 [+0.50, +0.70] | 68% |
 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Fable 5.2 | −0.15 [−0.40, +0.05] | −0.02 [−0.15, +0.09] | +0.44 [+0.34, +0.52] | +0.55 [+0.44, +0.65] | 64% |
+| <img src="docs/ordago/icons/deepseek.svg" width="14" height="14" alt=""> DeepSeek V4.1 Flash, reasoning | −0.16 [−0.39, +0.04] | −0.03 [−0.16, +0.09] | +0.42 [+0.33, +0.50] | +0.49 [+0.38, +0.59] | 61% |
 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Sonnet 5.5 | −0.32 [−0.59, −0.11] | −0.17 [−0.29, −0.06] | +0.34 [+0.23, +0.42] | +0.55 [+0.44, +0.64] | 60% |
 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Opus 5.5 | −0.33 [−0.60, −0.11] | −0.17 [−0.32, −0.05] | +0.33 [+0.22, +0.42] | +0.36 [+0.27, +0.46] | 59% |
 | <img src="docs/ordago/icons/mistralai.svg" width="14" height="14" alt=""> Mistral Large 4 | −0.54 [−0.84, −0.31] | −0.36 [−0.58, −0.19] | +0.22 [+0.12, +0.31] | +0.45 [+0.34, +0.54] | 52% |
@@ -310,7 +309,7 @@ reasoning; GPT-6.3 Astra v2; Kimi K3.1 Pro. v2 numbers use the revised scoring.
 | *Bayesian reader* | *1* | *1* | *1* | *1* | *100%* |
 
 ¹ 4 of Qwen 3.8's 800 answers were unusable after three asks; they count as the worse option.
-GPT-6.3 Astra was run through Codex at medium effort.
+GPT-6.3 Astra was run through Codex at medium effort; DeepSeek V4.1 Flash at high reasoning effort.
 
 **Where the points go: reading versus the easy cases**
 
@@ -320,6 +319,7 @@ The v1 *reading* score has the naive history counter at 0 and weighs every error
 |---|---|---|---|---|
 | <img src="docs/ordago/icons/openai.svg" width="14" height="14" alt=""> GPT-6.3 Astra | 76% | 62% | 90% | 86% |
 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Fable 5.2 | 66% | 60% | 85% | 75% |
+| <img src="docs/ordago/icons/deepseek.svg" width="14" height="14" alt=""> DeepSeek V4.1 Flash, reasoning | 58% | 59% | 80% | 73% |
 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Sonnet 5.5 | 56% | 55% | 86% | 90% |
 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Opus 5.5 | 65% | 54% | 85% | 68% |
 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.8 27B | 49% | 61% | 67% | 59% |

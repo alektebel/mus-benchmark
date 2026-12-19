@@ -298,7 +298,7 @@ one call with no memory between items. The reply must be exactly one JSON object
 with the choice and a one-line reason. If it cannot be used, the model is told why
 and asked again, three asks in all; there is no fallback move. All models answered
 all items. Every prompt, raw reply and reason is saved and published.
-\todo{v1 for the Qwen models is running; GPT-6 Sol v1 and GPT-6.3 Astra wait for 19 December.}
+\todo{v1 for Qwen 4, Qwen 3.6 and GPT-6 Sol, and GPT-6.3 Astra v2, are still running.}
 
 \section{Results}
 
@@ -317,6 +317,7 @@ the grey row is the cards reader.}\label{fig:three}
 Model & Skill & Reading & Adaptation & Lookahead & Acc.\\\midrule
 GPT-6.3 Astra & $-0.10$ [$-0.35$, $+0.10$] & $+0.03$ [$-0.07$, $+0.12$] & $+0.46$ [$+0.36$, $+0.55$] & $+0.61$ [$+0.50$, $+0.70$] & 68\%\\
 Claude Fable 5.2 & $-0.15$ [$-0.40$, $+0.05$] & $-0.02$ [$-0.15$, $+0.09$] & $+0.44$ [$+0.34$, $+0.52$] & $+0.55$ [$+0.44$, $+0.65$] & 64\%\\
+DeepSeek V4.1 Flash, reasoning & $-0.16$ [$-0.39$, $+0.04$] & $-0.03$ [$-0.16$, $+0.09$] & $+0.42$ [$+0.33$, $+0.50$] & $+0.49$ [$+0.38$, $+0.59$] & 61\%\\
 Claude Sonnet 5.5 & $-0.32$ [$-0.59$, $-0.11$] & $-0.17$ [$-0.29$, $-0.06$] & $+0.34$ [$+0.23$, $+0.42$] & $+0.55$ [$+0.44$, $+0.64$] & 60\%\\
 Claude Opus 5.5 & $-0.33$ [$-0.60$, $-0.11$] & $-0.17$ [$-0.32$, $-0.05$] & $+0.33$ [$+0.22$, $+0.42$] & $+0.36$ [$+0.27$, $+0.46$] & 59\%\\
 Qwen 3.8 27B & $-0.36$ [$-0.61$, $-0.16$] & $-0.20$ [$-0.40$, $-0.02$] & $+0.27$ [$+0.18$, $+0.35$] & $+0.54$ [$+0.44$, $+0.65$] & 58\%\\
@@ -363,7 +364,7 @@ on 173 and to accept or throw on 56, so plain accuracy rewards declining: a play
 never accepts gets 76\%, and Sonnet, with the records removed from the prompt, declines
 all 229 and gets 76\% (73\% with them). We therefore report the mean of the two
 accuracies, where never accepting scores 50\% and the cards reader 0. GPT-6.3 Astra
-scores 76\% (91\% and 61\%), Fable 66\%, Opus 65\%, Sonnet 56\% (89\% and 23\%);
+scores 76\% (91\% and 61\%), Fable 66\%, Opus 65\%, DeepSeek V4.1 Flash with reasoning 58\%, Sonnet 56\% (89\% and 23\%);
 Qwen 3.8 (49\%), Mistral (47\%) and Haiku (43\%) are below never accepting.
 
 \paragraph{They decline too much.} On the 515 items where the cards alone are
