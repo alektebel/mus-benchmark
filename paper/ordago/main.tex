@@ -57,8 +57,9 @@ scores: skill, reading the rival, adaptation, and lookahead to the rest of the
 hand. A seeded environment of 900 decisions (v2) pits the model against rivals
 that learn from its answers. In provisional results for twelve models, none matches
 a reader that computes the odds from its own cards and ignores the rivals.
-The models do read the rivals: where the record changes the answer, the larger
-models get 70--83\% of items right. Their main error is elsewhere. They decline
+The best models do read the rivals: where the record changes the answer, their
+balanced accuracy (never accepting scores 50\%) is 65--76\%; others are at or below
+never accepting. The main error is elsewhere. They decline
 órdagos they should accept, and at match point they apply rules of thumb about
 the score instead of counting the rest of the hand. Against learning rivals, a
 high accept rate is itself read and punished. Every score leaves room to improve.
@@ -356,10 +357,14 @@ control & 100 & 90 & 100 & 100 & 100 & 100\\\midrule
 No model reaches the cards reader on skill, and only Fable is level with the naive
 reader on reading (Table~\ref{tab:v1}). Splitting the items shows why:
 
-\paragraph{The models read the rival.} Excluding lookahead and control items, on the
-221 items where reading the record is needed (the cards alone give the wrong
-answer), Sonnet, Opus and Fable get 73\%, 71\% and 75\% right, Mistral 55\% and Haiku 44\%. The
-cards reader gets none of them by construction.
+\paragraph{The best models read the rival.} On the 229 items where reading the record
+is needed (the cards alone give the wrong answer), the right answer is to decline or pass
+on 173 and to accept or throw on 56, so plain accuracy rewards declining: a player that
+never accepts gets 76\%, and Sonnet, with the records removed from the prompt, declines
+all 229 and gets 76\% (73\% with them). We therefore report the mean of the two
+accuracies, where never accepting scores 50\% and the cards reader 0. GPT-6.3 Astra
+scores 76\% (91\% and 61\%), Fable 66\%, Opus 65\%, Sonnet 56\% (89\% and 23\%);
+Qwen 3.8 (49\%), Mistral (47\%) and Haiku (43\%) are below never accepting.
 
 \paragraph{They decline too much.} On the 515 items where the cards alone are
 enough, the models get only 50--60\% right (Haiku 55\%, Sonnet 53\%, Opus 54\%,

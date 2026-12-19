@@ -82,21 +82,22 @@ v2, every model. 30 órdagos in a row from a rival that adjusts its bluffs to yo
 
 ### 3 · Reading the rival
 
-v1, 10 models so far. Right answers on the 229 situations where your own cards alone give the wrong answer, so only the rivals' history gets them right.
+v1, 10 models so far. The 229 situations where your own cards alone give the wrong answer, so only the rivals' history gets them right. Score: the mean of the accuracy where the right answer is to decline or pass (173 situations) and where it is to accept or throw (56), so a player that never accepts gets 50%. (Plain accuracy, published until 2026-12-19, gave that player 76%.)
 
-| # | Model | Right | |
-|---:|---|---:|---|
-| 1 | <img src="docs/ordago/icons/openai.svg" width="14" height="14" alt=""> GPT-6.3 Astra | **83%** | ████████▌ |
-| 2 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Fable 5.2 | **74%** | ███████▌ |
-| 3 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Sonnet 5.5 | **73%** | ███████▌ |
-| 4 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Opus 5.5 | **70%** | ███████ |
-| 5 | <img src="docs/ordago/icons/mistralai.svg" width="14" height="14" alt=""> Mistral Large 4 | **55%** | █████▌ |
-| 6 | <img src="docs/ordago/icons/openai.svg" width="14" height="14" alt=""> GPT-6 Sol (partial: 457/800) | **51%** | █████ |
-| 7 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.8 27B | **49%** | █████ |
-| 8 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 4 35B (partial: 622/800) | **46%** | ████▌ |
-| 9 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Haiku 5.5 | **44%** | ████▌ |
-| 10 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.6 35B (partial: 583/800) | **40%** | ████ |
-| | *cards-only rule* | *0%* | |
+| # | Model | Score | Decline/pass right | Accept/throw right | |
+|---:|---|---:|---:|---:|---|
+| 1 | <img src="docs/ordago/icons/openai.svg" width="14" height="14" alt=""> GPT-6.3 Astra | **76%** | 91% | 61% | ███████▌ |
+| 2 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Fable 5.2 | **66%** | 81% | 52% | ██████▌ |
+| 3 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Opus 5.5 | **65%** | 75% | 55% | ██████▌ |
+| 4 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Sonnet 5.5 | **56%** | 89% | 23% | █████▌ |
+| | *never accepts* | *50%* | *100%* | *0%* | █████ |
+| 5 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.8 27B | **49%** | 49% | 50% | █████ |
+| 6 | <img src="docs/ordago/icons/openai.svg" width="14" height="14" alt=""> GPT-6 Sol (partial: 457/800) | **48%** | 53% | 44% | █████ |
+| 7 | <img src="docs/ordago/icons/mistralai.svg" width="14" height="14" alt=""> Mistral Large 4 | **47%** | 62% | 32% | ████▌ |
+| 8 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 4 35B (partial: 638/800) | **45%** | 47% | 44% | ████▌ |
+| 9 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Haiku 5.5 | **43%** | 45% | 41% | ████▌ |
+| 10 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.6 35B (partial: 589/800) | **41%** | 39% | 42% | ████ |
+| | *cards-only rule* | *0%* | *0%* | *0%* | |
 
 Below, the same scores with their 95% intervals, and one combined number.
 
@@ -314,16 +315,18 @@ GPT-6.3 Astra was run through Codex at medium effort.
 
 The v1 *reading* score has the naive history counter at 0 and weighs every error by its cost, so a model can read the rival well and still score near 0 there. Splitting the 800 items shows why: the large models get most history-dependent items right, and lose most of their points where the cards alone give the answer, nearly always by declining or passing.
 
-| Model | History needed (229): right | Cards suffice (571): right | Share of points lost on cards-suffice items | Of those errors, declines or passes |
+| Model | History needed (229): balanced score ¹ | Cards suffice (571): right | Share of points lost on cards-suffice items | Of those errors, declines or passes |
 |---|---|---|---|---|
-| <img src="docs/ordago/icons/openai.svg" width="14" height="14" alt=""> GPT-6.3 Astra | 83% | 62% | 90% | 86% |
-| <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Fable 5.2 | 74% | 60% | 85% | 75% |
-| <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Sonnet 5.5 | 73% | 55% | 86% | 90% |
-| <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Opus 5.5 | 70% | 54% | 85% | 68% |
+| <img src="docs/ordago/icons/openai.svg" width="14" height="14" alt=""> GPT-6.3 Astra | 76% | 62% | 90% | 86% |
+| <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Fable 5.2 | 66% | 60% | 85% | 75% |
+| <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Sonnet 5.5 | 56% | 55% | 86% | 90% |
+| <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Opus 5.5 | 65% | 54% | 85% | 68% |
 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.8 27B | 49% | 61% | 67% | 59% |
-| <img src="docs/ordago/icons/mistralai.svg" width="14" height="14" alt=""> Mistral Large 4 | 55% | 51% | 77% | 67% |
-| <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Haiku 5.5 | 44% | 54% | 64% | 62% |
+| <img src="docs/ordago/icons/mistralai.svg" width="14" height="14" alt=""> Mistral Large 4 | 47% | 51% | 77% | 67% |
+| <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Haiku 5.5 | 43% | 54% | 64% | 62% |
 | *cards-only rule* | *0%* | *100%* | | |
+
+¹ Mean of the accuracy where the right answer is to decline or pass and where it is to accept or throw; a player that never accepts gets 50% (see Reading the rival above).
 
 **Accuracy by situation** (the first five complete models)
 
@@ -391,10 +394,14 @@ The two v2 numbers answer different questions:
 
 ### What the results show
 
-1. **The models read the rival; they misjudge what declining costs.**
-   - Where reading the rival is needed (the cards alone give the wrong answer), GPT-6.3
-     Astra gets 83% right; Fable, Sonnet and Opus 70–74%; Mistral 55%, Qwen 3.8 49% and
-     Haiku 44%.
+1. **The best models read the rival; all of them misjudge what declining costs.**
+   - Where reading the rival is needed (the cards alone give the wrong answer), the balanced
+     score (never accepting gets 50%) is 76% for GPT-6.3 Astra, 66% for Fable and 65% for
+     Opus. Sonnet gets 56%: it is right 89% of the time when it should decline but 23% when
+     it should accept. Qwen 3.8, Mistral and Haiku are below a player that never accepts.
+   - With the records removed from the prompt, Sonnet still gets 76% of these items right
+     (it declines all of them), against 73% with them: plain accuracy on these items
+     measured the decline bias as much as reading.
    - Where the cards alone are enough, they get only 50–60% right, often by wide margins.
    - Most of those errors decline an órdago that should be accepted: 90% of Sonnet's,
      79% of Fable's, 72% of Opus's, 70% of Mistral's and 64% of Haiku's.

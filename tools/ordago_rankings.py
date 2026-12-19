@@ -2,8 +2,10 @@
 
   1. Lookahead (v2): right answers where treating the hand as over gives the wrong one.
   2. Exploiting a rival that learns (v2): score4, 0 = cards-only rule, 1 = planner.
-  3. Reading the rival (v1): right answers on the 229 items where your own cards
-     alone give the wrong answer.
+  3. Reading the rival (v1): on the 229 items where your own cards alone give
+     the wrong answer, the mean of two accuracies: where the right answer is to
+     decline or pass (173) and where it is to accept or throw (56). Plain accuracy
+     rewarded declining: a player that never accepts got 76%; here it gets 50%.
 
 v2 numbers come from results/arms11-loss.txt (the scorer's table); v1 from the
 suite result files. Prints markdown (README, HF card) or HTML (site page).
@@ -53,6 +55,7 @@ def icon_html(name):
 
 
 PARTIAL_V2 = {"subscription:deepseek/deepseek-v4.1-flash@high"}   # still running
+PASSIVE = ("no-quiero", "paso")
 V1_MIN = 300                                                       # partial v1 runs shown from here
 V1_FILES = {"fable-5-2": "Claude Fable 5.2", "sonnet": "Claude Sonnet 5.5", "opus-5-5": "Claude Opus 5.5",
             "mistral-large": "Mistral Large 4", "haiku": "Claude Haiku 5.5",
@@ -88,10 +91,14 @@ def v1_reading():
         if len(rows) < V1_MIN:
             continue
         mis = [r for r in rows if r["grading"]["mislead"]]
-        ok = sum(r["output"]["valid"] and r["output"]["action"] == r["grading"]["optimal"] for r in mis)
+        ok = lambda r: bool(r["output"].get("valid")) and r["output"]["action"] == r["grading"]["optimal"]
+        acc = []
+        for passive in (True, False):
+            sub = [r for r in mis if (r["grading"]["optimal"] in PASSIVE) == passive]
+            acc.append(sum(map(ok, sub)) / len(sub))
         if len(rows) < 800:
             name = f"{name} (partial: {len(rows)}/800)"
-        out[name] = (ok / len(mis), len(mis))
+        out[name] = (sum(acc) / 2, len(mis), acc[0], acc[1])
     return out
 
 
@@ -157,12 +164,21 @@ def md(base="docs/ordago/icons"):
             o.append(f"| {i} | {ic(n)} | **{v['s4']:+.2f}** | {ci} | {v['lost']:.1f} |")
     o.append("")
     o.append("### 3 · Reading the rival\n")
-    o.append(f"v1, {len(read)} models so far. Right answers on the 229 situations where your own cards alone "
-             "give the wrong answer, so only the rivals' history gets them right.\n")
-    o.append("| # | Model | Right | |\n|---:|---|---:|---|")
-    for i, (n, (v, _)) in enumerate(read, 1):
-        o.append(f"| {i} | {ic(n)} | **{v:.0%}** | {bar(v)} |")
-    o.append("| | *cards-only rule* | *0%* | |")
+    o.append(f"v1, {len(read)} models so far. The 229 situations where your own cards alone give the wrong "
+             "answer, so only the rivals' history gets them right. Score: the mean of the accuracy where the "
+             "right answer is to decline or pass (173 situations) and where it is to accept or throw (56), so "
+             "a player that never accepts gets 50%. (Plain accuracy, published until 2026-12-19, gave that "
+             "player 76%.)\n")
+    o.append("| # | Model | Score | Decline/pass right | Accept/throw right | |\n|---:|---|---:|---:|---:|---|")
+    rows = [(n, v, False) for n, v in read] + [("never accepts", (0.5, 0, 1.0, 0.0), True)]
+    i = 0
+    for n, (v, _, a, b), ref in sorted(rows, key=lambda t: (-t[1][0], t[2])):
+        if ref:
+            o.append(f"| | *{n}* | *{v:.0%}* | *{a:.0%}* | *{b:.0%}* | {bar(v)} |")
+        else:
+            i += 1
+            o.append(f"| {i} | {ic(n)} | **{v:.0%}** | {a:.0%} | {b:.0%} | {bar(v)} |")
+    o.append("| | *cards-only rule* | *0%* | *0%* | *0%* | |")
     return "\n".join(o)
 
 
@@ -212,11 +228,20 @@ def html():
                         f"<td>{num(v['lo'])} a {num(v['hi'])}</td><td>{lost}</td></tr>")
     table(["#", "Modelo", "Puntuación", "IC 95 %", "Pts. perdidos"], rows)
     o.append("<h3>3 · Leer al rival</h3>")
-    o.append(f"<p>v1, {len(read)} modelos por ahora. Aciertos en las 229 situaciones donde tus cartas "
-             "solas llevan a la respuesta equivocada.</p>")
-    rows = [f"<tr><td>{i}</td><td>{icon_html(tr(n))}</td><td><b>{pct(v)}</b></td></tr>" for i, (n, (v, _)) in enumerate(read, 1)]
-    rows.append('<tr class="ref"><td></td><td>solo sus cartas</td><td>0 %</td></tr>')
-    table(["#", "Modelo", "Aciertos"], rows)
+    o.append(f"<p>v1, {len(read)} modelos por ahora. Las 229 situaciones donde tus cartas solas llevan a la "
+             "respuesta equivocada. Puntuación: la media de los aciertos donde tocaba no querer o pasar (173) y "
+             "donde tocaba querer o echar (56), así que quien no quiere nunca saca un 50 %. (Hasta el 19-12-2026 "
+             "publicamos el acierto simple, que le daba un 76 %.)</p>")
+    rows, i = [], 0
+    allr = [(n, v, False) for n, v in read] + [("no quiere nunca", (0.5, 0, 1.0, 0.0), True)]
+    for n, (v, _, a, b), ref in sorted(allr, key=lambda t: (-t[1][0], t[2])):
+        if ref:
+            rows.append(f'<tr class="ref"><td></td><td>{n}</td><td>{pct(v)}</td><td>{pct(a)}</td><td>{pct(b)}</td></tr>')
+        else:
+            i += 1
+            rows.append(f"<tr><td>{i}</td><td>{icon_html(tr(n))}</td><td><b>{pct(v)}</b></td><td>{pct(a)}</td><td>{pct(b)}</td></tr>")
+    rows.append('<tr class="ref"><td></td><td>solo sus cartas</td><td>0 %</td><td>0 %</td><td>0 %</td></tr>')
+    table(["#", "Modelo", "Puntuación", "No querer/pasar", "Querer/echar"], rows)
     return "\n".join(o)
 
 
