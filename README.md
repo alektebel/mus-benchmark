@@ -46,17 +46,17 @@ v2, every model. Right answers on the ~200 decisions per model where treating th
 | # | Model | Right | |
 |---:|---|---:|---|
 | | *cards-only rule* | *95%* | █████████▌ |
-| 1 | Claude Fable 5.2 | **92%** | █████████ |
-| 2 | Claude Opus 5.5 | **84%** | ████████▌ |
-| 3 | GPT-6 Sol | **81%** | ████████ |
-| 4 | DeepSeek V4.1 Flash (reasoning, partial: 25/30 episodes) | **81%** | ████████ |
-| 5 | Claude Sonnet 5.5 | **65%** | ██████▌ |
-| 6 | Qwen 3.6 35B | **50%** | █████ |
-| 7 | Qwen 3.8 27B | **49%** | █████ |
-| 8 | Qwen 4 35B | **49%** | █████ |
-| 9 | Mistral Large 4 | **44%** | ████▌ |
-| 10 | Claude Haiku 5.5 | **32%** | ███ |
-| 11 | DeepSeek V4.1 Flash (no reasoning) | **9%** | █ |
+| 1 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Fable 5.2 | **92%** | █████████ |
+| 2 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Opus 5.5 | **84%** | ████████▌ |
+| 3 | <img src="docs/ordago/icons/openai.svg" width="14" height="14" alt=""> GPT-6 Sol | **81%** | ████████ |
+| 4 | <img src="docs/ordago/icons/deepseek.svg" width="14" height="14" alt=""> DeepSeek V4.1 Flash (reasoning, partial: 25/30 episodes) | **81%** | ████████ |
+| 5 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Sonnet 5.5 | **65%** | ██████▌ |
+| 6 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.6 35B | **50%** | █████ |
+| 7 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.8 27B | **49%** | █████ |
+| 8 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 4 35B | **49%** | █████ |
+| 9 | <img src="docs/ordago/icons/mistralai.svg" width="14" height="14" alt=""> Mistral Large 4 | **44%** | ████▌ |
+| 10 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Haiku 5.5 | **32%** | ███ |
+| 11 | <img src="docs/ordago/icons/deepseek.svg" width="14" height="14" alt=""> DeepSeek V4.1 Flash (no reasoning) | **9%** | █ |
 | | *treating the hand as over* | *0%* |  |
 
 ### 2 · Exploiting a rival that learns
@@ -68,17 +68,17 @@ v2, every model. 30 órdagos in a row from a rival that adjusts its bluffs to yo
 | | *planner that knows how the rival learns* | *+1.00* | |  |
 | | *knows the rival, no planning* | *+0.50* | |  |
 | | *cards-only rule* | *+0.00* | | *0.6* |
-| 1 | DeepSeek V4.1 Flash (reasoning, partial: 25/30 episodes) | **-0.04** | -0.56 to +0.33 | 1.3 |
-| 2 | Claude Sonnet 5.5 | **-0.08** | -0.52 to +0.26 | 2.0 |
-| 3 | Claude Fable 5.2 | **-0.28** | -0.73 to +0.00 | 1.5 |
-| 4 | Qwen 3.6 35B | **-0.39** | -1.31 to +0.05 | 2.9 |
-| 5 | Claude Haiku 5.5 | **-0.44** | -1.20 to +0.02 | 3.6 |
-| 6 | GPT-6 Sol | **-0.46** | -1.00 to -0.08 | 2.2 |
-| 7 | Mistral Large 4 | **-0.56** | -1.42 to -0.09 | 3.6 |
-| 8 | Qwen 4 35B | **-0.61** | -1.47 to -0.14 | 3.0 |
-| 9 | Qwen 3.8 27B | **-0.63** | -1.58 to -0.10 | 2.9 |
-| 10 | Claude Opus 5.5 | **-0.94** | -1.87 to -0.40 | 2.9 |
-| 11 | DeepSeek V4.1 Flash (no reasoning) | **-4.80** | -7.81 to -3.31 | 14.9 |
+| 1 | <img src="docs/ordago/icons/deepseek.svg" width="14" height="14" alt=""> DeepSeek V4.1 Flash (reasoning, partial: 25/30 episodes) | **-0.04** | -0.56 to +0.33 | 1.3 |
+| 2 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Sonnet 5.5 | **-0.08** | -0.52 to +0.26 | 2.0 |
+| 3 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Fable 5.2 | **-0.28** | -0.73 to +0.00 | 1.5 |
+| 4 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.6 35B | **-0.39** | -1.31 to +0.05 | 2.9 |
+| 5 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Haiku 5.5 | **-0.44** | -1.20 to +0.02 | 3.6 |
+| 6 | <img src="docs/ordago/icons/openai.svg" width="14" height="14" alt=""> GPT-6 Sol | **-0.46** | -1.00 to -0.08 | 2.2 |
+| 7 | <img src="docs/ordago/icons/mistralai.svg" width="14" height="14" alt=""> Mistral Large 4 | **-0.56** | -1.42 to -0.09 | 3.6 |
+| 8 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 4 35B | **-0.61** | -1.47 to -0.14 | 3.0 |
+| 9 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.8 27B | **-0.63** | -1.58 to -0.10 | 2.9 |
+| 10 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Opus 5.5 | **-0.94** | -1.87 to -0.40 | 2.9 |
+| 11 | <img src="docs/ordago/icons/deepseek.svg" width="14" height="14" alt=""> DeepSeek V4.1 Flash (no reasoning) | **-4.80** | -7.81 to -3.31 | 14.9 |
 
 ### 3 · Reading the rival
 
@@ -86,16 +86,16 @@ v1, 10 models so far. Right answers on the 229 situations where your own cards a
 
 | # | Model | Right | |
 |---:|---|---:|---|
-| 1 | GPT-6.3 Astra | **83%** | ████████▌ |
-| 2 | Claude Fable 5.2 | **74%** | ███████▌ |
-| 3 | Claude Sonnet 5.5 | **73%** | ███████▌ |
-| 4 | Claude Opus 5.5 | **70%** | ███████ |
-| 5 | Mistral Large 4 | **55%** | █████▌ |
-| 6 | GPT-6 Sol (partial: 457/800) | **51%** | █████ |
-| 7 | Qwen 3.8 27B | **49%** | █████ |
-| 8 | Qwen 4 35B (partial: 608/800) | **46%** | ████▌ |
-| 9 | Claude Haiku 5.5 | **44%** | ████▌ |
-| 10 | Qwen 3.6 35B (partial: 574/800) | **38%** | ████ |
+| 1 | <img src="docs/ordago/icons/openai.svg" width="14" height="14" alt=""> GPT-6.3 Astra | **83%** | ████████▌ |
+| 2 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Fable 5.2 | **74%** | ███████▌ |
+| 3 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Sonnet 5.5 | **73%** | ███████▌ |
+| 4 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Opus 5.5 | **70%** | ███████ |
+| 5 | <img src="docs/ordago/icons/mistralai.svg" width="14" height="14" alt=""> Mistral Large 4 | **55%** | █████▌ |
+| 6 | <img src="docs/ordago/icons/openai.svg" width="14" height="14" alt=""> GPT-6 Sol (partial: 457/800) | **51%** | █████ |
+| 7 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.8 27B | **49%** | █████ |
+| 8 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 4 35B (partial: 622/800) | **46%** | ████▌ |
+| 9 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Haiku 5.5 | **44%** | ████▌ |
+| 10 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.6 35B (partial: 583/800) | **40%** | ████ |
 | | *cards-only rule* | *0%* | |
 
 Below, the same scores with their 95% intervals, and one combined number.
@@ -296,13 +296,13 @@ reasoning. Still running: v1 for Qwen 4, Qwen 3.6 and GPT-6 Sol; DeepSeek with r
 
 | Model | Skill | Reading | Adaptation | Lookahead | Accuracy |
 |---|---|---|---|---|---|
-| GPT-6.3 Astra | −0.10 [−0.35, +0.10] | +0.03 [−0.07, +0.12] | +0.46 [+0.36, +0.55] | +0.61 [+0.50, +0.70] | 68% |
-| Claude Fable 5.2 | −0.15 [−0.40, +0.05] | −0.02 [−0.15, +0.09] | +0.44 [+0.34, +0.52] | +0.55 [+0.44, +0.65] | 64% |
-| Claude Sonnet 5.5 | −0.32 [−0.59, −0.11] | −0.17 [−0.29, −0.06] | +0.34 [+0.23, +0.42] | +0.55 [+0.44, +0.64] | 60% |
-| Claude Opus 5.5 | −0.33 [−0.60, −0.11] | −0.17 [−0.32, −0.05] | +0.33 [+0.22, +0.42] | +0.36 [+0.27, +0.46] | 59% |
-| Mistral Large 4 | −0.54 [−0.84, −0.31] | −0.36 [−0.58, −0.19] | +0.22 [+0.12, +0.31] | +0.45 [+0.34, +0.54] | 52% |
-| Claude Haiku 5.5 | −0.60 [−0.83, −0.40] | −0.41 [−0.66, −0.22] | +0.14 [+0.05, +0.21] | +0.40 [+0.30, +0.50] | 51% |
-| Qwen 3.8 27B ¹ | −0.36 [−0.61, −0.16] | −0.20 [−0.40, −0.02] | +0.27 [+0.18, +0.35] | +0.54 [+0.44, +0.65] | 58% |
+| <img src="docs/ordago/icons/openai.svg" width="14" height="14" alt=""> GPT-6.3 Astra | −0.10 [−0.35, +0.10] | +0.03 [−0.07, +0.12] | +0.46 [+0.36, +0.55] | +0.61 [+0.50, +0.70] | 68% |
+| <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Fable 5.2 | −0.15 [−0.40, +0.05] | −0.02 [−0.15, +0.09] | +0.44 [+0.34, +0.52] | +0.55 [+0.44, +0.65] | 64% |
+| <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Sonnet 5.5 | −0.32 [−0.59, −0.11] | −0.17 [−0.29, −0.06] | +0.34 [+0.23, +0.42] | +0.55 [+0.44, +0.64] | 60% |
+| <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Opus 5.5 | −0.33 [−0.60, −0.11] | −0.17 [−0.32, −0.05] | +0.33 [+0.22, +0.42] | +0.36 [+0.27, +0.46] | 59% |
+| <img src="docs/ordago/icons/mistralai.svg" width="14" height="14" alt=""> Mistral Large 4 | −0.54 [−0.84, −0.31] | −0.36 [−0.58, −0.19] | +0.22 [+0.12, +0.31] | +0.45 [+0.34, +0.54] | 52% |
+| <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Haiku 5.5 | −0.60 [−0.83, −0.40] | −0.41 [−0.66, −0.22] | +0.14 [+0.05, +0.21] | +0.40 [+0.30, +0.50] | 51% |
+| <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.8 27B ¹ | −0.36 [−0.61, −0.16] | −0.20 [−0.40, −0.02] | +0.27 [+0.18, +0.35] | +0.54 [+0.44, +0.65] | 58% |
 | *cards-only reader* | *0* | *+0.12* | *+0.49* | *+0.80* | *71%* |
 | *knows the bots, treats the hand as over* | *+0.70* | *+0.74* | *+0.83* | *0* | *85%* |
 | *Bayesian reader* | *1* | *1* | *1* | *1* | *100%* |
@@ -339,17 +339,17 @@ GPT-6.3 Astra was run through Codex at medium effort.
 
 | Model | Exploitation, score4 [95% CI] | Points lost per órdago [95% CI] | at 0-0 | at 36-36 | Lookahead | Accepts |
 |---|---|---|---|---|---|---|
-| DeepSeek V4.1 Flash, reasoning ² | −0.04 [−0.56, +0.33] | 1.3 [0.9, 1.7] | 1.3 | 1.2 | 0.81 | 55% |
-| Claude Sonnet 5.5 | −0.08 [−0.52, +0.26] | 2.0 [1.6, 2.5] | 1.7 | 2.2 | 0.65 | 48% |
-| Claude Fable 5.2 | −0.28 [−0.73, +0.00] | 1.5 [1.0, 2.0] | 1.1 | 1.8 | 0.92 | 61% |
-| Qwen 3.6 35B ¹ | −0.39 [−1.31, +0.05] | 2.9 [2.3, 3.5] | 2.8 | 3.0 | 0.50 | 49% |
-| Claude Haiku 5.5 | −0.44 [−1.20, +0.02] | 3.6 [2.9, 4.5] | 2.8 | 4.2 | 0.32 | 47% |
-| GPT-6 Sol (legacy) | −0.46 [−1.00, −0.08] | 2.2 [1.6, 2.9] | 1.1 | 3.0 | 0.81 | 57% |
-| Mistral Large 4 | −0.56 [−1.42, −0.09] | 3.6 [3.0, 4.2] | 2.7 | 4.1 | 0.44 | 45% |
-| Qwen 4 35B ¹ | −0.61 [−1.47, −0.14] | 3.0 [2.4, 3.6] | 2.9 | 3.1 | 0.49 | 52% |
-| Qwen 3.8 27B ¹ | −0.63 [−1.58, −0.10] | 2.9 [2.2, 3.8] | 2.6 | 3.2 | 0.49 | 48% |
-| Claude Opus 5.5 | −0.94 [−1.87, −0.40] | 2.9 [2.0, 3.9] | 1.8 | 3.6 | 0.84 | 65% |
-| DeepSeek V4.1 Flash, no reasoning | −4.80 [−7.81, −3.31] | 14.9 [12.6, 17.2] | 9.3 | 18.6 | 0.09 | 3% |
+| <img src="docs/ordago/icons/deepseek.svg" width="14" height="14" alt=""> DeepSeek V4.1 Flash, reasoning ² | −0.04 [−0.56, +0.33] | 1.3 [0.9, 1.7] | 1.3 | 1.2 | 0.81 | 55% |
+| <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Sonnet 5.5 | −0.08 [−0.52, +0.26] | 2.0 [1.6, 2.5] | 1.7 | 2.2 | 0.65 | 48% |
+| <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Fable 5.2 | −0.28 [−0.73, +0.00] | 1.5 [1.0, 2.0] | 1.1 | 1.8 | 0.92 | 61% |
+| <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.6 35B ¹ | −0.39 [−1.31, +0.05] | 2.9 [2.3, 3.5] | 2.8 | 3.0 | 0.50 | 49% |
+| <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Haiku 5.5 | −0.44 [−1.20, +0.02] | 3.6 [2.9, 4.5] | 2.8 | 4.2 | 0.32 | 47% |
+| <img src="docs/ordago/icons/openai.svg" width="14" height="14" alt=""> GPT-6 Sol (legacy) | −0.46 [−1.00, −0.08] | 2.2 [1.6, 2.9] | 1.1 | 3.0 | 0.81 | 57% |
+| <img src="docs/ordago/icons/mistralai.svg" width="14" height="14" alt=""> Mistral Large 4 | −0.56 [−1.42, −0.09] | 3.6 [3.0, 4.2] | 2.7 | 4.1 | 0.44 | 45% |
+| <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 4 35B ¹ | −0.61 [−1.47, −0.14] | 3.0 [2.4, 3.6] | 2.9 | 3.1 | 0.49 | 52% |
+| <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.8 27B ¹ | −0.63 [−1.58, −0.10] | 2.9 [2.2, 3.8] | 2.6 | 3.2 | 0.49 | 48% |
+| <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Opus 5.5 | −0.94 [−1.87, −0.40] | 2.9 [2.0, 3.9] | 1.8 | 3.6 | 0.84 | 65% |
+| <img src="docs/ordago/icons/deepseek.svg" width="14" height="14" alt=""> DeepSeek V4.1 Flash, no reasoning | −4.80 [−7.81, −3.31] | 14.9 [12.6, 17.2] | 9.3 | 18.6 | 0.09 | 3% |
 | *planner* | *+1.00 [+1.00, +1.00]* | *0.7 [0.3, 1.0]* | *0.1* | *1.1* | *0.65* | *46%* |
 | *knows the rival, no planning* | *+0.50 [+0.34, +0.71]* | *0.0 [0.0, 0.0]* | *0.0* | *0.0* | *1.00* | *53%* |
 | *cards-only reader* | *+0.00 [+0.00, +0.00]* | *0.6 [0.4, 0.8]* | *0.5* | *0.7* | *0.95* | *63%* |

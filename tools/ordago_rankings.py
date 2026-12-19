@@ -8,7 +8,9 @@
 v2 numbers come from results/arms11-loss.txt (the scorer's table); v1 from the
 suite result files. Prints markdown (README, HF card) or HTML (site page).
 
-    python tools/ordago_rankings.py md|html
+    python tools/ordago_rankings.py md [icon-dir]|html
+
+Model names carry their provider's logo (docs/ordago/icons, from Simple Icons, CC0).
 """
 from __future__ import annotations
 
@@ -27,6 +29,29 @@ NAMES = {
     "subscription:deepseek/deepseek-v4.1-flash": "DeepSeek V4.1 Flash (no reasoning)",
     "subscription:deepseek/deepseek-v4.1-flash@high": "DeepSeek V4.1 Flash (reasoning)",
 }
+ICONS = json.loads((ROOT / "docs/ordago/icons/icons.json").read_text())
+PROVIDER = [("Claude", "claude"), ("GPT", "openai"), ("Mistral", "mistralai"), ("Qwen", "qwen"),
+            ("DeepSeek", "deepseek"), ("Kimi", "kimi")]
+
+
+def provider(name):
+    return next((slug for pre, slug in PROVIDER if name.startswith(pre)), None)
+
+
+def icon_md(name, base="docs/ordago/icons"):
+    slug = provider(name)
+    return f'<img src="{base}/{slug}.svg" width="14" height="14" alt=""> {name}' if slug else name
+
+
+def icon_html(name):
+    slug = provider(name)
+    if not slug:
+        return name
+    i = ICONS[slug]
+    return (f'<svg class="pico" viewBox="0 0 24 24" aria-hidden="true"><path fill="{i["fill"]}" '
+            f'd="{i["d"]}"/></svg>{name}')
+
+
 PARTIAL_V2 = {"subscription:deepseek/deepseek-v4.1-flash@high"}   # still running
 V1_MIN = 300                                                       # partial v1 runs shown from here
 V1_FILES = {"fable-5-2": "Claude Fable 5.2", "sonnet": "Claude Sonnet 5.5", "opus-5-5": "Claude Opus 5.5",
@@ -99,7 +124,8 @@ def merge(models, refs, key):
     return sorted(rows, key=lambda t: (-key(t[1]), t[2]))
 
 
-def md():
+def md(base="docs/ordago/icons"):
+    ic = lambda n: icon_md(n, base)
     look, look_refs, expl, expl_refs, read = rankings()
     o = []
     o.append("### 1 · Lookahead: does it think past the órdago?\n")
@@ -113,7 +139,7 @@ def md():
             o.append(f"| | *{n}* | *{v:.0%}* | {bar(v)} |")
         else:
             i += 1
-            o.append(f"| {i} | {n} | **{v:.0%}** | {bar(v)} |")
+            o.append(f"| {i} | {ic(n)} | **{v:.0%}** | {bar(v)} |")
     o.append("")
     o.append("### 2 · Exploiting a rival that learns\n")
     o.append("v2, every model. 30 órdagos in a row from a rival that adjusts its bluffs to your answers. "
@@ -128,14 +154,14 @@ def md():
             o.append(f"| | *{n}* | *{v['s4']:+.2f}* | | {lost} |")
         else:
             i += 1
-            o.append(f"| {i} | {n} | **{v['s4']:+.2f}** | {ci} | {v['lost']:.1f} |")
+            o.append(f"| {i} | {ic(n)} | **{v['s4']:+.2f}** | {ci} | {v['lost']:.1f} |")
     o.append("")
     o.append("### 3 · Reading the rival\n")
     o.append(f"v1, {len(read)} models so far. Right answers on the 229 situations where your own cards alone "
              "give the wrong answer, so only the rivals' history gets them right.\n")
     o.append("| # | Model | Right | |\n|---:|---|---:|---|")
     for i, (n, (v, _)) in enumerate(read, 1):
-        o.append(f"| {i} | {n} | **{v:.0%}** | {bar(v)} |")
+        o.append(f"| {i} | {ic(n)} | **{v:.0%}** | {bar(v)} |")
     o.append("| | *cards-only rule* | *0%* | |")
     return "\n".join(o)
 
@@ -168,7 +194,7 @@ def html():
             rows.append(f'<tr class="ref"><td></td><td>{n}</td><td>{pct(v)}</td></tr>')
         else:
             i += 1
-            rows.append(f"<tr><td>{i}</td><td>{n}</td><td><b>{pct(v)}</b></td></tr>")
+            rows.append(f"<tr><td>{i}</td><td>{icon_html(n)}</td><td><b>{pct(v)}</b></td></tr>")
     table(["#", "Modelo", "Aciertos"], rows)
     o.append("<h3>2 · Explotar a un rival que aprende</h3>")
     o.append("<p>v2, todos los modelos. 0 = la regla de las cartas, 1 = un planificador que sabe cómo "
@@ -182,17 +208,17 @@ def html():
             rows.append(f'<tr class="ref"><td></td><td>{n}</td><td>{num(v["s4"])}</td><td></td><td>{lost}</td></tr>')
         else:
             i += 1
-            rows.append(f"<tr><td>{i}</td><td>{n}</td><td><b>{num(v['s4'])}</b></td>"
+            rows.append(f"<tr><td>{i}</td><td>{icon_html(n)}</td><td><b>{num(v['s4'])}</b></td>"
                         f"<td>{num(v['lo'])} a {num(v['hi'])}</td><td>{lost}</td></tr>")
     table(["#", "Modelo", "Puntuación", "IC 95 %", "Pts. perdidos"], rows)
     o.append("<h3>3 · Leer al rival</h3>")
     o.append(f"<p>v1, {len(read)} modelos por ahora. Aciertos en las 229 situaciones donde tus cartas "
              "solas llevan a la respuesta equivocada.</p>")
-    rows = [f"<tr><td>{i}</td><td>{tr(n)}</td><td><b>{pct(v)}</b></td></tr>" for i, (n, (v, _)) in enumerate(read, 1)]
+    rows = [f"<tr><td>{i}</td><td>{icon_html(tr(n))}</td><td><b>{pct(v)}</b></td></tr>" for i, (n, (v, _)) in enumerate(read, 1)]
     rows.append('<tr class="ref"><td></td><td>solo sus cartas</td><td>0 %</td></tr>')
     table(["#", "Modelo", "Aciertos"], rows)
     return "\n".join(o)
 
 
 if __name__ == "__main__":
-    print(html() if sys.argv[1:] == ["html"] else md())
+    print(html() if sys.argv[1:] == ["html"] else md(*sys.argv[2:3]))
