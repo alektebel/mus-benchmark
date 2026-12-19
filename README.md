@@ -474,6 +474,25 @@ players' habits do not depend on the score") scores 47% on the balanced score, a
 95% interval −14 to −4). Between two runs of the same prompt, 12% of its answers change
 but the score barely moves. We keep the prompt as it is.
 
+**The rest of the hand is played out without bets.** After a declined órdago (or a pass)
+the remaining lances are scored en paso. Every prompt states it, but at a real table the
+hand goes on with bets: after declining an órdago a Grande, a team with a good Chica can
+throw its own. We re-graded the v1 answers with a model in which every later lance can be
+bet with órdagos (threshold strategies by iterated best response; it is not an exact
+equilibrium, so we report the bound that favours each team). The right answer changes in
+60 of 800 items under both bounds (96 and 111 under each alone), mostly accepts at 36-36
+that become declines. No model passes the cards-only reader under either bound and the top
+of the ranking barely moves, but skill falls for most models because the cards-only reader
+gains more (Opus −0.33 to between −0.48 and −1.05, Fable −0.15 to between −0.26 and
+−0.68). In v2, points lost per órdago rise for the models that accept a lot (Opus 2.9 to
+5.0–6.0, Fable 1.5 to 3.6–4.3), and the v2 score is not stable under the change because
+the planner still plans en paso. Telling the model does not fix it: on five of those
+items, Opus and Fable by API, three runs each, got 9 of 30 right with a prompt that says
+the later lances can be bet, against 7 of 30 with the published prompt, and their reasons
+still say "declining leaves them at 38". Grading with bets would need new prompts and new
+runs, so we keep the published grading. Code and results: `tools/ordago_betting.py`,
+`results/ordago-betting/`.
+
 Not changed, stated as limits: the planner is a class-level dynamic program, a strong
 reference and not a proven optimum; the EQ rival is the maximin of a class-level model;
 values come from a continuation model fitted on 824 hands; the rules are a variant (a

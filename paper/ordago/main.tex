@@ -539,8 +539,17 @@ Limitations:
   excepted). Stating it does not help: on those 172 items Sonnet's balanced score falls
   from 56\% (55\% on a second run of the same prompt) to 47\% with one added sentence
   (paired difference $-9$ points, 95\% interval $-14$ to $-4$).
-\item \textbf{A rules variant.} A declined opening órdago pays 2 and the rest of the hand
-  is played out without bets; every prompt states this, but it differs from common rules.
+\item \textbf{A rules variant: no bets after a declined órdago.} A declined opening órdago
+  pays 2 and the remaining lances are scored en paso; every prompt states this, but at a real
+  table the hand goes on with bets. Re-grading the v1 answers with a model in which every later
+  lance can be bet with órdagos (threshold strategies by iterated best response, reported at the
+  bound that favours each team) changes the right answer in 60 of 800 items under both bounds,
+  mostly accepts at 36--36 that become declines. No model passes the cards-only reader under
+  either bound, but skill falls for most (Opus from $-0.33$ to between $-0.48$ and $-1.05$), and
+  in v2 the models that accept a lot lose more per órdago (Opus 2.9 to 5.0--6.0, Fable 1.5 to
+  3.6--4.3). Stating the betting rule does not fix it: on five such items Opus and Fable, three
+  runs each, got 9 of 30 right with it and 7 of 30 with the published prompt. Grading with bets
+  would need new prompts and runs.
 \item \textbf{Contamination.} The public items may enter training data; the private
   split exists to detect it.
 \item \textbf{Reproducibility.} Items are seeded and their hashes are published, but a
