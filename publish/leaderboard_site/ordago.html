@@ -180,6 +180,20 @@
 <p class="note">La explotación suma probabilidad de ganar, así que pesan sobre todo las sesiones a 36-36. Buena parte del −0,94 de Opus viene de un solo error: en la Chica a 36-36 acepta el 84 % de los órdagos cuando tocaba aceptar el 49 %, porque cree que no querer deja a los rivales a punto de ganar; sus pares y su juego suelen ganar antes el resto de la mano. DeepSeek sin razonamiento (52 tokens por respuesta) no quiere casi nunca y puntúa como quien no quiere siempre; con razonamiento (unos 17.000 tokens por respuesta) es el que mejor puntúa y el que menos puntos regala, aunque sigue sin llegar a la regla de las cartas. * Qwen 3.8 y Qwen 3.6 tienen 28 de 30 sesiones puntuadas y Qwen 4, 29: en las que faltan el modelo no dio una respuesta válida tras tres intentos, y la sesión queda sin puntuar.</p>
 
 <h2>Lo que vemos</h2>
+<h3>Perdiendo, no quieren</h3>
+<p>El error más claro está en el marcador. A 25-35, si no quieres, los rivales pasan a 37 y con el resto de la mano casi siempre llegan a 40: desde ahí ganas la vaca un 10 % de mediana. Queriendo, aunque lleves la peor mano, juega la mejor de tu pareja, y ganas un 32 % de mediana. Lo correcto es querer en el 92 % de esos casos; solo conviene no querer si tu mano, mala para el lance, te da mucho en pares y juego (duples, medias, 31). <strong>Los modelos quieren entre el 5 % y el 34 % de las veces.</strong> Sus razones se repiten: «es muy mala mano para jugarse la vaca», «no querer solo cuesta 2 piedras», «que decida mi compañero», aunque el historial muestra que su compañero no quiere nunca. Tratan el no querer como barato a cualquier marcador.</p>
+<div class="tblw"><table class="ltbl"><thead><tr><th>Cuánto quieren, por marcador</th><th>0-0</th><th>30-10</th><th>35-25</th><th>36-36</th><th>25-35</th></tr></thead><tbody>
+<tr class="ref"><td><b>Lo correcto</b></td><td>52 %</td><td>43 %</td><td>38 %</td><td>55 %</td><td><b>92 %</b></td></tr>
+<tr class="ref"><td>solo sus cartas</td><td>75 %</td><td>67 %</td><td>58 %</td><td>71 %</td><td>100 %</td></tr>
+<tr><td>Claude Fable 5.2</td><td>16 %</td><td>49 %</td><td>48 %</td><td>49 %</td><td>23 %</td></tr>
+<tr><td>Claude Opus 5.5</td><td>13 %</td><td>65 %</td><td>42 %</td><td>52 %</td><td>18 %</td></tr>
+<tr><td>Claude Sonnet 5.5</td><td>9 %</td><td>48 %</td><td>28 %</td><td>10 %</td><td>5 %</td></tr>
+<tr><td>GPT-6.3 Astra</td><td>13 %</td><td>44 %</td><td>30 %</td><td>30 %</td><td>17 %</td></tr>
+<tr><td>DeepSeek V4.1 Flash (con razonamiento)</td><td>22 %</td><td>57 %</td><td>40 %</td><td>37 %</td><td>30 %</td></tr>
+<tr><td>Claude Haiku 5.5</td><td>38 %</td><td>83 %</td><td>84 %</td><td>27 %</td><td>32 %</td></tr>
+<tr><td>Qwen 3.8 27B</td><td>53 %</td><td>86 %</td><td>77 %</td><td>39 %</td><td>34 %</td></tr>
+</tbody></table></div>
+<p class="note">Porcentaje de órdagos que quiere cada modelo en las 629 situaciones de responder, por marcador (116, 119, 142, 164 y 88 casos). Cada marcador tiene su propia mezcla de casos, así que se compara cada modelo con «lo correcto» de su columna.</p>
 <ul>
 <li><strong>Los mejores leen al rival, pero todos valoran mal lo que cuesta no querer.</strong> Donde hace falta leer el historial, con una puntuación que da un 50 % a quien no quiere nunca, GPT-6.3 Astra saca un 76 %, Fable un 66 % y Opus un 65 %. Sonnet se queda en un 56 %: acierta el 89 % cuando toca no querer y solo el 23 % cuando toca querer. Qwen 3.8, Mistral y Haiku quedan por debajo de no querer nunca. Quitándole el historial del prompt, Sonnet acierta incluso algo más en estos casos (76 % frente a 73 %): no quiere ninguno. Donde bastan las cartas, aciertan solo el 51–62 %, y casi siempre fallan no queriendo órdagos que había que querer. A 25-35, cuando vas perdiendo, Sonnet acierta el 22 %.</li>
 <li><strong>Detectar un cambio de estilo funciona.</strong> En las 78 parejas con las mismas cartas, Opus y Fable aciertan el 69 %, y el jugador de solo cartas el 50 %.</li>
