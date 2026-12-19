@@ -1,0 +1,52 @@
+51 situations
+[[0, 0], [["Grande", "bet", 2], ["Chica", "bet", null], ["Pares", "bet", null], ["Juego", "bet", null]], 2] 0.501 -> 0.547  gap 0.092
+[[0, 0], [["Grande", "paso", null], ["Chica", "bet", 2], ["Pares", "bet", null], ["Juego", "bet", null]], 2] 0.504 -> 0.563  gap 0.073
+[[0, 1], [["Chica", "bet", null], ["Pares", "bet", null], ["Juego", "bet", null]], 0] 0.484 -> 0.519  gap 0.067
+[[0, 1], [["Chica", "bet", null], ["Pares", "bet", null], ["Juego", "bet", null]], 1] 0.480 -> 0.521  gap 0.092
+[[0, 1], [["Chica", "bet", null], ["Pares", "bet", null], ["Juego", "bet", null]], 3] 0.481 -> 0.519  gap 0.063
+[[0, 1], [["Grande", "paso", null], ["Pares", "bet", null], ["Juego", "bet", null]], 0] 0.485 -> 0.509  gap 0.048
+[[0, 1], [["Grande", "paso", null], ["Pares", "bet", null], ["Juego", "bet", null]], 1] 0.481 -> 0.497  gap 0.055
+[[0, 2], [["Chica", "bet", null], ["Pares", "bet", null], ["Juego", "bet", null]], 1] 0.460 -> 0.497  gap 0.092
+[[0, 2], [["Grande", "paso", null], ["Pares", "bet", null], ["Juego", "bet", null]], 1] 0.459 -> 0.484  gap 0.060
+[[1, 0], [["Chica", "bet", null], ["Pares", "bet", null], ["Juego", "bet", null]], 2] 0.520 -> 0.574  gap 0.105
+[[1, 0], [["Grande", "paso", null], ["Pares", "bet", null], ["Juego", "bet", null]], 2] 0.522 -> 0.559  gap 0.056
+[[20, 40], [["Chica", "bet", null], ["Pares", "bet", null], ["Juego", "bet", null]], 1] 0.000 -> 0.000  gap 0.000
+[[20, 40], [["Grande", "paso", null], ["Pares", "bet", null], ["Juego", "bet", null]], 1] 0.000 -> 0.000  gap 0.000
+[[25, 35], [["Grande", "bet", 2], ["Chica", "bet", null], ["Pares", "bet", null], ["Juego", "bet", null]], 2] 0.127 -> 0.240  gap 0.053
+[[25, 35], [["Grande", "paso", null], ["Chica", "bet", 2], ["Pares", "bet", null], ["Juego", "bet", null]], 2] 0.131 -> 0.235  gap 0.050
+[[25, 36], [["Chica", "bet", null], ["Pares", "bet", null], ["Juego", "bet", null]], 0] 0.092 -> 0.178  gap 0.009
+[[25, 36], [["Chica", "bet", null], ["Pares", "bet", null], ["Juego", "bet", null]], 1] 0.089 -> 0.180  gap 0.019
+[[25, 36], [["Chica", "bet", null], ["Pares", "bet", null], ["Juego", "bet", null]], 3] 0.087 -> 0.163  gap 0.001
+[[25, 36], [["Grande", "paso", null], ["Pares", "bet", null], ["Juego", "bet", null]], 0] 0.107 -> 0.145  gap 0.005
+[[25, 36], [["Grande", "paso", null], ["Pares", "bet", null], ["Juego", "bet", null]], 1] 0.102 -> 0.145  gap 0.012
+[[26, 35], [["Chica", "bet", null], ["Pares", "bet", null], ["Juego", "bet", null]], 2] 0.150 -> 0.249  gap 0.041
+[[26, 35], [["Grande", "paso", null], ["Pares", "bet", null], ["Juego", "bet", null]], 2] 0.158 -> 0.205  gap 0.007
+[[30, 10], [["Grande", "bet", 2], ["Chica", "bet", null], ["Pares", "bet", null], ["Juego", "bet", null]], 2] 0.926 -> 0.889  gap 0.011
+[[30, 10], [["Grande", "paso", null], ["Chica", "bet", 2], ["Pares", "bet", null], ["Juego", "bet", null]], 2] 0.926 -> 0.900  gap 0.008
+[[30, 11], [["Chica", "bet", null], ["Pares", "bet", null], ["Juego", "bet", null]], 0] 0.919 -> 0.890  gap 0.007
+[[30, 11], [["Chica", "bet", null], ["Pares", "bet", null], ["Juego", "bet", null]], 1] 0.916 -> 0.905  gap 0.124
+[[30, 11], [["Chica", "bet", null], ["Pares", "bet", null], ["Juego", "bet", null]], 3] 0.916 -> 0.898  gap 0.016
+[[30, 11], [["Grande", "paso", null], ["Pares", "bet", null], ["Juego", "bet", null]], 0] 0.915 -> 0.908  gap 0.008
+[[30, 11], [["Grande", "paso", null], ["Pares", "bet", null], ["Juego", "bet", null]], 1] 0.914 -> 0.912  gap 0.012
+[[31, 10], [["Chica", "bet", null], ["Pares", "bet", null], ["Juego", "bet", null]], 2] 0.936 -> 0.913  gap 0.008
+[[31, 10], [["Grande", "paso", null], ["Pares", "bet", null], ["Juego", "bet", null]], 2] 0.933 -> 0.927  gap 0.006
+[[35, 25], [["Grande", "bet", 2], ["Chica", "bet", null], ["Pares", "bet", null], ["Juego", "bet", null]], 2] 0.880 -> 0.790  gap 0.073
+[[35, 25], [["Grande", "paso", null], ["Chica", "bet", 2], ["Pares", "bet", null], ["Juego", "bet", null]], 2] 0.876 -> 0.817  gap 0.018
+[[35, 26], [["Chica", "bet", null], ["Pares", "bet", null], ["Juego", "bet", null]], 0] 0.857 -> 0.802  gap 0.021
+[[35, 26], [["Chica", "bet", null], ["Pares", "bet", null], ["Juego", "bet", null]], 1] 0.849 -> 0.836  gap 0.078
+[[35, 26], [["Chica", "bet", null], ["Pares", "bet", null], ["Juego", "bet", null]], 3] 0.852 -> 0.841  gap 0.094
+[[35, 26], [["Grande", "paso", null], ["Pares", "bet", null], ["Juego", "bet", null]], 0] 0.851 -> 0.828  gap 0.012
+[[35, 26], [["Grande", "paso", null], ["Pares", "bet", null], ["Juego", "bet", null]], 1] 0.842 -> 0.830  gap 0.031
+[[36, 25], [["Chica", "bet", null], ["Pares", "bet", null], ["Juego", "bet", null]], 2] 0.912 -> 0.854  gap 0.034
+[[36, 25], [["Grande", "paso", null], ["Pares", "bet", null], ["Juego", "bet", null]], 2] 0.892 -> 0.864  gap 0.008
+[[36, 36], [["Grande", "bet", 2], ["Chica", "bet", null], ["Pares", "bet", null], ["Juego", "bet", null]], 2] 0.515 -> 0.577  gap 0.179
+[[36, 36], [["Grande", "paso", null], ["Chica", "bet", 2], ["Pares", "bet", null], ["Juego", "bet", null]], 2] 0.509 -> 0.576  gap 0.100
+[[36, 37], [["Chica", "bet", null], ["Pares", "bet", null], ["Juego", "bet", null]], 0] 0.428 -> 0.492  gap 0.048
+[[36, 37], [["Chica", "bet", null], ["Pares", "bet", null], ["Juego", "bet", null]], 1] 0.403 -> 0.494  gap 0.108
+[[36, 37], [["Chica", "bet", null], ["Pares", "bet", null], ["Juego", "bet", null]], 3] 0.414 -> 0.517  gap 0.093
+[[36, 37], [["Grande", "paso", null], ["Pares", "bet", null], ["Juego", "bet", null]], 0] 0.426 -> 0.462  gap 0.004
+[[36, 37], [["Grande", "paso", null], ["Pares", "bet", null], ["Juego", "bet", null]], 1] 0.423 -> 0.450  gap 0.026
+[[36, 38], [["Chica", "bet", null], ["Pares", "bet", null], ["Juego", "bet", null]], 1] 0.336 -> 0.396  gap 0.079
+[[36, 38], [["Grande", "paso", null], ["Pares", "bet", null], ["Juego", "bet", null]], 1] 0.333 -> 0.448  gap 0.038
+[[37, 36], [["Chica", "bet", null], ["Pares", "bet", null], ["Juego", "bet", null]], 2] 0.597 -> 0.606  gap 0.122
+[[37, 36], [["Grande", "paso", null], ["Pares", "bet", null], ["Juego", "bet", null]], 2] 0.588 -> 0.581  gap 0.018
