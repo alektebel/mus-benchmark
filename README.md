@@ -407,9 +407,9 @@ The two v2 numbers answer different questions:
      "declining puts the rivals on 38, so they would reach 40 anyway". Its own pares and
      juego usually win the rest of the hand first. In Grande at 36-36, where the same rule
      is right, it does well.
-   - Fable against Sonnet is not a significant difference; Fable is significantly better
-     than every model from GPT-6 Sol down, and the three Qwen, Opus, Mistral and Haiku
-     cannot be told apart.
+   - In points lost per órdago, paired by episode, Fable against Sonnet is not a
+     significant difference; Fable loses significantly less than every model from GPT-6 Sol
+     down, and the three Qwen, Opus, Mistral and Haiku cannot be told apart.
 5. **Every score has headroom.** No model reaches the cards-only reader on v1 skill or
    on points lost per órdago, and on v2 none reaches the +0.50 of a player that knows the
    rival and does not plan.
