@@ -40,7 +40,7 @@ main{max-width:1240px;margin:0 auto;padding:16px;display:grid;grid-template-colu
 aside{position:sticky;top:12px;display:grid;gap:14px}
 @media(max-width:860px){aside{position:static}}
 .panel{border:2px solid var(--ink);border-radius:10px;padding:16px}
-.panel h3{margin:0 0 8px;font-size:16px}
+.panel h3,.ph{margin:0 0 8px;font-size:16px;font-weight:600}
 .opts{display:grid;gap:8px}
 .opt{text-align:left;font:inherit;font-size:15px;padding:10px 12px;min-height:44px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;cursor:pointer}
 .opt b{display:block;font-size:17px}
@@ -74,13 +74,13 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline
   <section class="case" id="case"><p>Cargando…</p></section>
   <aside>
     <div class="panel">
-      <h3>¿Qué harías tú?</h3>
+      <h2 class="ph">¿Qué harías tú?</h2>
       <div class="opts" id="opts"></div>
-      <h3 style="margin-top:14px">¿Es una situación realista?</h3>
+      <h2 class="ph" style="margin-top:14px">¿Es una situación realista?</h2>
       <div class="seg" id="real">
         <button data-v="si">Sí</button><button data-v="dudoso">Dudoso</button><button data-v="no">No</button>
       </div>
-      <h3 style="margin-top:14px">Comentario</h3>
+      <h2 class="ph" style="margin-top:14px">Comentario</h2>
       <textarea id="note" placeholder="Por qué lo harías, qué no cuadra, qué haría un rival de verdad…"></textarea>
       <div class="status" id="status"></div>
       <div class="row" style="margin-top:8px"><button class="sec" id="prev">← Anterior</button><button id="next">Siguiente →</button></div>
@@ -146,7 +146,7 @@ function reveal(){
   if (!a.choice) { r.classList.add("hid"); return; }
   const right = Object.entries(c.models).filter(([, v]) => v === c.optimal).length;
   const evs = Object.entries(c.ev).map(([k, v]) => `${NAMES[k] || k}: ganas la partida el ${pct(v)}`).join(" · ");
-  r.innerHTML = `<h3>Respuesta del benchmark</h3><div class="big">${esc(NAMES[c.optimal] || c.optimal)}${a.choice === c.optimal ? " · coincides" : " · no coincides"}</div>
+  r.innerHTML = `<h2 class="ph">Respuesta del benchmark</h2><div class="big">${esc(NAMES[c.optimal] || c.optimal)}${a.choice === c.optimal ? " · coincides" : " · no coincides"}</div>
     <p>${esc(evs)}</p><p>Solo con las cartas: ${esc(NAMES[c.cards] || c.cards)}. Modelos que aciertan: ${right} de ${Object.keys(c.models).length}.</p>
     <div class="mods">${Object.entries(c.models).map(([n, v]) => `<span class="${v === c.optimal ? "y" : "x"}">${esc(n)}: ${esc(NAMES[v] || v || "sin respuesta")}</span>`).join("")}</div>`;
   r.classList.remove("hid");
