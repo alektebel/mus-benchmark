@@ -61,6 +61,7 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline
 .hid{display:none}
 .status{font-size:13px;color:var(--mut);min-height:1.2em}
 .help{font-size:13px;color:var(--mut)}
+.rw{max-width:1240px;margin:10px auto 0;padding:0 16px}.rules{background:var(--card);border-radius:10px;padding:10px 16px}.rules summary{cursor:pointer;font-weight:600;min-height:28px}.rules pre{white-space:pre-wrap;font:14px/1.5 "Instrument Sans",sans-serif;margin:8px 0 0}
 </style>
 </head>
 <body>
@@ -70,6 +71,35 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline
   <div><div class="prog" id="prog">Cargando casos…</div><div class="bar"><i id="barf"></i></div></div>
 </div></header>
 <nav id="nav" aria-label="Casos"></nav>
+<div class="rw"><details class="rules"><summary>Reglas que ve el modelo (las mismas en todos los casos)</summary><pre>MUS RULES (40-card Spanish deck; suits never matter; 2 vs 2, partners sit opposite)
+- Four lances in order: Grande (high cards), Chica (low cards), Pares, Juego
+  (31-40 points; if nobody has juego: Punto, highest total up to 30).
+  Compare best card first, then the next. A team plays the better of its two
+  hands. Ties go to the seat nearest the mano.
+- tres counts as rey and as/dos stay different, in every lance.
+  Grande, best to worst: rey=tres, caballo, sota, siete, seis, cinco, cuatro, dos, as.
+  Chica, best to worst: as, dos, cuatro, cinco, seis, siete, sota, caballo, rey=tres.
+- Points: rey, tres, caballo, sota = 10; as, dos = 1; others face value.
+- Pares: par &lt; medias (three alike) &lt; duples (two pairs or four alike);
+  within a kind, higher cards win.
+- Juego: la real (31 made of three sietes and a sota) &gt; any other 31 &gt; 32 &gt;
+  40 &gt; 39 &gt; 38 &gt; 37 &gt; 36 &gt; 35 &gt; 34 &gt; 33.
+- Only seats that HAVE pares (or juego) bet in that lance.
+- Bets: envido 2, y-yo +2, reenvido doubles, órdago = the whole vaca.
+  quiero accepts (paid when cards are shown at the end of the hand);
+  no-quiero folds. If both rivals fold, the bettor&#x27;s team takes the previous
+  stake (1 if none) and the lance.
+- An accepted órdago in a lance is decided by that lance alone. Before the
+  draw the mano may call órdago: the team that wins more of the four lances
+  takes the vaca (Grande breaks a 2-2 tie).
+- Mus: if all four say mus, everyone changes cards; one &quot;no hay mus&quot; stops
+  it. A vaca is 40 piedras; both scores then reset.
+- Piedras are added up at the end of the hand (including what a team takes when the other declines); a team with 40 or more then takes the vaca.
+- In this match, after a declined órdago the hand is played out with no more bets: every other lance is scored en paso, as if everybody passed (Grande and Chica 1 piedra to the winner, pares and juego what they are worth, punto 1).
+- A declined órdago in a lance: the caller&#x27;s team takes the previous
+  stake (1 if none) and that lance; the hand plays on.
+- The match: the first team to win 2 vacas wins it (if both get there in the same hand, play on until one leads).</pre></details>
+</div>
 <main>
   <section class="case" id="case"><p>Cargando…</p></section>
   <aside>
