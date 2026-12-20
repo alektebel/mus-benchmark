@@ -1,0 +1,11 @@
+1 episodes to play (0 done)
+claude-cli:claude-sonnet-5-5@max L1-Grande-0-0-0: 30 decisions
+done: 30 calls, $1.72 spent in all
+5 episodes to play (1 done)
+claude-cli:claude-sonnet-5-5@max L2-Grande-0-0-0: 30 decisions
+claude-cli:claude-sonnet-5-5@max L1-Chica-36-36-0: 30 decisions
+claude-cli:claude-sonnet-5-5@max L2-Chica-36-36-0: 30 decisions
+claude-cli:claude-sonnet-5-5@max EQ-Chica-36-36-0: paused at 3
+claude-cli:claude-sonnet-5-5@max EQ-Grande-36-36-0: paused at 13
+STOPPED: call cap 230 or budget 12.0 reached
+done: 106 calls, $12.18 spent in all
