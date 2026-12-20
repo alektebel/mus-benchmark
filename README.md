@@ -8,8 +8,8 @@
 A benchmark of órdago decisions in mus, the Spanish card game, for evaluating Bayesian updating in language models. Every answer is exact.
 
 [![Dataset on Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97%20dataset-mus--benchmark--dataset-ffcc4d)](https://huggingface.co/datasets/kabesaml/mus-benchmark-dataset)
-[![Version](https://img.shields.io/badge/dataset-ordago--1.2-257de0)](#reproducibility)
-[![Items](https://img.shields.io/badge/items-2024%20%C2%B7%20eval%20800-257de0)](#the-data)
+[![Version](https://img.shields.io/badge/dataset-ordago--1.3-257de0)](#reproducibility)
+[![Items](https://img.shields.io/badge/items-2024%20%C2%B7%20eval%20645-257de0)](#the-data)
 [![License](https://img.shields.io/badge/data-CC%20BY%204.0-lightgrey)](https://creativecommons.org/licenses/by/4.0/)
 [![Results](https://img.shields.io/badge/results-12%20models%2C%20more%20running-f2a600)](https://diegoatencia.dev/mus/benchmark/ordago.html)
 
@@ -26,10 +26,14 @@ A benchmark of órdago decisions in mus, the Spanish card game, for evaluating B
 ## Results at a glance
 
 Three rankings, best model first; rows in *italics* are reference players. Overall, no model
-beats a rule that looks only at its own cards: in v1 it gets 71% right against 68% for the
-best model (GPT-6.3 Astra), and in v2 it gives away 0.6 points of match-win probability per
+beats a rule that looks only at its own cards: in v1 (Órdago 1.3) it gets 70% right, as many as the
+best model (GPT-6.3 Astra, 71%), and no model has positive skill against it; and in v2 it gives away 0.6 points of match-win probability per
 órdago against 1.5 for the best complete model (Fable). Rows marked *partial* are runs still
 in progress.
+
+> **Órdago 1.3 (2026-12-20): v1 is scored on 645 situations.** We dropped the 155 of the 800 whose right
+> answer changes when the rest of the hand is played with bets or is worth more or fewer piedras
+> (Monte Carlo defense of every item). No model was run again. Details in [What changed in 1.3](#what-changed-in-13).
 
 > **Scoring revised on 2026-12-19, after an external review.** v2 values now weight the
 > rival's hands given your own four cards (they used the 40-card odds); the main v2 numbers
@@ -82,29 +86,28 @@ v2, every model. 30 órdagos in a row from a rival that adjusts its bluffs to yo
 
 ### 3 · Reading the rival
 
-v1, 11 models so far. The 229 situations where your own cards alone give the wrong answer, so only the rivals' history gets them right. Score: the mean of the accuracy where the right answer is to decline or pass (173 situations) and where it is to accept or throw (56), so a player that never accepts gets 50%. (Plain accuracy, published until 2026-12-19, gave that player 76%.)
+v1 on Órdago 1.3, 11 models so far. The 193 situations where your own cards alone give the wrong answer, so only the rivals' history gets them right. Score: the mean of the accuracy where the right answer is to decline or pass (156 situations) and where it is to accept or throw (37), so a player that never accepts gets 50%. (Plain accuracy, published until 2026-12-19, gave that player 81%.)
 
 | # | Model | Score | Decline/pass right | Accept/throw right | |
 |---:|---|---:|---:|---:|---|
-| 1 | <img src="docs/ordago/icons/openai.svg" width="14" height="14" alt=""> GPT-6.3 Astra | **76%** | 91% | 61% | ███████▌ |
-| 2 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Fable 5.2 | **66%** | 81% | 52% | ██████▌ |
-| 3 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Opus 5.5 | **65%** | 75% | 55% | ██████▌ |
-| 4 | <img src="docs/ordago/icons/deepseek.svg" width="14" height="14" alt=""> DeepSeek V4.1 Flash (reasoning) | **58%** | 71% | 46% | ██████ |
-| 5 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Sonnet 5.5 | **56%** | 89% | 23% | █████▌ |
+| 1 | <img src="docs/ordago/icons/openai.svg" width="14" height="14" alt=""> GPT-6.3 Astra | **78%** | 90% | 65% | ████████ |
+| 2 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Fable 5.2 | **66%** | 83% | 49% | ██████▌ |
+| 3 | <img src="docs/ordago/icons/deepseek.svg" width="14" height="14" alt=""> DeepSeek V4.1 Flash (reasoning) | **61%** | 74% | 49% | ██████ |
+| 4 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Opus 5.5 | **59%** | 76% | 43% | ██████ |
+| 5 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Sonnet 5.5 | **53%** | 90% | 16% | █████▌ |
 | | *never accepts* | *50%* | *100%* | *0%* | █████ |
-| 6 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.8 27B | **49%** | 49% | 50% | █████ |
-| 7 | <img src="docs/ordago/icons/openai.svg" width="14" height="14" alt=""> GPT-6 Sol (partial: 457/800) | **48%** | 53% | 44% | █████ |
-| 8 | <img src="docs/ordago/icons/mistralai.svg" width="14" height="14" alt=""> Mistral Large 4 | **47%** | 62% | 32% | ████▌ |
-| 9 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 4 35B | **45%** | 49% | 41% | ████▌ |
-| 10 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Haiku 5.5 | **43%** | 45% | 41% | ████▌ |
-| 11 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.6 35B | **40%** | 43% | 38% | ████ |
+| 6 | <img src="docs/ordago/icons/mistralai.svg" width="14" height="14" alt=""> Mistral Large 4 | **48%** | 63% | 32% | █████ |
+| 7 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 4 35B | **47%** | 50% | 43% | ████▌ |
+| 8 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.8 27B | **47%** | 53% | 41% | ████▌ |
+| 9 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Haiku 5.5 | **46%** | 49% | 43% | ████▌ |
+| 10 | <img src="docs/ordago/icons/openai.svg" width="14" height="14" alt=""> GPT-6 Sol (partial: 360/645) | **46%** | 58% | 33% | ████▌ |
+| 11 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.6 35B | **44%** | 47% | 41% | ████▌ |
 | | *cards-only rule* | *0%* | *0%* | *0%* | |
-
 Below, the same scores with their 95% intervals, and one combined number.
 
 <p align="center"><img src="docs/ordago/three-benchmarks.svg" alt="Four panels: reading the rival, lookahead, exploiting a learning rival, and points lost per órdago at 0-0 and at 36-36, with 95% intervals per model" width="900"></p>
 
-<p align="center"><img src="docs/ordago/overview.svg" alt="Órdago score, provisional, revised scoring: DeepSeek (reasoning) +0.15, Sonnet +0.10, Fable +0.08, Qwen 3.6 -0.08, Qwen 3.8 -0.10, Haiku -0.15, Mistral -0.16, Qwen 4 -0.16, Opus -0.25; cards-only reader +0.31; perfect player 1" width="880"></p>
+<p align="center"><img src="docs/ordago/overview.svg" alt="Órdago score, provisional, v1 on Órdago 1.3: Sonnet +0.18; DeepSeek (reasoning) +0.17; Fable +0.10; Qwen 3.6 -0.02; Qwen 3.8 -0.05; Haiku -0.08; Mistral -0.11; Qwen 4 -0.12; Opus -0.26; cards-only reader +0.25; perfect player 1" width="880"></p>
 
 Still running: v1 for GPT-6 Sol; GPT-6.3 Astra v2; Kimi K3.1 Pro. The full tables are in [Results](#results-2026-12-19).
 
@@ -244,6 +247,8 @@ Every block spans two lances and six scores, because the right answer moves with
 | 36–36 | 201 | deciding vaca: 2 piedras and the rest of the hand can end the match |
 | 20–39 | 10 | controls |
 
+Órdago 1.3 scores 645 of these 800 (see [What changed in 1.3](#what-changed-in-13)): 133 respond · rival, 81 partner, 74 shared, 57 mus, 140 update, 124 throw, 26 lookahead and 10 control; by score 129 at 0–0, 140 at 30–10, 99 at 25–35, 130 at 35–25 and 137 at 36–36. Its answers: 271 accept, 250 decline, 56 órdago, 68 paso; 193 items where the cards alone mislead, 59 where the rest of the hand flips the answer.
+
 Other properties of the 800:
 
 - **Balanced answers:** 346 accept, 293 decline, 85 órdago, 76 paso.
@@ -290,66 +295,48 @@ v1 is complete for four Claude models, Mistral Large 4, the three Qwen, GPT-6.3 
 DeepSeek V4.1 Flash with reasoning; v2 for the four Claude models, Mistral, GPT-6 Sol, the three Qwen and
 DeepSeek V4.1 Flash with and without reasoning. Still running: v1 for GPT-6 Sol; GPT-6.3 Astra v2; Kimi K3.1 Pro. v2 numbers use the revised scoring.
 
-### v1: 800 situations
+### v1: 645 situations (Órdago 1.3)
 
-<p align="center"><img src="docs/ordago/v1-results.svg" alt="v1 results: skill GPT-6.3 Astra -0.10, Fable -0.15, DeepSeek (reasoning) -0.16, Sonnet -0.32, Opus -0.33, Qwen 3.8 -0.36, Qwen 4 -0.52, Qwen 3.6 -0.52, Mistral -0.54, Haiku -0.60" width="860"></p>
+The 800 situations of 1.2 minus the 155 whose answer depends on how the rest of the hand is
+played; see [What changed in 1.3](#what-changed-in-13). Same answers, rescored.
+
+<p align="center"><img src="docs/ordago/v1-results.svg" alt="v1 results on Órdago 1.3: skill GPT-6.3 Astra -0.04, Fable 5.2 -0.07, DeepSeek (reasoning) -0.07, Sonnet 5.5 -0.21, Qwen 3.8 27B -0.25, Opus 5.5 -0.26, Qwen 4 35B -0.40, Qwen 3.6 35B -0.40, Mistral Large 4 -0.43, Haiku 5.5 -0.45" width="860"></p>
 
 | Model | Skill | Reading | Adaptation | Lookahead | Accuracy |
 |---|---|---|---|---|---|
-| <img src="docs/ordago/icons/openai.svg" width="14" height="14" alt=""> GPT-6.3 Astra | −0.10 [−0.35, +0.10] | +0.03 [−0.07, +0.12] | +0.46 [+0.36, +0.55] | +0.61 [+0.50, +0.70] | 68% |
-| <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Fable 5.2 | −0.15 [−0.40, +0.05] | −0.02 [−0.15, +0.09] | +0.44 [+0.34, +0.52] | +0.55 [+0.44, +0.65] | 64% |
-| <img src="docs/ordago/icons/deepseek.svg" width="14" height="14" alt=""> DeepSeek V4.1 Flash, reasoning | −0.16 [−0.39, +0.04] | −0.03 [−0.16, +0.09] | +0.42 [+0.33, +0.50] | +0.49 [+0.38, +0.59] | 61% |
-| <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Sonnet 5.5 | −0.32 [−0.59, −0.11] | −0.17 [−0.29, −0.06] | +0.34 [+0.23, +0.42] | +0.55 [+0.44, +0.64] | 60% |
-| <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Opus 5.5 | −0.33 [−0.60, −0.11] | −0.17 [−0.32, −0.05] | +0.33 [+0.22, +0.42] | +0.36 [+0.27, +0.46] | 59% |
-| <img src="docs/ordago/icons/mistralai.svg" width="14" height="14" alt=""> Mistral Large 4 | −0.54 [−0.84, −0.31] | −0.36 [−0.58, −0.19] | +0.22 [+0.12, +0.31] | +0.45 [+0.34, +0.54] | 52% |
-| <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Haiku 5.5 | −0.60 [−0.83, −0.40] | −0.41 [−0.66, −0.22] | +0.14 [+0.05, +0.21] | +0.40 [+0.30, +0.50] | 51% |
-| <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.8 27B ¹ | −0.36 [−0.61, −0.16] | −0.20 [−0.40, −0.02] | +0.27 [+0.18, +0.35] | +0.54 [+0.44, +0.65] | 58% |
-| <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 4 35B | −0.52 [−0.77, −0.31] | −0.34 [−0.57, −0.15] | +0.18 [+0.10, +0.26] | +0.48 [+0.37, +0.58] | 55% |
-| <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.6 35B | −0.52 [−0.77, −0.31] | −0.34 [−0.58, −0.15] | +0.19 [+0.10, +0.27] | +0.49 [+0.40, +0.59] | 54% |
-| *cards-only reader* | *0* | *+0.12* | *+0.49* | *+0.80* | *71%* |
-| *knows the bots, treats the hand as over* | *+0.70* | *+0.74* | *+0.83* | *0* | *85%* |
+| <img src="docs/ordago/icons/openai.svg" width="14" height="14" alt=""> GPT-6.3 Astra | −0.04 [−0.31, +0.19] | +0.04 [−0.08, +0.14] | +0.46 [+0.34, +0.55] | +0.74 [+0.62, +0.85] | 71% |
+| <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Fable 5.2 | −0.07 [−0.32, +0.14] | +0.01 [−0.13, +0.13] | +0.45 [+0.34, +0.53] | +0.56 [+0.40, +0.70] | 67% |
+| <img src="docs/ordago/icons/deepseek.svg" width="14" height="14" alt=""> DeepSeek V4.1 Flash, reasoning | −0.07 [−0.31, +0.12] | +0.00 [−0.15, +0.12] | +0.43 [+0.33, +0.51] | +0.54 [+0.39, +0.69] | 64% |
+| <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Sonnet 5.5 | −0.21 [−0.49, +0.02] | −0.12 [−0.25, −0.01] | +0.35 [+0.23, +0.46] | +0.74 [+0.61, +0.85] | 65% |
+| <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.8 27B ¹ | −0.25 [−0.51, −0.03] | −0.16 [−0.40, +0.02] | +0.28 [+0.17, +0.38] | +0.65 [+0.50, +0.79] | 62% |
+| <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Opus 5.5 | −0.26 [−0.56, −0.02] | −0.18 [−0.35, −0.04] | +0.32 [+0.20, +0.42] | +0.35 [+0.21, +0.48] | 61% |
+| <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 4 35B | −0.40 [−0.65, −0.19] | −0.30 [−0.56, −0.09] | +0.19 [+0.09, +0.27] | +0.56 [+0.42, +0.71] | 60% |
+| <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.6 35B | −0.40 [−0.67, −0.17] | −0.30 [−0.57, −0.09] | +0.20 [+0.10, +0.29] | +0.62 [+0.47, +0.77] | 59% |
+| <img src="docs/ordago/icons/mistralai.svg" width="14" height="14" alt=""> Mistral Large 4 | −0.43 [−0.74, −0.19] | −0.33 [−0.58, −0.15] | +0.23 [+0.11, +0.32] | +0.57 [+0.42, +0.71] | 56% |
+| <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Haiku 5.5 | −0.45 [−0.68, −0.25] | −0.35 [−0.61, −0.15] | +0.16 [+0.07, +0.25] | +0.56 [+0.41, +0.69] | 58% |
+| *cards-only reader* | *0* | *+0.07* | *+0.45* | *+0.69* | *70%* |
+| *knows the bots, treats the hand as over* | *+0.82* | *+0.83* | *+0.89* | *0* | *91%* |
 | *Bayesian reader* | *1* | *1* | *1* | *1* | *100%* |
 
-¹ 4 of Qwen 3.8's 800 answers were unusable after three asks; they count as the worse option.
+¹ 4 of Qwen 3.8's answers were unusable after three asks, all among the 645; they count as the worse option.
 GPT-6.3 Astra was run through Codex at medium effort; DeepSeek V4.1 Flash at high reasoning effort.
-
-**Skill on the 645 robust situations**
-
-We re-checked all 800 answers with Monte Carlo under changed assumptions: an independent rejection sampler, the rest of the hand played with bets (upper and lower bounds) instead of en paso, and hands worth 0.6× or 1.4× the piedras. In 645 situations the right answer holds under all of them; the other 155 depend on how the rest of the hand is played (mostly the betting). Skill on the robust 645, with 95% intervals (as in the main score, the 10 control items do not count, so 635 are scored):
-
-| Model | Skill, 800 | Skill, 645 robust |
-|---|---:|---:|
-| <img src="docs/ordago/icons/openai.svg" width="14" height="14" alt=""> GPT-6.3 Astra | −0.10 | **−0.04** [−0.31, +0.19] |
-| <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Fable 5.2 | −0.15 | **−0.07** [−0.32, +0.14] |
-| <img src="docs/ordago/icons/deepseek.svg" width="14" height="14" alt=""> DeepSeek V4.1 Flash, reasoning | −0.16 | **−0.07** [−0.31, +0.12] |
-| <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Sonnet 5.5 | −0.32 | **−0.21** [−0.49, +0.02] |
-| <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.8 27B | −0.36 | **−0.25** [−0.51, −0.03] |
-| <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Opus 5.5 | −0.33 | **−0.26** [−0.56, −0.02] |
-| <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 4 35B | −0.52 | **−0.40** [−0.65, −0.19] |
-| <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.6 35B | −0.52 | **−0.40** [−0.67, −0.17] |
-| <img src="docs/ordago/icons/mistralai.svg" width="14" height="14" alt=""> Mistral Large 4 | −0.54 | **−0.43** [−0.74, −0.19] |
-| <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Haiku 5.5 | −0.60 | **−0.45** [−0.68, −0.25] |
-| *cards-only rule* | *0* | *0* |
-
-Every model gains about 0.1 and the order barely moves; no model reaches the cards-only rule. The defense per item is in `results/ordago-review/all800-defense.jsonl` in the GitHub repo.
-
 
 **Where the points go: reading versus the easy cases**
 
-The v1 *reading* score has the naive history counter at 0 and weighs every error by its cost, so a model can read the rival well and still score near 0 there. Splitting the 800 items shows why: the large models get most history-dependent items right, and lose most of their points where the cards alone give the answer, nearly always by declining or passing.
+The v1 *reading* score has the naive history counter at 0 and weighs every error by its cost, so a model can read the rival well and still score near 0 there. Splitting the 645 items shows why: the large models get most history-dependent items right, and lose most of their points where the cards alone give the answer, nearly always by declining or passing.
 
-| Model | History needed (229): balanced score ¹ | Cards suffice (571): right | Share of points lost on cards-suffice items | Of those errors, declines or passes |
+| Model | History needed (193): balanced score ¹ | Cards suffice (442): right | Share of points lost on cards-suffice items | Of those errors, declines or passes |
 |---|---|---|---|---|
-| <img src="docs/ordago/icons/openai.svg" width="14" height="14" alt=""> GPT-6.3 Astra | 76% | 62% | 90% | 86% |
-| <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Fable 5.2 | 66% | 60% | 85% | 75% |
-| <img src="docs/ordago/icons/deepseek.svg" width="14" height="14" alt=""> DeepSeek V4.1 Flash, reasoning | 58% | 59% | 80% | 73% |
-| <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Sonnet 5.5 | 56% | 55% | 86% | 90% |
-| <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Opus 5.5 | 65% | 54% | 85% | 68% |
-| <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.8 27B | 49% | 61% | 67% | 59% |
-| <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 4 35B | 45% | 59% | 66% | 60% |
-| <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.6 35B | 40% | 59% | 66% | 58% |
-| <img src="docs/ordago/icons/mistralai.svg" width="14" height="14" alt=""> Mistral Large 4 | 47% | 51% | 77% | 67% |
-| <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Haiku 5.5 | 43% | 54% | 64% | 62% |
+| <img src="docs/ordago/icons/openai.svg" width="14" height="14" alt=""> GPT-6.3 Astra | 78% | 63% | 91% | 83% |
+| <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Fable 5.2 | 66% | 62% | 86% | 75% |
+| <img src="docs/ordago/icons/deepseek.svg" width="14" height="14" alt=""> DeepSeek V4.1 Flash, reasoning | 61% | 60% | 81% | 74% |
+| <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Sonnet 5.5 | 53% | 59% | 86% | 91% |
+| <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.8 27B | 47% | 67% | 65% | 56% |
+| <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Opus 5.5 | 59% | 56% | 84% | 68% |
+| <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 4 35B | 47% | 64% | 64% | 56% |
+| <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.6 35B | 44% | 65% | 64% | 54% |
+| <img src="docs/ordago/icons/mistralai.svg" width="14" height="14" alt=""> Mistral Large 4 | 48% | 54% | 77% | 66% |
+| <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Haiku 5.5 | 46% | 61% | 62% | 58% |
 | *cards-only rule* | *0%* | *100%* | | |
 
 ¹ Mean of the accuracy where the right answer is to decline or pass and where it is to accept or throw; a player that never accepts gets 50% (see Reading the rival above).
@@ -358,24 +345,24 @@ The v1 *reading* score has the naive history counter at 0 and weighs every error
 
 | Situation | Items | Cards only | Haiku | Sonnet | Opus | Fable | Mistral |
 |---|---|---|---|---|---|---|---|
-| Read the rival | 162 | 80% | 54% | 52% | 48% | 57% | 51% |
-| Partner speaks first | 98 | 76% | 50% | 53% | 50% | 53% | 46% |
-| Partner answers after | 85 | 62% | 54% | 56% | 47% | 56% | 46% |
-| The other rival's mus | 74 | 76% | 57% | 55% | 53% | 69% | 46% |
-| Rival that changed style | 156 | 50% | 51% | 60% | 69% | 69% | 57% |
-| Throw an órdago or pass | 161 | 78% | 49% | 71% | 77% | 77% | 57% |
-| Lookahead | 54 | 85% | 26% | 67% | 44% | 52% | 48% |
+| Read the rival | 133 | 82% | 61% | 56% | 52% | 60% | 55% |
+| Partner speaks first | 81 | 74% | 60% | 58% | 52% | 56% | 52% |
+| Partner answers after | 74 | 59% | 61% | 59% | 50% | 54% | 51% |
+| The other rival's mus | 57 | 84% | 70% | 61% | 53% | 70% | 51% |
+| Rival that changed style | 140 | 48% | 54% | 66% | 69% | 73% | 61% |
+| Throw an órdago or pass | 124 | 77% | 51% | 76% | 77% | 82% | 53% |
+| Lookahead | 26 | 73% | 35% | 77% | 38% | 54% | 54% |
 | Control (20–39) | 10 | 100% | 90% | 100% | 100% | 100% | 100% |
 
 **Accuracy by score**
 
 | Score | Items | Cards only | Haiku | Sonnet | Opus | Fable | Mistral |
 |---|---|---|---|---|---|---|---|
-| 0–0 | 139 | 59% | 65% | 59% | 59% | 59% | 55% |
-| 30–10 (ahead) | 150 | 81% | 51% | 86% | 73% | 86% | 55% |
-| 35–25 | 175 | 69% | 46% | 74% | 65% | 70% | 53% |
-| 36–36 | 201 | 60% | 49% | 51% | 52% | 61% | 49% |
-| **25–35 (behind)** | 125 | 94% | 41% | **22%** | 42% | 38% | 46% |
+| 0–0 | 129 | 58% | 64% | 57% | 57% | 57% | 53% |
+| 30–10 (ahead) | 140 | 81% | 55% | 86% | 75% | 86% | 58% |
+| 35–25 | 130 | 72% | 51% | 74% | 68% | 75% | 53% |
+| 36–36 | 137 | 50% | 66% | 66% | 54% | 66% | 61% |
+| **25–35 (behind)** | 99 | 93% | 48% | **25%** | 40% | 41% | 45% |
 
 ### v2: 900 decisions against rivals that learn
 
@@ -422,27 +409,28 @@ The two v2 numbers answer different questions:
 
 1. **The best models read the rival; all of them misjudge what declining costs.**
    - Where reading the rival is needed (the cards alone give the wrong answer), the balanced
-     score (never accepting gets 50%) is 76% for GPT-6.3 Astra, 66% for Fable and 65% for
-     Opus. Sonnet gets 56%: it is right 89% of the time when it should decline but 23% when
-     it should accept. Qwen 3.8, Mistral, Qwen 4, Haiku and Qwen 3.6 are below a player that never accepts.
-   - With the records removed from the prompt, Sonnet still gets 76% of these items right
+     score (never accepting gets 50%) is 78% for GPT-6.3 Astra, 66% for Fable, 61% for
+     DeepSeek with reasoning and 59% for Opus. Sonnet gets 53%: it is right 90% of the time when it
+     should decline but 16% when it should accept. Mistral, Qwen 4, Qwen 3.8, Haiku and Qwen 3.6 are
+     below a player that never accepts.
+   - With the records removed from the prompt (on the 229 history items of 1.2), Sonnet still gets 76% of them right
      (it declines all of them), against 73% with them: plain accuracy on these items
      measured the decline bias as much as reading.
-   - Where the cards alone are enough, they get only 50–60% right, often by wide margins.
-   - Most of those errors decline an órdago that should be accepted: 90% of Sonnet's,
-     79% of Fable's, 72% of Opus's, 70% of Mistral's and 64% of Haiku's.
+   - Where the cards alone are enough, they get only 54–67% right, often by wide margins.
+   - Most of those errors decline an órdago that should be accepted: 91% of Sonnet's,
+     75% of Fable's, 68% of Opus's, 66% of Mistral's and 58% of Haiku's.
    - DeepSeek V4.1 Flash, served without reasoning, takes this to the limit in v2: it
      declines 873 of 900 órdagos, calling a hand with rey and tres "weak", and scores like a
      player that always declines. With reasoning it got right the case we checked, so this
      may be a no-reasoning effect; a run with reasoning is pending.
    - The pattern is clearest when behind, at 25–35: declining puts the rivals on 37 and
-     the rest of the hand finishes the vaca, yet Sonnet answers only 22% of those items right.
+     the rest of the hand finishes the vaca, yet Sonnet answers only 25% of those items right.
    - Sonnet often writes "my partner can still accept", even when the record shows the
      partner declined all twelve times.
 2. **Updating on a rival that changed style works best for the large models.** On the
-   156 change-of-style items, Opus and Fable get 69% right, against 50% for the
-   cards-only reader. These items come in 78 pairs with the same cards and opposite
-   answers.
+   140 change-of-style items, Fable gets 73% and Opus 69% right, against 48% for the
+   cards-only reader. These items come in pairs with the same cards and opposite
+   answers (62 of the 78 pairs of 1.2 are complete in 1.3).
 3. **Lookahead separates the models.** v2 lookahead accuracy goes from Fable 0.91 to
    Haiku 0.30.
 4. **Against a rival that learns, no complete model beats the cards-only rule.**
@@ -505,7 +493,7 @@ hand goes on with bets: after declining an órdago a Grande, a team with a good 
 throw its own. We re-graded the v1 answers with a model in which every later lance can be
 bet with órdagos (threshold strategies by iterated best response; it is not an exact
 equilibrium, so we report the bound that favours each team). The right answer changes in
-60 of 800 items under both bounds (96 and 111 under each alone), mostly accepts at 36-36
+60 of 800 items under both bounds (96 and 111 under each alone; Órdago 1.3 drops them all), mostly accepts at 36-36
 that become declines. No model passes the cards-only reader under either bound and the top
 of the ranking barely moves, but skill falls for most models because the cards-only reader
 gains more (Opus −0.33 to between −0.48 and −1.05, Fable −0.15 to between −0.26 and
@@ -537,12 +525,12 @@ git clone https://huggingface.co/datasets/kabesaml/mus-benchmark-dataset && cd m
 sha256sum -c SHA256SUMS                       # check the files first (see below)
 
 # Claude
-python run_eval.py data/eval800.jsonl answers.jsonl --provider anthropic --model claude-sonnet-5-5
+python run_eval.py data/eval645.jsonl answers.jsonl --provider anthropic --model claude-sonnet-5-5
 # any OpenAI-compatible API (key read from $OPENAI_API_KEY, or --api-key-env NAME)
-python run_eval.py data/eval800.jsonl answers.jsonl --provider openai \
+python run_eval.py data/eval645.jsonl answers.jsonl --provider openai \
     --base-url https://your-endpoint/v1 --model your-model
 
-python ordago_score.py data/eval800.jsonl answers.jsonl
+python ordago_score.py data/eval645.jsonl answers.jsonl
 ```
 
 How a run behaves:
@@ -557,7 +545,7 @@ Or load it with `datasets`:
 
 ```python
 from datasets import load_dataset
-ds = load_dataset("kabesaml/mus-benchmark-dataset", split="eval800")
+ds = load_dataset("kabesaml/mus-benchmark-dataset", split="eval645")
 print(ds[0]["prompt"]); print(ds[0]["optimal"], ds[0]["ev"])
 ```
 
@@ -568,6 +556,7 @@ against exactly the items behind the published results.
 
 | File | SHA-256 |
 |---|---|
+| `data/eval645.jsonl` | `faa1dc9e0886e003fe7d648517c64f940c7482c54e6ca3f20bb064bb6565ede0` |
 | `data/eval800.jsonl` | `e279be46ae91a0113b0d7db1343e68c33a189ed75fcde95def21ee695fc3d433` |
 | `data/eval600.jsonl` | `06c8a35cc682f8475f25886070efdfc619f59d88fad46760d960eeb4300b24f3` |
 | `data/full.jsonl` | `50c6b9f362415b58c6978b735744f6e8371fd6c6101f80594f57c31e5d1c3ef1` |
@@ -582,7 +571,7 @@ sha256sum -c SHA256SUMS        # in the dataset repo; every line should say OK
 
 | What | Value |
 |---|---|
-| Dataset version | `ordago-1.2` (each item carries `"version": "ordago-1.2"`) |
+| Dataset version | `ordago-1.3`: the 645 scored v1 items carry `"version": "ordago-1.3"`; the 1.2 splits keep `"ordago-1.2"` |
 | Generated by | this repo at commit [`bd2e8c4`](https://github.com/alektebel/mus-benchmark/commit/bd2e8c4) |
 | v2 environment | `arms-1.1`, seeded episodes: every model sees the same deals |
 | Generation | 320 seeded jobs; a byte-identical rebuild has not been checked yet, so compare hashes |
@@ -597,10 +586,10 @@ git clone https://huggingface.co/datasets/kabesaml/mus-benchmark-dataset data-hf
 
 # v1. Seats: anthropic:<model>, claude-cli:<model>, codex-cli:<model>,
 # vibe-cli:<model>, or an OpenAI-compatible route
-python -m musbench.probes.run_suite --suite dataset --dataset data-hf/data/eval800.jsonl \
+python -m musbench.probes.run_suite --suite dataset --dataset data-hf/data/eval645.jsonl \
     --models anthropic:claude-sonnet-5-5 --out v1-sonnet.jsonl \
     --workers 3 --max-calls 1100 --budget 20
-python -m musbench.probes.ordago_score data-hf/data/eval800.jsonl v1-sonnet.jsonl --references
+python -m musbench.probes.ordago_score data-hf/data/eval645.jsonl v1-sonnet.jsonl --references
 
 # v2: the arms race (900 decisions)
 python -m musbench.probes.arms_race run --models anthropic:claude-sonnet-5-5 \
@@ -624,6 +613,8 @@ Before you run:
 ```bash
 python -m musbench.probes.ordago_dataset build --out results/ordago-1.2 --workers 14
 python -m musbench.probes.ordago_dataset finalize results/ordago-1.2
+python tools/ordago_betting.py v1 && python tools/ordago_defend.py results/ordago-review/all800.json   # 1.3: Monte Carlo defense
+python tools/ordago_13.py build                                  # 1.3: eval645, without the 155 non-robust items
 sha256sum results/ordago-1.2/eval800.jsonl
 ```
 
@@ -662,7 +653,8 @@ score configurations. Together they make the `full` split.
 | Split | Items | Use |
 |---|---|---|
 | `eval600` | 600 | main evaluation |
-| `eval800` | 800 | `eval600` plus 200 adaptation items; the published scores use this split |
+| `eval645` | 645 | **Órdago 1.3; the published v1 scores use this split.** `eval800` without the 155 items whose answer depends on how the rest of the hand is played |
+| `eval800` | 800 | `eval600` plus 200 adaptation items; the published scores used this split until 2026-12-20 |
 | `full` | 2024 | everything generated; the eval splits are drawn from it |
 
 Every item has these fields:
@@ -676,6 +668,36 @@ Every item has these fields:
 - `block`, `type`, `styles`, `score`, `lance`;
 - `rest_matters`: whether the rest of the hand flips the answer;
 - `version`, `seed`.
+
+## What changed in 1.3
+
+1.3 (2026-12-20) keeps 645 of the 800 v1 situations of 1.2: the ones whose right answer survives a Monte Carlo
+defense under changed assumptions. Each of the 800 answers was re-checked with an independent rejection sampler,
+with the rest of the hand played with bets after a decline (upper and lower bounds, instead of en paso), and with
+hands worth 0.6× or 1.4× the piedras. 155 answers flip under at least one of them: 111 and 96 with the bets
+(lower and upper bound), 10 and 6 with more or fewer piedras; most are at 36-36 (64) and 35-25 (45). Those
+depend on how the rest of the hand is played, which the bots and the prompt fix by convention, so they are out.
+
+Nothing else changes: same prompts, same grades, same scorer. The stored answers were rescored; no model was run
+again. The 645 items carry `"version": "ordago-1.3"`; the 1.2 splits stay published for comparison. Every model
+gains about 0.1 of skill and the order barely moves:
+
+| Model | Skill on 1.2 (800) | Skill on 1.3 (645) |
+|---|---:|---:|
+| <img src="docs/ordago/icons/openai.svg" width="14" height="14" alt=""> GPT-6.3 Astra | −0.10 | **−0.04** |
+| <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Fable 5.2 | −0.15 | **−0.07** |
+| <img src="docs/ordago/icons/deepseek.svg" width="14" height="14" alt=""> DeepSeek V4.1 Flash, reasoning | −0.16 | **−0.07** |
+| <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Sonnet 5.5 | −0.32 | **−0.21** |
+| <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.8 27B | −0.36 | **−0.25** |
+| <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Opus 5.5 | −0.33 | **−0.26** |
+| <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 4 35B | −0.52 | **−0.40** |
+| <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.6 35B | −0.52 | **−0.40** |
+| <img src="docs/ordago/icons/mistralai.svg" width="14" height="14" alt=""> Mistral Large 4 | −0.54 | **−0.43** |
+| <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Haiku 5.5 | −0.60 | **−0.45** |
+| *cards-only rule* | *0* | *0* |
+
+The per-item defense is in `results/ordago-review/all800-defense.jsonl` and the build in `tools/ordago_13.py`, both
+on GitHub.
 
 ## What changed in 1.2
 

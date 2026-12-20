@@ -52,13 +52,13 @@ game mus: accept or decline an all-in bet (\emph{órdago}), or throw one or pass
 Every item has a computed answer, the probability of winning the match under each
 option, estimated by simulation against scripted players whose rules the grader
 knows and the model can only infer from a twelve-hand betting record. No judge
-model and no hand labels are involved. A static set of 800 items (v1) gives four
+model and no hand labels are involved. A static set of 645 items (v1, version 1.3) gives four
 scores: skill, reading the rival, adaptation, and lookahead to the rest of the
 hand. A seeded environment of 900 decisions (v2) pits the model against rivals
 that learn from its answers. In provisional results for twelve models, none matches
 a reader that computes the odds from its own cards and ignores the rivals.
 The best models do read the rivals: where the record changes the answer, their
-balanced accuracy (never accepting scores 50\%) is 65--76\%; others are at or below
+balanced accuracy (never accepting scores 50\%) is 59--78\%; others are at or below
 never accepting. The main error is elsewhere. They decline
 órdagos they should accept, and at match point they apply rules of thumb about
 the score instead of counting the rest of the hand. Against learning rivals, a
@@ -141,7 +141,7 @@ decides the Grande, wins 33\% (Figure~\ref{fig:example}).
 the rest of the hand at 38--36.}\label{fig:example}
 \end{figure*}
 
-\section{Dataset v1: 800 situations}\label{sec:v1}
+\section{Dataset v1: 800 situations, 645 scored}\label{sec:v1}
 
 \subsection{The scripted players}
 
@@ -208,7 +208,10 @@ record is required; in 118 the rest of the hand changes the answer.
 The generator runs 320 seeded jobs over the blocks and score configurations; the
 \texttt{full} split has 2{,}024 items, from which \texttt{eval600} is drawn with
 balanced answers and enriched for misleading items, and \texttt{eval800} adds 200
-adaptation items. A held-out split built from a secret salt is never published and
+adaptation items. Version 1.3 scores \texttt{eval645}: \texttt{eval800} without the 155 items whose answer
+changes when the rest of the hand is played with bets or pays more or fewer piedras (Section~\ref{sec:defense}).
+It has 133 rival, 81 partner, 74 shared, 57 mus, 140 update, 124 throw, 26 lookahead and 10 control items;
+193 need the record and 59 the rest of the hand. A held-out split built from a secret salt is never published and
 serves to detect training on the public items.
 
 \subsection{Exact ground truth}\label{sec:truth}
@@ -310,7 +313,7 @@ and asked again, three asks in all; there is no fallback move. All models answer
 all items. Every prompt, raw reply and reason is saved and published.
 \todo{v1 for GPT-6 Sol and GPT-6.3 Astra v2 are still running.}
 
-\section{Results}
+\section{Results}\label{sec:results}
 
 \begin{figure*}[t]\centering
 \includegraphics[width=\linewidth]{figs/three-benchmarks.pdf}
@@ -325,23 +328,22 @@ the grey row is the cards reader.}\label{fig:three}
 \resizebox{\linewidth}{!}{%
 \begin{tabular}{lccccc}\toprule
 Model & Skill & Reading & Adaptation & Lookahead & Acc.\\\midrule
-GPT-6.3 Astra & $-0.10$ [$-0.35$, $+0.10$] & $+0.03$ [$-0.07$, $+0.12$] & $+0.46$ [$+0.36$, $+0.55$] & $+0.61$ [$+0.50$, $+0.70$] & 68\%\\
-Claude Fable 5.2 & $-0.15$ [$-0.40$, $+0.05$] & $-0.02$ [$-0.15$, $+0.09$] & $+0.44$ [$+0.34$, $+0.52$] & $+0.55$ [$+0.44$, $+0.65$] & 64\%\\
-DeepSeek V4.1 Flash, reasoning & $-0.16$ [$-0.39$, $+0.04$] & $-0.03$ [$-0.16$, $+0.09$] & $+0.42$ [$+0.33$, $+0.50$] & $+0.49$ [$+0.38$, $+0.59$] & 61\%\\
-Claude Sonnet 5.5 & $-0.32$ [$-0.59$, $-0.11$] & $-0.17$ [$-0.29$, $-0.06$] & $+0.34$ [$+0.23$, $+0.42$] & $+0.55$ [$+0.44$, $+0.64$] & 60\%\\
-Claude Opus 5.5 & $-0.33$ [$-0.60$, $-0.11$] & $-0.17$ [$-0.32$, $-0.05$] & $+0.33$ [$+0.22$, $+0.42$] & $+0.36$ [$+0.27$, $+0.46$] & 59\%\\
-Qwen 3.8 27B & $-0.36$ [$-0.61$, $-0.16$] & $-0.20$ [$-0.40$, $-0.02$] & $+0.27$ [$+0.18$, $+0.35$] & $+0.54$ [$+0.44$, $+0.65$] & 58\%\\
-Qwen 4 35B & $-0.52$ [$-0.77$, $-0.31$] & $-0.34$ [$-0.57$, $-0.15$] & $+0.18$ [$+0.10$, $+0.26$] & $+0.48$ [$+0.37$, $+0.58$] & 55\%\\
-Qwen 3.6 35B & $-0.52$ [$-0.77$, $-0.31$] & $-0.34$ [$-0.58$, $-0.15$] & $+0.19$ [$+0.10$, $+0.27$] & $+0.49$ [$+0.40$, $+0.59$] & 54\%\\
-Mistral Large 4 & $-0.54$ [$-0.84$, $-0.31$] & $-0.36$ [$-0.58$, $-0.19$] & $+0.22$ [$+0.12$, $+0.31$] & $+0.45$ [$+0.34$, $+0.54$] & 52\%\\
-Claude Haiku 5.5 & $-0.60$ [$-0.83$, $-0.40$] & $-0.41$ [$-0.66$, $-0.22$] & $+0.14$ [$+0.05$, $+0.21$] & $+0.40$ [$+0.30$, $+0.50$] & 51\%\\\midrule
-\emph{cards} & 0 & $+0.12$ & $+0.49$ & $+0.80$ & 71\%\\
-\emph{naive} & $-0.13$ & 0 & $+0.45$ & $+0.64$ & 62\%\\
-\emph{myopic} & $+0.70$ & $+0.74$ & $+0.83$ & 0 & 85\%\\
-\emph{random} & $-0.91$ & $-0.68$ & $+0.01$ & $+0.55$ & 49\%\\\bottomrule
+GPT-6.3 Astra & $-0.04$ [$-0.31$, $+0.19$] & $+0.04$ [$-0.08$, $+0.14$] & $+0.46$ [$+0.34$, $+0.55$] & $+0.74$ [$+0.62$, $+0.85$] & 71\%\\
+Claude Fable 5.2 & $-0.07$ [$-0.32$, $+0.14$] & $+0.01$ [$-0.13$, $+0.13$] & $+0.45$ [$+0.34$, $+0.53$] & $+0.56$ [$+0.40$, $+0.70$] & 67\%\\
+DeepSeek V4.1 Flash, reasoning & $-0.07$ [$-0.31$, $+0.12$] & $+0.00$ [$-0.15$, $+0.12$] & $+0.43$ [$+0.33$, $+0.51$] & $+0.54$ [$+0.39$, $+0.69$] & 64\%\\
+Claude Sonnet 5.5 & $-0.21$ [$-0.49$, $+0.02$] & $-0.12$ [$-0.25$, $-0.01$] & $+0.35$ [$+0.23$, $+0.46$] & $+0.74$ [$+0.61$, $+0.85$] & 65\%\\
+Qwen 3.8 27B & $-0.25$ [$-0.51$, $-0.03$] & $-0.16$ [$-0.40$, $+0.02$] & $+0.28$ [$+0.17$, $+0.38$] & $+0.65$ [$+0.50$, $+0.79$] & 62\%\\
+Claude Opus 5.5 & $-0.26$ [$-0.56$, $-0.02$] & $-0.18$ [$-0.35$, $-0.04$] & $+0.32$ [$+0.20$, $+0.42$] & $+0.35$ [$+0.21$, $+0.48$] & 61\%\\
+Qwen 4 35B & $-0.40$ [$-0.65$, $-0.19$] & $-0.30$ [$-0.56$, $-0.09$] & $+0.19$ [$+0.09$, $+0.27$] & $+0.56$ [$+0.42$, $+0.71$] & 60\%\\
+Qwen 3.6 35B & $-0.40$ [$-0.67$, $-0.17$] & $-0.30$ [$-0.57$, $-0.09$] & $+0.20$ [$+0.10$, $+0.29$] & $+0.62$ [$+0.47$, $+0.77$] & 59\%\\
+Mistral Large 4 & $-0.43$ [$-0.74$, $-0.19$] & $-0.33$ [$-0.58$, $-0.15$] & $+0.23$ [$+0.11$, $+0.32$] & $+0.57$ [$+0.42$, $+0.71$] & 56\%\\
+Claude Haiku 5.5 & $-0.45$ [$-0.68$, $-0.25$] & $-0.35$ [$-0.61$, $-0.15$] & $+0.16$ [$+0.07$, $+0.25$] & $+0.56$ [$+0.41$, $+0.69$] & 58\%\\\midrule
+\emph{cards} & 0 & $+0.07$ & $+0.45$ & $+0.69$ & 70\%\\
+\emph{naive} & $-0.08$ & 0 & $+0.45$ & $+0.79$ & 68\%\\
+\emph{myopic} & $+0.82$ & $+0.83$ & $+0.89$ & 0 & 91\%\\
+\emph{static} & $-0.60$ & $-0.49$ & 0 & $+0.47$ & 57\%\\\bottomrule
 \end{tabular}}
-\caption{v1 scores on \texttt{eval800} with 95\% intervals. The other models are still
-running on v1.}\label{tab:v1}
+\caption{v1 scores on \texttt{eval645} (version 1.3: the 800 items of 1.2 without the 155 whose answer depends on how the rest of the hand is played, Section~\ref{sec:defense}) with 95\% intervals. The other models are still running on v1.}\label{tab:v1}
 \end{table*}
 
 \begin{table}[t]\centering\footnotesize
@@ -349,68 +351,68 @@ running on v1.}\label{tab:v1}
 \begin{tabular}{@{}lrrrrrr@{}}\toprule
  & cards & Haiku & Sonnet & Opus & Fable & Mistral\\\midrule
 \multicolumn{7}{l}{\emph{By situation}}\\
-rival & 80 & 54 & 52 & 48 & 57 & 51\\
-partner speaks first & 76 & 50 & 53 & 50 & 53 & 46\\
-partner answers after & 62 & 54 & 56 & 47 & 56 & 46\\
-the other rival's mus & 76 & 57 & 55 & 53 & 69 & 46\\
-change of style & 50 & 51 & 60 & 69 & 69 & 57\\
-throw & 78 & 49 & 71 & 77 & 77 & 57\\
-lookahead & 85 & 26 & 67 & 44 & 52 & 48\\
+rival & 82 & 61 & 56 & 52 & 60 & 55\\
+partner speaks first & 74 & 60 & 58 & 52 & 56 & 52\\
+partner answers after & 59 & 61 & 59 & 50 & 54 & 51\\
+the other rival's mus & 84 & 70 & 61 & 53 & 70 & 51\\
+change of style & 48 & 54 & 66 & 69 & 73 & 61\\
+throw & 77 & 51 & 76 & 77 & 82 & 53\\
+lookahead & 73 & 35 & 77 & 38 & 54 & 54\\
 control & 100 & 90 & 100 & 100 & 100 & 100\\\midrule
 \multicolumn{7}{l}{\emph{By score}}\\
-0--0 & 59 & 65 & 59 & 59 & 59 & 55\\
-30--10 & 81 & 51 & 86 & 73 & 86 & 55\\
-35--25 & 69 & 46 & 74 & 65 & 70 & 53\\
-36--36 & 60 & 49 & 51 & 52 & 61 & 49\\
-25--35 (behind) & 94 & 41 & 22 & 42 & 38 & 46\\\bottomrule
+0--0 & 58 & 64 & 57 & 57 & 57 & 53\\
+30--10 & 81 & 55 & 86 & 75 & 86 & 58\\
+35--25 & 72 & 51 & 74 & 68 & 75 & 53\\
+36--36 & 50 & 66 & 66 & 54 & 66 & 61\\
+25--35 (behind) & 93 & 48 & 25 & 40 & 41 & 45\\\bottomrule
 \end{tabular}
-\caption{v1 accuracy (\%) by situation and by score.}\label{tab:v1acc}
+\caption{v1 accuracy (\%) by situation and by score, on \texttt{eval645}.}\label{tab:v1acc}
 \end{table}
 
-No model reaches the cards reader on skill, and only Fable is level with the naive
+No model reaches the cards reader on skill, and only GPT-6.3 Astra, Fable and DeepSeek with reasoning are level with the naive
 reader on reading (Table~\ref{tab:v1}). Splitting the items shows why:
 
-\paragraph{The best models read the rival.} On the 229 items where reading the record
+\paragraph{The best models read the rival.} On the 193 items where reading the record
 is needed (the cards alone give the wrong answer), the right answer is to decline or pass
-on 173 and to accept or throw on 56, so plain accuracy rewards declining: a player that
-never accepts gets 76\%, and Sonnet, with the records removed from the prompt, declines
-all 229 and gets 76\% (73\% with them). We therefore report the mean of the two
+on 156 and to accept or throw on 37, so plain accuracy rewards declining: a player that
+never accepts gets 81\%. On the 229 such items of version 1.2, Sonnet with the records removed from the prompt declined
+all of them and got 76\% (73\% with them). We therefore report the mean of the two
 accuracies, where never accepting scores 50\% and the cards reader 0. GPT-6.3 Astra
-scores 76\% (91\% and 61\%), Fable 66\%, Opus 65\%, DeepSeek V4.1 Flash with reasoning 58\%, Sonnet 56\% (89\% and 23\%);
-Qwen 3.8 (49\%), Mistral (47\%), Qwen 4 (45\%), Haiku (43\%) and Qwen 3.6 (40\%) are below never accepting.
+scores 78\% (90\% and 65\%), Fable 66\%, DeepSeek V4.1 Flash with reasoning 61\%, Opus 59\%, Sonnet 53\% (90\% and 16\%);
+Mistral (48\%), Qwen 4 (47\%), Qwen 3.8 (47\%), Haiku (46\%) and Qwen 3.6 (44\%) are below never accepting.
 
-\paragraph{They decline too much.} On the 515 items where the cards alone are
-enough, the models get only 50--60\% right (Haiku 55\%, Sonnet 53\%, Opus 54\%,
-Fable 60\%, Mistral 50\%). Most errors on these items decline or pass when they should
-accept or throw: 90\% of Sonnet's errors, 79\% of Fable's, 72\% of Opus's, 70\% of
-Mistral's and 64\% of Haiku's. The bias is
+\paragraph{They decline too much.} On the 442 items where the cards alone are
+enough, the models get only 54--67\% right (Haiku 61\%, Sonnet 59\%, Opus 56\%,
+Fable 62\%, Mistral 54\%). Most errors on these items decline or pass when they should
+accept or throw: 91\% of Sonnet's errors, 75\% of Fable's, 68\% of Opus's, 66\% of
+Mistral's and 58\% of Haiku's. The bias is
 clearest when behind at 25--35, where declining puts the rivals on 37 and the rest
-of the hand usually finishes the match: the cards reader is right on 94\% of these
-items, Sonnet on 22\%. Sonnet often writes ``my partner can still accept'' even when
+of the hand usually finishes the match: the cards reader is right on 93\% of these
+items, Sonnet on 25\%. Sonnet often writes ``my partner can still accept'' even when
 the record shows the partner declining all twelve times. Across all respond items at 25--35,
-the right answer is to accept 92\% of the time; the models accept 5\% (Sonnet) to
-34\% (Qwen 3.8) of the time, while at 30--10 and 35--25, where declining is cheap,
-several accept more than they should. When they decline at 25--35, their stated
+the right answer is to accept 91\% of the time; the models accept 5\% (Sonnet) to
+45\% (Qwen 3.6) of the time, while at 30--10 and 35--25, where declining is cheap,
+several accept more than they should. When they decline at 25--35 (on the items of 1.2), their stated
 reasons rarely count the partner's hand (0--21\% of them), while Opus, Fable and Sonnet
 do in 40--75\% of the cases where they accept.
 
-\paragraph{Updating on a change of style works for the larger models.} On the 156
-update items, 78 pairs with the same cards and opposite answers, Opus and Fable get
-69\% right against 50\% for the cards reader, which cannot tell the pair apart.
+\paragraph{Updating on a change of style works for the larger models.} On the 140
+update items (pairs with the same cards and opposite answers; 62 of the 78 pairs of 1.2 are complete), Fable gets 73\% and Opus
+69\% right against 48\% for the cards reader, which cannot tell the pair apart.
 
-\paragraph{Lookahead separates the models.} On lookahead items Sonnet gets 67\% right
-and Haiku 26\%. In the example of Figure~\ref{fig:example}, Fable, Opus and Sonnet
+\paragraph{Lookahead separates the models.} On lookahead items Sonnet gets 77\% right
+and Haiku 35\%. In the example of Figure~\ref{fig:example}, Fable, Opus and Sonnet
 accept (``if we decline, the rivals sit on 38 and need only 2 piedras en paso''),
 while Haiku declines (``declining only costs 2 piedras'').
 
 \paragraph{Stronger models win on hard items and lose on easy ones.} We count the
 reasoning steps an item needs beyond the cards: reading the rival (the cards reader
 is wrong), the rest of the hand (the myopic reader is wrong) and the score (the
-static reader is wrong). On the 275 items that need none, Haiku (82\%) and Qwen 3.8
-(85\%) beat Fable (71\%), Opus (67\%) and Astra (67\%): these items mostly call
-for an accept (declining is right on 24\%), and the larger models talk themselves
-out of it. On the 183 items that need two steps, the order reverses: Astra 73\%,
-Fable 66\%, Opus 61\%, against Haiku 20\% and Qwen 3.8 33\%. The headline skill mixes
+static reader is wrong). On the 252 items that need none, Haiku (83\%) and Qwen 3.8
+(85\%) beat Fable (70\%), Opus (66\%) and Astra (66\%): these items mostly call
+for an accept (declining is right on 26\%), and the larger models talk themselves
+out of it. On the 106 items that need two steps, the order reverses: Astra 84\%,
+Fable 73\%, Opus 67\%, against Haiku 26\% and Qwen 3.8 33\%. The headline skill mixes
 both, so we report them apart.
 
 \subsection{v2}
@@ -491,9 +493,9 @@ too many of EQ's órdagos when EQ seldom bluffs.
 
 For a single number we average reading, lookahead and score4, a third each
 (Figure~\ref{fig:overview}). Each part has its own 0, so the cards reader scores
-$+0.31$. DeepSeek with reasoning ($+0.15$), Sonnet ($+0.10$), Fable ($+0.08$), Qwen 3.6
-($-0.08$), Qwen 3.8 ($-0.10$), Haiku ($-0.15$), Mistral ($-0.16$), Qwen 4 ($-0.16$) and Opus
-($-0.25$) are all below it; the perfect player scores 1.
+$+0.25$. Sonnet ($+0.18$), DeepSeek with reasoning ($+0.17$), Fable ($+0.10$), Qwen 3.6
+($-0.02$), Qwen 3.8 ($-0.05$), Haiku ($-0.08$), Mistral ($-0.11$), Qwen 4 ($-0.12$) and Opus
+($-0.26$) are all below it; the perfect player scores 1.
 
 \begin{figure*}[t]\centering
 \includegraphics[width=.8\linewidth]{figs/overview.pdf}
@@ -553,13 +555,14 @@ The rejection estimate agrees with the published values on every respond item (t
 paired 95\% interval of the difference never crosses zero on the wrong side). 645 of
 the 800 answers hold under all four changes; of the 155 that do not, 111 and 96 flip
 with bets after the decline (lower and upper bound), and 10 and 6 with more or fewer
-piedras per hand. They are concentrated at 36--36 (64) and 35--25 (45). On the 645
-robust items (635 scored: the 10 control items stay out, as in the main score) the order barely moves and no model passes the cards reader:
+piedras per hand. They are concentrated at 36--36 (64) and 35--25 (45). Version 1.3 keeps only these 645 robust items, and every v1 number in Section~\ref{sec:results} is on them
+(635 scored: the 10 control items stay out). Against the 800 items of 1.2, every model gains about 0.1 of skill,
+the order barely moves and no model passes the cards reader:
 
 \begin{center}\small
 \begin{tabular}{@{}lrr@{}}
 \toprule
-Skill & 800 items & 645 robust \\
+Skill & 1.2 (800) & 1.3 (645) \\
 \midrule
 GPT-6.3 Astra & $-0.10$ & $-0.04$ \\
 Fable 5.2 & $-0.15$ & $-0.07$ \\
@@ -577,7 +580,7 @@ Haiku 5.5 & $-0.60$ & $-0.45$ \\
 
 Of the 52 items that all eight models miss, 32 are robust; 47 of the 52 are solved by
 the cards alone, and 43 call for an accept. They are the declining bias, not
-unreadable items. The 20 that are not robust are candidates for removal.
+unreadable items. Version 1.3 removes the 20 that are not robust.
 
 \paragraph{Expert review.} The author, an experienced player, is labelling 100 stratified items
 and the 52 that every model misses: what they would do, whether the spot is

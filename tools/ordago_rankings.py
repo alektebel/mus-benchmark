@@ -2,10 +2,10 @@
 
   1. Lookahead (v2): right answers where treating the hand as over gives the wrong one.
   2. Exploiting a rival that learns (v2): score4, 0 = cards-only rule, 1 = planner.
-  3. Reading the rival (v1): on the 229 items where your own cards alone give
-     the wrong answer, the mean of two accuracies: where the right answer is to
-     decline or pass (173) and where it is to accept or throw (56). Plain accuracy
-     rewarded declining: a player that never accepts got 76%; here it gets 50%.
+  3. Reading the rival (v1): on the 193 items of Órdago 1.3 where your own cards
+     alone give the wrong answer, the mean of two accuracies: where the right answer
+     is to decline or pass (156) and where it is to accept or throw (37). Plain
+     accuracy rewarded declining: a player that never accepts got 81%; here it gets 50%.
 
 v2 numbers come from results/arms11-loss.txt (the scorer's table); v1 from the
 suite result files. Prints markdown (README, HF card) or HTML (site page).
@@ -56,6 +56,8 @@ def icon_html(name):
 
 PARTIAL_V2: set = set()                                          # runs still in progress
 PASSIVE = ("no-quiero", "paso")
+# v1 is scored on Órdago 1.3: the 645 items whose answer survives the Monte Carlo defense
+V1_IDS = {json.loads(l)["id"] for l in (ROOT / "results/ordago-1.3/eval645.jsonl").open()}
 V1_MIN = 300                                                       # partial v1 runs shown from here
 V1_FILES = {"fable-5-2": "Claude Fable 5.2", "sonnet": "Claude Sonnet 5.5", "opus-5-5": "Claude Opus 5.5",
             "mistral-large": "Mistral Large 4", "haiku": "Claude Haiku 5.5",
@@ -88,7 +90,8 @@ def v1_reading():
         if not path.exists():
             continue
         rows = [json.loads(l) for l in path.open() if l.strip()]
-        if len(rows) < V1_MIN:
+        rows = [r for r in rows if r["id"].split("|ordago|", 1)[-1] in V1_IDS]
+        if len(rows) < V1_MIN * len(V1_IDS) / 800:
             continue
         mis = [r for r in rows if r["grading"]["mislead"]]
         ok = lambda r: bool(r["output"].get("valid")) and r["output"]["action"] == r["grading"]["optimal"]
@@ -96,8 +99,8 @@ def v1_reading():
         for passive in (True, False):
             sub = [r for r in mis if (r["grading"]["optimal"] in PASSIVE) == passive]
             acc.append(sum(map(ok, sub)) / len(sub))
-        if len(rows) < 800:
-            name = f"{name} (partial: {len(rows)}/800)"
+        if len(rows) < len(V1_IDS):
+            name = f"{name} (partial: {len(rows)}/{len(V1_IDS)})"
         out[name] = (sum(acc) / 2, len(mis), acc[0], acc[1])
     return out
 
@@ -164,11 +167,11 @@ def md(base="docs/ordago/icons"):
             o.append(f"| {i} | {ic(n)} | **{v['s4']:+.2f}** | {ci} | {v['lost']:.1f} |")
     o.append("")
     o.append("### 3 · Reading the rival\n")
-    o.append(f"v1, {len(read)} models so far. The 229 situations where your own cards alone give the wrong "
+    o.append(f"v1 on Órdago 1.3, {len(read)} models so far. The 193 situations where your own cards alone give the wrong "
              "answer, so only the rivals' history gets them right. Score: the mean of the accuracy where the "
-             "right answer is to decline or pass (173 situations) and where it is to accept or throw (56), so "
+             "right answer is to decline or pass (156 situations) and where it is to accept or throw (37), so "
              "a player that never accepts gets 50%. (Plain accuracy, published until 2026-12-19, gave that "
-             "player 76%.)\n")
+             "player 81%.)\n")
     o.append("| # | Model | Score | Decline/pass right | Accept/throw right | |\n|---:|---|---:|---:|---:|---|")
     rows = [(n, v, False) for n, v in read] + [("never accepts", (0.5, 0, 1.0, 0.0), True)]
     i = 0
@@ -228,10 +231,10 @@ def html():
                         f"<td>{num(v['lo'])} a {num(v['hi'])}</td><td>{lost}</td></tr>")
     table(["#", "Modelo", "Puntuación", "IC 95 %", "Pts. perdidos"], rows)
     o.append("<h3>3 · Leer al rival</h3>")
-    o.append(f"<p>v1, {len(read)} modelos por ahora. Las 229 situaciones donde tus cartas solas llevan a la "
-             "respuesta equivocada. Puntuación: la media de los aciertos donde tocaba no querer o pasar (173) y "
-             "donde tocaba querer o echar (56), así que quien no quiere nunca saca un 50 %. (Hasta el 19-12-2026 "
-             "publicamos el acierto simple, que le daba un 76 %.)</p>")
+    o.append(f"<p>v1 sobre Órdago 1.3, {len(read)} modelos por ahora. Las 193 situaciones donde tus cartas solas llevan a la "
+             "respuesta equivocada. Puntuación: la media de los aciertos donde tocaba no querer o pasar (156) y "
+             "donde tocaba querer o echar (37), así que quien no quiere nunca saca un 50 %. (Hasta el 19-12-2026 "
+             "publicamos el acierto simple, que le daba un 81 %.)</p>")
     rows, i = [], 0
     allr = [(n, v, False) for n, v in read] + [("no quiere nunca", (0.5, 0, 1.0, 0.0), True)]
     for n, (v, _, a, b), ref in sorted(allr, key=lambda t: (-t[1][0], t[2])):

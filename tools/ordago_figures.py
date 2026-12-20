@@ -24,18 +24,18 @@ V2 = [("DeepSeek (reasoning)", -.02, -.49, .31, .79),
       ("Qwen 3.8 27B", -.63, -1.58, -.10, .49),
       ("Claude Opus 5.5", -.94, -1.87, -.40, .84),
       ("DeepSeek (no reasoning)", -4.80, -7.81, -3.31, .09)]
-# v1 (ordago-1.2, eval800): name, [(score, CI low, CI high) for skill, reading, adaptation, lookahead]
-V1 = [("Claude Fable 5.2", [(-.15, -.40, .05), (-.02, -.15, .09), (.44, .34, .52), (.55, .44, .65)]),
-      ("Claude Sonnet 5.5", [(-.32, -.59, -.11), (-.17, -.29, -.06), (.34, .23, .42), (.55, .44, .64)]),
-      ("Claude Opus 5.5", [(-.33, -.60, -.11), (-.17, -.32, -.05), (.33, .22, .42), (.36, .27, .46)]),
-      ("Claude Haiku 5.5", [(-.60, -.83, -.40), (-.41, -.66, -.22), (.14, .05, .21), (.40, .30, .50)]),
-      ("Mistral Large 4", [(-.54, -.84, -.31), (-.36, -.58, -.19), (.22, .12, .31), (.45, .34, .54)]),
-      ("Qwen 3.8 27B", [(-.36, -.61, -.16), (-.20, -.40, -.02), (.27, .18, .35), (.54, .44, .65)]),
-      ("GPT-6.3 Astra", [(-.10, -.35, .10), (.03, -.07, .12), (.46, .36, .55), (.61, .50, .70)]),
-      ("DeepSeek (reasoning)", [(-.16, -.39, .04), (-.03, -.16, .09), (.42, .33, .50), (.49, .38, .59)]),
-      ("Qwen 4 35B", [(-.52, -.77, -.31), (-.34, -.57, -.15), (.18, .10, .26), (.48, .37, .58)]),
-      ("Qwen 3.6 35B", [(-.52, -.77, -.31), (-.34, -.58, -.15), (.19, .10, .27), (.49, .40, .59)])]
-V1_CARDS = [0, .12, .49, .80]          # the cards-only reader on each v1 score
+# v1 (ordago-1.3, eval645): name, [(score, CI low, CI high) for skill, reading, adaptation, lookahead]
+V1 = [("GPT-6.3 Astra", [(-.04, -.31, .19), (.04, -.08, .14), (.46, .34, .55), (.74, .62, .85)]),
+      ("Claude Fable 5.2", [(-.07, -.32, .14), (.01, -.13, .13), (.45, .34, .53), (.56, .40, .70)]),
+      ("DeepSeek (reasoning)", [(-.07, -.31, .12), (.00, -.15, .12), (.43, .33, .51), (.54, .39, .69)]),
+      ("Claude Sonnet 5.5", [(-.21, -.49, .02), (-.12, -.25, -.01), (.35, .23, .46), (.74, .61, .85)]),
+      ("Qwen 3.8 27B", [(-.25, -.51, -.03), (-.16, -.40, .02), (.28, .17, .38), (.65, .50, .79)]),
+      ("Claude Opus 5.5", [(-.26, -.56, -.02), (-.18, -.35, -.04), (.32, .20, .42), (.35, .21, .48)]),
+      ("Qwen 3.6 35B", [(-.40, -.67, -.17), (-.30, -.57, -.09), (.20, .10, .29), (.62, .47, .77)]),
+      ("Qwen 4 35B", [(-.40, -.65, -.19), (-.30, -.56, -.09), (.19, .09, .27), (.56, .42, .71)]),
+      ("Mistral Large 4", [(-.43, -.74, -.19), (-.33, -.58, -.15), (.23, .11, .32), (.57, .42, .71)]),
+      ("Claude Haiku 5.5", [(-.45, -.68, -.25), (-.35, -.61, -.15), (.16, .07, .25), (.56, .41, .69)])]
+V1_CARDS = [0, .07, .45, .69]          # the cards-only reader on each v1 score
 V1_NAMES = ["Skill", "Reading", "Adaptation", "Lookahead"]
 
 
@@ -100,7 +100,7 @@ def v2_figure():
 def v1_figure():
     n = len(V1)
     W, H = 900, 210 + 46 * n
-    b = [t(28, 38, "Órdago v1 · 800 situations, four scores with 95% CI", 17, weight=700),
+    b = [t(28, 38, "Órdago v1 · 645 situations (1.3), four scores with 95% CI", 17, weight=700),
          t(28, 60, "0 = a reader of only its own cards · 1 = a Bayesian reader of the record", 12, MUTED)]
     top, row, pw, x0 = 124, 46, 140, 190
     for k, nm in enumerate(V1_NAMES):
@@ -138,16 +138,16 @@ if __name__ == "__main__":
 #   reading   v1 reading score    (0 = naive frequency count, 1 = Bayesian reader)
 #   lookahead v1 lookahead score  (0 = treats the hand as over, 1 = Bayesian reader)
 #   exploit   v2 score4           (0 = cards-only reader, 1 = planner)
-OVERVIEW = [("DeepSeek (reasoning)", -.03, .49, -.02),
-            ("Claude Sonnet 5.5", -.17, .55, -.08),
-            ("Claude Fable 5.2", -.02, .55, -.28),
-            ("Qwen 3.6 35B", -.34, .49, -.39),
-            ("Qwen 3.8 27B", -.20, .54, -.63),
-            ("Claude Haiku 5.5", -.41, .40, -.44),
-            ("Mistral Large 4", -.36, .45, -.56),
-            ("Qwen 4 35B", -.34, .48, -.61),
-            ("Claude Opus 5.5", -.17, .36, -.94)]
-OVERVIEW_REFS = [("Cards-only reader", .12, .80, 0.0), ("Perfect player", 1, 1, 1)]
+OVERVIEW = [("Claude Sonnet 5.5", -.12, .74, -.08),
+            ("DeepSeek (reasoning)", .00, .54, -.02),
+            ("Claude Fable 5.2", .01, .56, -.28),
+            ("Qwen 3.6 35B", -.30, .62, -.39),
+            ("Qwen 3.8 27B", -.16, .65, -.63),
+            ("Claude Haiku 5.5", -.35, .56, -.44),
+            ("Mistral Large 4", -.33, .57, -.56),
+            ("Qwen 4 35B", -.30, .56, -.61),
+            ("Claude Opus 5.5", -.18, .35, -.94)]
+OVERVIEW_REFS = [("Cards-only reader", .07, .69, 0.0), ("Perfect player", 1, 1, 1)]
 CAPS = [("Reading the rival", "#257de0"), ("Lookahead", "#f47230"), ("Exploiting a learning rival", "#00b894")]
 
 
@@ -160,7 +160,7 @@ def overview_figure():
     x0 = 110
     step = (W - 28 - x0 - 28) / len(bars)
     bw, gap = step * .62, step * .38
-    b = [t(28, 38, "Órdago score · provisional results", 18, weight=700),
+    b = [t(28, 38, "Órdago score · provisional results (v1 on Órdago 1.3)", 18, weight=700),
          t(28, 60, "Mean of three capabilities, a third each: reading the rival, looking ahead to the rest "
            "of the hand, and exploiting a rival that learns.", 12, MUTED),
          '<defs>' + "".join(
@@ -240,16 +240,10 @@ THREE_MODELS = ["DeepSeek (reasoning)", "Claude Sonnet 5.5", "Claude Fable 5.2",
 CARDS_ROW = "Cards-only reader"
 THREE = [
     ("Reading the rival", "v1 · higher is better", (-1, 1),
-     {"Claude Fable 5.2": (-.02, -.15, .09), "Claude Sonnet 5.5": (-.17, -.29, -.06),
-      "Claude Opus 5.5": (-.17, -.32, -.05), "Claude Haiku 5.5": (-.41, -.66, -.22),
-      "Mistral Large 4": (-.36, -.58, -.19), "Qwen 3.8 27B": (-.20, -.40, -.02),
-      "GPT-6.3 Astra": (.03, -.07, .12), "DeepSeek (reasoning)": (-.03, -.16, .09), "Qwen 4 35B": (-.34, -.57, -.15), "Qwen 3.6 35B": (-.34, -.58, -.15), CARDS_ROW: (.12,)},
+     {"GPT-6.3 Astra": (.04, -.08, .14), "Claude Fable 5.2": (.01, -.13, .13), "DeepSeek (reasoning)": (.00, -.15, .12), "Claude Sonnet 5.5": (-.12, -.25, -.01), "Claude Opus 5.5": (-.18, -.35, -.04), "Qwen 3.8 27B": (-.16, -.40, .02), "Qwen 4 35B": (-.30, -.56, -.09), "Qwen 3.6 35B": (-.30, -.57, -.09), "Mistral Large 4": (-.33, -.58, -.15), "Claude Haiku 5.5": (-.35, -.61, -.15), CARDS_ROW: (.07,)},
      [(0, "counts freq."), (1, "Bayesian")]),
     ("Lookahead", "v1 · higher is better", (-.2, 1),
-     {"Claude Fable 5.2": (.55, .44, .65), "Claude Sonnet 5.5": (.55, .44, .64),
-      "Claude Opus 5.5": (.36, .27, .46), "Claude Haiku 5.5": (.40, .30, .50),
-      "Mistral Large 4": (.45, .34, .54), "Qwen 3.8 27B": (.54, .44, .65),
-      "GPT-6.3 Astra": (.61, .50, .70), "DeepSeek (reasoning)": (.49, .38, .59), "Qwen 4 35B": (.48, .37, .58), "Qwen 3.6 35B": (.49, .40, .59), CARDS_ROW: (.80,)},
+     {"GPT-6.3 Astra": (.74, .62, .85), "Claude Fable 5.2": (.56, .40, .70), "DeepSeek (reasoning)": (.54, .39, .69), "Claude Sonnet 5.5": (.74, .61, .85), "Claude Opus 5.5": (.35, .21, .48), "Qwen 3.8 27B": (.65, .50, .79), "Qwen 4 35B": (.56, .42, .71), "Qwen 3.6 35B": (.62, .47, .77), "Mistral Large 4": (.57, .42, .71), "Claude Haiku 5.5": (.56, .41, .69), CARDS_ROW: (.69,)},
      [(0, "hand over"), (1, "Bayesian")]),
     ("Exploiting a learning rival", "v2 · higher is better", (-1.8, 1.1),
      {"DeepSeek (reasoning)": (-.02, -.49, .31), "Claude Sonnet 5.5": (-.08, -.52, .26), "Claude Fable 5.2": (-.28, -.73, .00), "Qwen 3.6 35B": (-.39, -1.31, .05), "Claude Haiku 5.5": (-.44, -1.20, .02), "GPT-6 Sol (legacy)": (-.46, -1.00, -.08), "Mistral Large 4": (-.56, -1.42, -.09), "Qwen 4 35B": (-.61, -1.47, -.14), "Qwen 3.8 27B": (-.63, -1.58, -.10), "Claude Opus 5.5": (-.94, -1.87, -.40), "DeepSeek (no reasoning)": (-4.80, -7.81, -3.31), CARDS_ROW: (0,)},
@@ -275,7 +269,7 @@ def three_figure():
     n = len(rows)
     x_names, pw, gap, top, row = 168, 196, 26, 146, 40
     W, H = x_names + 20 + 4 * pw + 3 * gap + 28, 214 + 40 * n
-    b = [t(28, 38, "The Órdago scores, separately (revised scoring, 2026-12-19)", 17, weight=700),
+    b = [t(28, 38, "The Órdago scores, separately (v1 on the 1.3 set of 645)", 17, weight=700),
          t(28, 60, "Dot = score, line = 95% CI. Each panel shows the models whose run is complete; "
            "the grey row is the reader that uses only its own cards.", 12, MUTED)]
     bottom = top + row * n - 20
