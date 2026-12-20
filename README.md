@@ -315,7 +315,7 @@ GPT-6.3 Astra was run through Codex at medium effort; DeepSeek V4.1 Flash at hig
 
 **Skill on the 645 robust situations**
 
-We re-checked all 800 answers with Monte Carlo under changed assumptions: an independent rejection sampler, the rest of the hand played with bets (upper and lower bounds) instead of en paso, and hands worth 0.6× or 1.4× the piedras. In 645 situations the right answer holds under all of them; the other 155 depend on how the rest of the hand is played (mostly the betting). Skill on the robust 645, with 95% intervals:
+We re-checked all 800 answers with Monte Carlo under changed assumptions: an independent rejection sampler, the rest of the hand played with bets (upper and lower bounds) instead of en paso, and hands worth 0.6× or 1.4× the piedras. In 645 situations the right answer holds under all of them; the other 155 depend on how the rest of the hand is played (mostly the betting). Skill on the robust 645, with 95% intervals (as in the main score, the 10 control items do not count, so 635 are scored):
 
 | Model | Skill, 800 | Skill, 645 robust |
 |---|---:|---:|
