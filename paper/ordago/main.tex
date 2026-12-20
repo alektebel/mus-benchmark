@@ -304,7 +304,8 @@ almost nothing over the cards reader, so a ratio there is noise.
 
 We report Claude Haiku 5.5, Sonnet 5.5, Opus 5.5 and Fable 5.2, Mistral Large 4, GPT-6 Sol,
 Qwen 3.8 27B, Qwen 4 35B, Qwen 3.6 35B and DeepSeek V4.1 Flash; the last four ran through QDivZero's
-OpenAI-compatible API. The Claude models ran through the Claude Code CLI (with its default
+OpenAI-compatible API. Kimi K3.1 Pro is not reported: its only route, NVIDIA's free endpoint, kept
+returning HTTP 504, and the run stopped unscored after 21 of 900 v2 decisions. The Claude models ran through the Claude Code CLI (with its default
 reasoning), except Fable on v2, which ran through the API; Mistral ran through its
 CLI and GPT-6 Sol through the Codex CLI at medium reasoning effort. Each item is
 one call with no memory between items. The reply must be exactly one JSON object

@@ -109,7 +109,7 @@ Below, the same scores with their 95% intervals, and one combined number.
 
 <p align="center"><img src="docs/ordago/overview.svg" alt="Órdago score, provisional, v1 on Órdago 1.3: Sonnet +0.18; DeepSeek (reasoning) +0.17; Fable +0.10; Qwen 3.6 -0.02; Qwen 3.8 -0.05; Haiku -0.08; Mistral -0.11; Qwen 4 -0.12; Opus -0.26; cards-only reader +0.25; perfect player 1" width="880"></p>
 
-Still running: v1 for GPT-6 Sol; GPT-6.3 Astra v2; Kimi K3.1 Pro. The full tables are in [Results](#results-2026-12-19).
+Still running: v1 for GPT-6 Sol; GPT-6.3 Astra v2. Kimi K3.1 Pro is left out: NVIDIA's free endpoint, the only route we had for it, kept returning HTTP 504 and the run stopped after 21 of 900 v2 decisions (unscored; no fallback move is ever made). The full tables are in [Results](#results-2026-12-19).
 
 ---
 
@@ -293,7 +293,7 @@ far:
 
 v1 is complete for four Claude models, Mistral Large 4, the three Qwen, GPT-6.3 Astra and
 DeepSeek V4.1 Flash with reasoning; v2 for the four Claude models, Mistral, GPT-6 Sol, the three Qwen and
-DeepSeek V4.1 Flash with and without reasoning. Still running: v1 for GPT-6 Sol; GPT-6.3 Astra v2; Kimi K3.1 Pro. v2 numbers use the revised scoring.
+DeepSeek V4.1 Flash with and without reasoning. Still running: v1 for GPT-6 Sol; GPT-6.3 Astra v2. Kimi K3.1 Pro is left out: NVIDIA's free endpoint, the only route we had for it, kept returning HTTP 504 and the run stopped after 21 of 900 v2 decisions (unscored; no fallback move is ever made). v2 numbers use the revised scoring.
 
 ### v1: 645 situations (Órdago 1.3)
 
