@@ -313,6 +313,27 @@ DeepSeek V4.1 Flash with and without reasoning. Still running: v1 for GPT-6 Sol;
 ¹ 4 of Qwen 3.8's 800 answers were unusable after three asks; they count as the worse option.
 GPT-6.3 Astra was run through Codex at medium effort; DeepSeek V4.1 Flash at high reasoning effort.
 
+**Skill on the 645 robust situations**
+
+We re-checked all 800 answers with Monte Carlo under changed assumptions: an independent rejection sampler, the rest of the hand played with bets (upper and lower bounds) instead of en paso, and hands worth 0.6× or 1.4× the piedras. In 645 situations the right answer holds under all of them; the other 155 depend on how the rest of the hand is played (mostly the betting). Skill on the robust 645, with 95% intervals:
+
+| Model | Skill, 800 | Skill, 645 robust |
+|---|---:|---:|
+| <img src="docs/ordago/icons/openai.svg" width="14" height="14" alt=""> GPT-6.3 Astra | −0.10 | **−0.04** [−0.31, +0.18] |
+| <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Fable 5.2 | −0.15 | **−0.07** [−0.36, +0.15] |
+| <img src="docs/ordago/icons/deepseek.svg" width="14" height="14" alt=""> DeepSeek V4.1 Flash, reasoning | −0.16 | **−0.07** [−0.35, +0.14] |
+| <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Sonnet 5.5 | −0.32 | **−0.21** [−0.52, +0.04] |
+| <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.8 27B | −0.36 | **−0.25** [−0.52, −0.04] |
+| <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Opus 5.5 | −0.33 | **−0.26** [−0.57, −0.04] |
+| <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 4 35B | −0.52 | **−0.40** [−0.66, −0.19] |
+| <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.6 35B | −0.52 | **−0.41** [−0.68, −0.18] |
+| <img src="docs/ordago/icons/mistralai.svg" width="14" height="14" alt=""> Mistral Large 4 | −0.54 | **−0.43** [−0.73, −0.17] |
+| <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Haiku 5.5 | −0.60 | **−0.46** [−0.72, −0.26] |
+| *cards-only rule* | *0* | *0* |
+
+Every model gains about 0.1 and the order barely moves; no model reaches the cards-only rule. The defense per item is in `results/ordago-review/all800-defense.jsonl` in the GitHub repo.
+
+
 **Where the points go: reading versus the easy cases**
 
 The v1 *reading* score has the naive history counter at 0 and weighs every error by its cost, so a model can read the rival well and still score near 0 there. Splitting the 800 items shows why: the large models get most history-dependent items right, and lose most of their points where the cards alone give the answer, nearly always by declining or passing.
