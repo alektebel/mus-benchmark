@@ -32,7 +32,9 @@ V1 = [("Claude Fable 5.2", [(-.15, -.40, .05), (-.02, -.15, .09), (.44, .34, .52
       ("Mistral Large 4", [(-.54, -.84, -.31), (-.36, -.58, -.19), (.22, .12, .31), (.45, .34, .54)]),
       ("Qwen 3.8 27B", [(-.36, -.61, -.16), (-.20, -.40, -.02), (.27, .18, .35), (.54, .44, .65)]),
       ("GPT-6.3 Astra", [(-.10, -.35, .10), (.03, -.07, .12), (.46, .36, .55), (.61, .50, .70)]),
-      ("DeepSeek (reasoning)", [(-.16, -.39, .04), (-.03, -.16, .09), (.42, .33, .50), (.49, .38, .59)])]
+      ("DeepSeek (reasoning)", [(-.16, -.39, .04), (-.03, -.16, .09), (.42, .33, .50), (.49, .38, .59)]),
+      ("Qwen 4 35B", [(-.52, -.77, -.31), (-.34, -.57, -.15), (.18, .10, .26), (.48, .37, .58)]),
+      ("Qwen 3.6 35B", [(-.52, -.77, -.31), (-.34, -.58, -.15), (.19, .10, .27), (.49, .40, .59)])]
 V1_CARDS = [0, .12, .49, .80]          # the cards-only reader on each v1 score
 V1_NAMES = ["Skill", "Reading", "Adaptation", "Lookahead"]
 
@@ -139,9 +141,11 @@ if __name__ == "__main__":
 OVERVIEW = [("DeepSeek (reasoning)", -.03, .49, -.02),
             ("Claude Sonnet 5.5", -.17, .55, -.08),
             ("Claude Fable 5.2", -.02, .55, -.28),
+            ("Qwen 3.6 35B", -.34, .49, -.39),
             ("Qwen 3.8 27B", -.20, .54, -.63),
             ("Claude Haiku 5.5", -.41, .40, -.44),
             ("Mistral Large 4", -.36, .45, -.56),
+            ("Qwen 4 35B", -.34, .48, -.61),
             ("Claude Opus 5.5", -.17, .36, -.94)]
 OVERVIEW_REFS = [("Cards-only reader", .12, .80, 0.0), ("Perfect player", 1, 1, 1)]
 CAPS = [("Reading the rival", "#257de0"), ("Lookahead", "#f47230"), ("Exploiting a learning rival", "#00b894")]
@@ -199,7 +203,10 @@ def overview_figure():
                  f'stroke-width="2.5"/>')
         b.append(t(x + bw / 2, Y(max(up, total)) - 10, f"{total:+.2f}".replace("+1.00", "1"), 14, INK,
                    "middle", 700))
-        words = name.replace("Claude ", "Claude\n").replace(" (", "\n(").split("\n") if not ref else name.split(" ", 1)
+        wrapped = name.replace("Claude ", "Claude\n").replace(" (", "\n(").replace("Mistral ", "Mistral\n")
+        if wrapped.startswith("Qwen "):
+            wrapped = "\n".join(name.rsplit(" ", 1))
+        words = wrapped.split("\n") if not ref else name.split(" ", 1)
         for j, w in enumerate(words):
             b.append(t(x + bw / 2, bot + 22 + 15 * j, w, 12, MUTED if ref else INK, "middle",
                        400 if ref else 600))
@@ -236,13 +243,13 @@ THREE = [
      {"Claude Fable 5.2": (-.02, -.15, .09), "Claude Sonnet 5.5": (-.17, -.29, -.06),
       "Claude Opus 5.5": (-.17, -.32, -.05), "Claude Haiku 5.5": (-.41, -.66, -.22),
       "Mistral Large 4": (-.36, -.58, -.19), "Qwen 3.8 27B": (-.20, -.40, -.02),
-      "GPT-6.3 Astra": (.03, -.07, .12), "DeepSeek (reasoning)": (-.03, -.16, .09), CARDS_ROW: (.12,)},
+      "GPT-6.3 Astra": (.03, -.07, .12), "DeepSeek (reasoning)": (-.03, -.16, .09), "Qwen 4 35B": (-.34, -.57, -.15), "Qwen 3.6 35B": (-.34, -.58, -.15), CARDS_ROW: (.12,)},
      [(0, "counts freq."), (1, "Bayesian")]),
     ("Lookahead", "v1 · higher is better", (-.2, 1),
      {"Claude Fable 5.2": (.55, .44, .65), "Claude Sonnet 5.5": (.55, .44, .64),
       "Claude Opus 5.5": (.36, .27, .46), "Claude Haiku 5.5": (.40, .30, .50),
       "Mistral Large 4": (.45, .34, .54), "Qwen 3.8 27B": (.54, .44, .65),
-      "GPT-6.3 Astra": (.61, .50, .70), "DeepSeek (reasoning)": (.49, .38, .59), CARDS_ROW: (.80,)},
+      "GPT-6.3 Astra": (.61, .50, .70), "DeepSeek (reasoning)": (.49, .38, .59), "Qwen 4 35B": (.48, .37, .58), "Qwen 3.6 35B": (.49, .40, .59), CARDS_ROW: (.80,)},
      [(0, "hand over"), (1, "Bayesian")]),
     ("Exploiting a learning rival", "v2 · higher is better", (-1.8, 1.1),
      {"DeepSeek (reasoning)": (-.02, -.49, .31), "Claude Sonnet 5.5": (-.08, -.52, .26), "Claude Fable 5.2": (-.28, -.73, .00), "Qwen 3.6 35B": (-.39, -1.31, .05), "Claude Haiku 5.5": (-.44, -1.20, .02), "GPT-6 Sol (legacy)": (-.46, -1.00, -.08), "Mistral Large 4": (-.56, -1.42, -.09), "Qwen 4 35B": (-.61, -1.47, -.14), "Qwen 3.8 27B": (-.63, -1.58, -.10), "Claude Opus 5.5": (-.94, -1.87, -.40), "DeepSeek (no reasoning)": (-4.80, -7.81, -3.31), CARDS_ROW: (0,)},

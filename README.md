@@ -95,18 +95,18 @@ v1, 11 models so far. The 229 situations where your own cards alone give the wro
 | 6 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.8 27B | **49%** | 49% | 50% | █████ |
 | 7 | <img src="docs/ordago/icons/openai.svg" width="14" height="14" alt=""> GPT-6 Sol (partial: 457/800) | **48%** | 53% | 44% | █████ |
 | 8 | <img src="docs/ordago/icons/mistralai.svg" width="14" height="14" alt=""> Mistral Large 4 | **47%** | 62% | 32% | ████▌ |
-| 9 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Haiku 5.5 | **43%** | 45% | 41% | ████▌ |
-| 10 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 4 35B (partial: 703/800) | **42%** | 44% | 40% | ████ |
-| 11 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.6 35B (partial: 608/800) | **41%** | 39% | 42% | ████ |
+| 9 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 4 35B | **45%** | 49% | 41% | ████▌ |
+| 10 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Haiku 5.5 | **43%** | 45% | 41% | ████▌ |
+| 11 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.6 35B | **40%** | 43% | 38% | ████ |
 | | *cards-only rule* | *0%* | *0%* | *0%* | |
 
 Below, the same scores with their 95% intervals, and one combined number.
 
 <p align="center"><img src="docs/ordago/three-benchmarks.svg" alt="Four panels: reading the rival, lookahead, exploiting a learning rival, and points lost per órdago at 0-0 and at 36-36, with 95% intervals per model" width="900"></p>
 
-<p align="center"><img src="docs/ordago/overview.svg" alt="Órdago score, provisional, revised scoring: DeepSeek (reasoning) +0.15, Sonnet +0.10, Fable +0.08, Qwen 3.8 -0.10, Haiku -0.15, Mistral -0.16, Opus -0.25; cards-only reader +0.31; perfect player 1" width="880"></p>
+<p align="center"><img src="docs/ordago/overview.svg" alt="Órdago score, provisional, revised scoring: DeepSeek (reasoning) +0.15, Sonnet +0.10, Fable +0.08, Qwen 3.6 -0.08, Qwen 3.8 -0.10, Haiku -0.15, Mistral -0.16, Qwen 4 -0.16, Opus -0.25; cards-only reader +0.31; perfect player 1" width="880"></p>
 
-Still running: v1 for Qwen 4, Qwen 3.6 and GPT-6 Sol; GPT-6.3 Astra v2; Kimi K3.1 Pro. The full tables are in [Results](#results-2026-12-19).
+Still running: v1 for GPT-6 Sol; GPT-6.3 Astra v2; Kimi K3.1 Pro. The full tables are in [Results](#results-2026-12-19).
 
 ---
 
@@ -286,13 +286,13 @@ far:
 
 ## Results (2026-12-19)
 
-v1 is complete for four Claude models, Mistral Large 4, Qwen 3.8, GPT-6.3 Astra and DeepSeek
-V4.1 Flash with reasoning; v2 for the four Claude models, Mistral, GPT-6 Sol, the three Qwen and
-DeepSeek V4.1 Flash with and without reasoning. Still running: v1 for Qwen 4, Qwen 3.6 and GPT-6 Sol; GPT-6.3 Astra v2; Kimi K3.1 Pro. v2 numbers use the revised scoring.
+v1 is complete for four Claude models, Mistral Large 4, the three Qwen, GPT-6.3 Astra and
+DeepSeek V4.1 Flash with reasoning; v2 for the four Claude models, Mistral, GPT-6 Sol, the three Qwen and
+DeepSeek V4.1 Flash with and without reasoning. Still running: v1 for GPT-6 Sol; GPT-6.3 Astra v2; Kimi K3.1 Pro. v2 numbers use the revised scoring.
 
 ### v1: 800 situations
 
-<p align="center"><img src="docs/ordago/v1-results.svg" alt="v1 results: skill GPT-6.3 Astra -0.10, Fable -0.15, DeepSeek (reasoning) -0.16, Sonnet -0.32, Opus -0.33, Qwen 3.8 -0.36, Mistral -0.54, Haiku -0.60" width="860"></p>
+<p align="center"><img src="docs/ordago/v1-results.svg" alt="v1 results: skill GPT-6.3 Astra -0.10, Fable -0.15, DeepSeek (reasoning) -0.16, Sonnet -0.32, Opus -0.33, Qwen 3.8 -0.36, Qwen 4 -0.52, Qwen 3.6 -0.52, Mistral -0.54, Haiku -0.60" width="860"></p>
 
 | Model | Skill | Reading | Adaptation | Lookahead | Accuracy |
 |---|---|---|---|---|---|
@@ -304,6 +304,8 @@ DeepSeek V4.1 Flash with and without reasoning. Still running: v1 for Qwen 4, Qw
 | <img src="docs/ordago/icons/mistralai.svg" width="14" height="14" alt=""> Mistral Large 4 | −0.54 [−0.84, −0.31] | −0.36 [−0.58, −0.19] | +0.22 [+0.12, +0.31] | +0.45 [+0.34, +0.54] | 52% |
 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Haiku 5.5 | −0.60 [−0.83, −0.40] | −0.41 [−0.66, −0.22] | +0.14 [+0.05, +0.21] | +0.40 [+0.30, +0.50] | 51% |
 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.8 27B ¹ | −0.36 [−0.61, −0.16] | −0.20 [−0.40, −0.02] | +0.27 [+0.18, +0.35] | +0.54 [+0.44, +0.65] | 58% |
+| <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 4 35B | −0.52 [−0.77, −0.31] | −0.34 [−0.57, −0.15] | +0.18 [+0.10, +0.26] | +0.48 [+0.37, +0.58] | 55% |
+| <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.6 35B | −0.52 [−0.77, −0.31] | −0.34 [−0.58, −0.15] | +0.19 [+0.10, +0.27] | +0.49 [+0.40, +0.59] | 54% |
 | *cards-only reader* | *0* | *+0.12* | *+0.49* | *+0.80* | *71%* |
 | *knows the bots, treats the hand as over* | *+0.70* | *+0.74* | *+0.83* | *0* | *85%* |
 | *Bayesian reader* | *1* | *1* | *1* | *1* | *100%* |
@@ -323,6 +325,8 @@ The v1 *reading* score has the naive history counter at 0 and weighs every error
 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Sonnet 5.5 | 56% | 55% | 86% | 90% |
 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Opus 5.5 | 65% | 54% | 85% | 68% |
 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.8 27B | 49% | 61% | 67% | 59% |
+| <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 4 35B | 45% | 59% | 66% | 60% |
+| <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.6 35B | 40% | 59% | 66% | 58% |
 | <img src="docs/ordago/icons/mistralai.svg" width="14" height="14" alt=""> Mistral Large 4 | 47% | 51% | 77% | 67% |
 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Haiku 5.5 | 43% | 54% | 64% | 62% |
 | *cards-only rule* | *0%* | *100%* | | |
@@ -399,7 +403,7 @@ The two v2 numbers answer different questions:
    - Where reading the rival is needed (the cards alone give the wrong answer), the balanced
      score (never accepting gets 50%) is 76% for GPT-6.3 Astra, 66% for Fable and 65% for
      Opus. Sonnet gets 56%: it is right 89% of the time when it should decline but 23% when
-     it should accept. Qwen 3.8, Mistral and Haiku are below a player that never accepts.
+     it should accept. Qwen 3.8, Mistral, Qwen 4, Haiku and Qwen 3.6 are below a player that never accepts.
    - With the records removed from the prompt, Sonnet still gets 76% of these items right
      (it declines all of them), against 73% with them: plain accuracy on these items
      measured the decline bias as much as reading.
