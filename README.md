@@ -25,7 +25,7 @@ A benchmark of órdago decisions in mus, the Spanish card game, for evaluating B
 
 ## Results at a glance
 
-Three rankings, best model first; rows in *italics* are reference players. Overall, no model
+Four rankings, best model first; rows in *italics* are reference players. Overall, no model
 beats a rule that looks only at its own cards: in v1 (Órdago 1.3) it gets 70% right, as many as the
 best model (GPT-6.3 Astra, 71%), and no model has positive skill against it; and in v2 it gives away 0.6 points of match-win probability per
 órdago against 1.5 for the best complete model (Fable). Rows marked *partial* are runs still
@@ -103,6 +103,29 @@ v1 on Órdago 1.3, 11 models so far. The 193 situations where your own cards alo
 | 10 | <img src="docs/ordago/icons/openai.svg" width="14" height="14" alt=""> GPT-6 Sol (partial: 360/645) | **46%** | 58% | 33% | ████▌ |
 | 11 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.6 35B | **44%** | 47% | 41% | ████▌ |
 | | *cards-only rule* | *0%* | *0%* | *0%* | |
+
+### 4 · Learning the rival over the session
+
+v2, every model. Points of match-win probability given away per órdago in the first ten órdagos of each 30-órdago session and in the last ten. Learning = the drop between them; ranked by it. The cards-only rule never learns: its own change (0.0) shows that the rival's adaptation alone does not make the late órdagos easier or harder. 95% intervals from a bootstrap over the 30 sessions.
+
+| # | Model | Learning | 95% interval | Órdagos 1–10 | Órdagos 21–30 |
+|---:|---|---:|---|---:|---:|
+| 1 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Sonnet 5.5 | **+2.4** | +1.4 to +3.5 | 3.7 | 1.3 |
+| 2 | <img src="docs/ordago/icons/deepseek.svg" width="14" height="14" alt=""> DeepSeek V4.1 Flash (reasoning) | **+1.1** | +0.5 to +1.7 | 1.8 | 0.7 |
+| 3 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.6 35B | **+0.7** | −0.5 to +2.0 | 3.3 | 2.6 |
+| 4 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Fable 5.2 | **+0.7** | −0.1 to +1.4 | 1.9 | 1.3 |
+| 5 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 4 35B | **+0.4** | −0.6 to +1.4 | 2.9 | 2.5 |
+| | *planner that knows how the rival learns* | *+0.4* | *+0.1 to +0.8* | *0.8* | *0.5* |
+| 6 | <img src="docs/ordago/icons/openai.svg" width="14" height="14" alt=""> GPT-6 Sol | **+0.3** | −0.6 to +1.4 | 2.2 | 1.9 |
+| 7 | <img src="docs/ordago/icons/deepseek.svg" width="14" height="14" alt=""> DeepSeek V4.1 Flash (no reasoning) | **+0.2** | −2.5 to +3.2 | 15.3 | 15.0 |
+| 8 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Haiku 5.5 | **+0.2** | −1.1 to +1.4 | 3.7 | 3.5 |
+| | *cards-only rule* | *0.0* | *−0.3 to +0.3* | *0.6* | *0.6* |
+| 9 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Opus 5.5 | **0.0** | −1.1 to +0.9 | 2.9 | 3.0 |
+| 10 | <img src="docs/ordago/icons/mistralai.svg" width="14" height="14" alt=""> Mistral Large 4 | **−0.2** | −1.8 to +1.5 | 3.8 | 4.0 |
+| 11 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.8 27B | **−0.2** | −1.8 to +1.3 | 3.1 | 3.3 |
+
+Only Sonnet and DeepSeek V4.1 Flash with reasoning learn clearly (intervals above 0): Sonnet starts by declining and gives away 3.7 points per órdago, then 1.3 once the rival starts bluffing into it; DeepSeek goes from 1.8 to 0.7, near the cards-only rule. For the rest the interval includes 0, and Opus, Mistral and Qwen 3.8 give away as much at the end as at the start. The drop rewards a bad start, so read it next to the last-ten column: there DeepSeek (0.7), Fable and Sonnet (1.3) are best. Code: `tools/ordago_learning.py`.
+
 Below, the same scores with their 95% intervals, and one combined number.
 
 <p align="center"><img src="docs/ordago/three-benchmarks.svg" alt="Four panels: reading the rival, lookahead, exploiting a learning rival, and points lost per órdago at 0-0 and at 36-36, with 95% intervals per model" width="900"></p>
@@ -389,7 +412,9 @@ The v1 *reading* score has the naive history counter at 0 and weighs every error
 ¹ Qwen 3.8 and Qwen 3.6 have 28 of 30 episodes scored and Qwen 4 has 29. In each missing episode the model
 gave no usable answer after three asks, so the episode ends unscored; no move is made for it.
 
-² With reasoning at high effort it writes about 17,000 tokens per answer; without reasoning (the row below it), a median of 52, and it declines almost every órdago.
+² With reasoning at high effort it writes about 13,000 output tokens per answer on average (median 9,700); without reasoning (the row below it), a median of 52, and it declines almost every órdago.
+
+³ Each model runs as its route serves it, so the reasoning spent differs. Median output tokens per v2 decision, as reported by each route: DeepSeek with reasoning 9,700; the three Qwen 5,600–6,300; Mistral 4,000; Fable 1,400; Haiku 1,000; Sonnet 800; Opus 700; GPT-6 Sol 400 (its route may not count reasoning). The same DeepSeek without reasoning scores −4.80 against −0.02, so the budget matters; the Qwen models reason almost as much and score far lower, so it is not all.
 
 The two v2 numbers answer different questions:
 
@@ -436,7 +461,7 @@ The two v2 numbers answer different questions:
 4. **Against a rival that learns, no complete model beats the cards-only rule.**
    - DeepSeek V4.1 Flash with reasoning comes closest (−0.02, interval −0.49 to +0.31) and
      gives up the fewest points per órdago (1.3, against 0.6 for the rule), writing about
-     17,000 tokens per answer. Sonnet is next (−0.08), then Fable (−0.28), which gives up
+     about 13,000 output tokens per answer. Sonnet is next (−0.08), then Fable (−0.28), which gives up
      1.5 points per órdago, against 2.0 for Sonnet.
    - Fable accepts 61% of órdagos from the first one, and the rival stops bluffing it, so it
      has fewer bluffs to catch. Sonnet starts by declining, draws bluffs, then catches them.
