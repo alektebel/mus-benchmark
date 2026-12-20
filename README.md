@@ -696,6 +696,14 @@ gains about 0.1 of skill and the order barely moves:
 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Haiku 5.5 | −0.60 | **−0.45** |
 | *cards-only rule* | *0* | *0* |
 
+**Sample size.** Each respond grade uses 6,000 deals weighted by the bots' actions in the hand. Most bots never act with
+some hands, so the weights are close to all or nothing and the effective sample size, (Σw)²/Σw², is about the number of deals
+that fit the hand: median about 4,000, minimum 521 (all 54 below 1,000 are change-of-style items). Throw grades use 6,000
+unweighted deals. Every answer of 1.3 is at least 6 standard errors from the tie (median 24); of the 800 of 1.2 only two were
+under 5, both removed. An independent regrade of the 645 with 60,000 deals and another seed changes no answer (every margin at
+least 13.7 standard errors from the tie). These are Monte Carlo errors given the model of the bots and of the rest of the match,
+not the uncertainty of that model. Per item: `results/ordago-review/ess.jsonl` and `regrade60k.jsonl` (`tools/ordago_ess.py`).
+
 The per-item defense is in `results/ordago-review/all800-defense.jsonl` and the build in `tools/ordago_13.py`, both
 on GitHub.
 

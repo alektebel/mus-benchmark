@@ -55,7 +55,33 @@ def one(it):
         return {"id": it["id"], "error": repr(e)}
 
 
-if __name__ == "__main__":
+def big(it, n=60000, shift=1_000_003):
+    """An independent regrade with n deals and another seed: does the answer hold?"""
+    sc = tuple(it["score"])
+    if it["decision"] == "throw":
+        mine = [CARD[c] for c in it["model_cards"]]
+        r = O.THROW_RESPONDERS[it["styles"]["responder"]]
+        g = O.throw_grade(it["lance"], mine, [r, r], sc, samples=n, seed=it["seed"] + shift, rest=O.DECLINE_PAYS)
+        ev = g["ev"]
+    else:
+        cfg = O._cfg(it); mine = [CARD[c] for c in it["model_cards"]]
+        g = S.grade(cfg, mine, _trace(it), samples=n, seed=it["seed"] + shift, vd=O.vdf(sc, it["lance"], _mano(it)))
+        ev = {"quiero": g["ev_quiero"], "no-quiero": g["ev_noquiero"]}
+    opt = max(ev, key=ev.get)
+    return {"id": it["id"], "optimal": opt, "same": opt == it["optimal"], "ev": ev,
+            "margin": abs(ev["quiero" if "quiero" in ev else "ordago"] - ev["no-quiero" if "no-quiero" in ev else "paso"]),
+            "se": g["margin_se"], "published_margin": it["margin"]}
+
+
+if __name__ == "__main__" and len(sys.argv) > 2 and sys.argv[2] == "big":
+    items = [json.loads(l) for l in open("results/ordago-1.3/eval645.jsonl")]
+    with get_context("fork").Pool(int(sys.argv[1])) as pool:
+        rows = pool.map(big, items, chunksize=2)
+    with open("results/ordago-review/regrade60k.jsonl", "w") as f:
+        for r in rows:
+            f.write(json.dumps(r) + "\n")
+    print(len(rows), "rows;", sum(not r["same"] for r in rows), "answers changed")
+elif __name__ == "__main__":
     items = [json.loads(l) for l in open(ITEMS)]
     with get_context("fork").Pool(int(sys.argv[1]) if len(sys.argv) > 1 else 10) as pool:
         rows = pool.map(one, items, chunksize=4)
