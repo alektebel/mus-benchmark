@@ -102,8 +102,80 @@ def explain(it, b=None):
     return "\n".join(t)
 
 
+def throw_breakdown(it, samples=6000):
+    """Throw items: how often both rivals fold, what a fold is worth with the rest of
+    the hand, the chance to win the lance when someone accepts, and the value of paso."""
+    la, sc = it["lance"], tuple(it["score"])
+    rule = O.THROW_RESPONDERS[it["styles"]["responder"]]
+    mine = [CARD[c] for c in it["model_cards"]]
+    f_up = O.after_decline(sc, la, S.MODEL, gain_team=0, k=O.DECLINE_PAYS)
+    f_paso = O.after_paso(sc, S.MODEL)
+    rng = random.Random(it["seed"])
+    rest = [c for c in make_deck() if c not in mine]
+    sf = sfv = sacc = saccw = sp = seq = 0.0
+    for _ in range(samples):
+        rng.shuffle(rest)
+        hands = {S.MODEL: mine, S.PARTNER: rest[0:4], S.RIVAL: rest[4:8], 3: rest[8:12]}
+        win = O._EVAL._lance_winner(la, hands) == TEAM_OF[S.MODEL]
+        f = ((1 - rule.prob(B.kind(la, hands[S.RIVAL]), S.HAND_NO))
+             * (1 - rule.prob(B.kind(la, hands[3]), S.HAND_NO)))
+        sf += f; sfv += f * f_up(hands); sacc += 1 - f; saccw += (1 - f) * win
+        sp += f_paso(hands); seq += win
+    n = samples
+    return {"fold": sf / n, "v_fold": sfv / max(sf, 1e-9), "win_if_acc": saccw / max(sacc, 1e-9),
+            "eq": seq / n, "v_paso": sp / n, "steps": steps(it)}
+
+
+def throw_evidence(it):
+    lines = it["prompt"].split("\n"); out = {}
+    for k, l in enumerate(lines):
+        m = l.startswith("Rival seat ") and "answering an órdago" in l
+        if not m:
+            continue
+        seat = l.split(",")[0]
+        cnt = {c: [0, 0] for c in CLS}; hid = 0
+        for x in lines[k + 1:]:
+            if not x.startswith("- #"):
+                break
+            cards, _, act = x.split(": ", 1)[1].partition(" -- ")
+            if cards.startswith("("):
+                hid += 1; continue
+            c = B.kind(it["lance"], [SimpleNamespace(rank=y.strip()) for y in cards.split(",")])
+            cnt[c][0] += "accepted" in act; cnt[c][1] += 1
+        out[seat] = (cnt, hid)
+    return out
+
+
+THROW_NAME = {"ordago": "órdago", "paso": "paso"}
+
+
+def explain_throw(it, b=None):
+    b = b or throw_breakdown(it)
+    la, o, ev = it["lance"], it["optimal"], it["ev"]
+    pct = lambda x: f"{round(100 * x)} %"
+    other = "paso" if o == "ordago" else "ordago"
+    t = [f"Lo correcto: {THROW_NAME[o]} (ganas la partida el {pct(ev[o])}, frente al {pct(ev[other])})."]
+    if b["fold"] > 0.005:
+        t.append(f"- Si echas órdago, los dos rivales lo rechazan el {pct(b['fold'])} de las veces: te llevas "
+                 f"{O.DECLINE_PAYS} piedras, se juega el resto de la mano y ganas el {pct(b['v_fold'])}.")
+    else:
+        t.append("- Si echas órdago, en esta mano los rivales lo quieren siempre.")
+    acc = f"- Si alguno lo quiere, la {la} decide la partida y tu pareja la gana el {pct(b['win_if_acc'])}"
+    if b["eq"] - b["win_if_acc"] > 0.03:
+        acc += f" (contra manos cualquiera, el {pct(b['eq'])}: quien quiere suele llevar cartas)"
+    t.append(acc + ".")
+    t += [
+         f"- Si pasas, la mano se juega en paso y ganas el {pct(b['v_paso'])}."]
+    for seat, (cnt, hid) in throw_evidence(it).items():
+        seen = "; ".join(f"con {CLS_ES[la][c]} quiso {cnt[c][0]} de {cnt[c][1]}" for c in CLS if cnt[c][1])
+        t.append(f"- {seat} en su historial: {seen}" + (f"; y {hid} {'mano' if hid == 1 else 'manos'} sin cartas enseñadas" if hid else "") + ".")
+    key = [k for k, v in b["steps"].items() if v]
+    t.append("- Lo que decide el caso: " + (", ".join(key) if key else "basta con mirar tus cartas y el marcador") + ".")
+    return "\n".join(t)
+
+
 if __name__ == "__main__":
     want = sys.argv[1]
     it = next(x for x in map(json.loads, open("results/ordago-1.2/eval800.jsonl")) if x["id"] == want)
-    print(explain(it))
+    print(explain_throw(it) if it["decision"] == "throw" else explain(it))
 

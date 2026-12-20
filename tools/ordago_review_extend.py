@@ -4,7 +4,7 @@ import json, sys
 from multiprocessing import get_context
 sys.path.insert(0, "tools")
 import ordago_betting as OB
-from ordago_explain import explain
+from ordago_explain import explain, explain_throw
 
 STEP_ES = {"rejection": "otro cálculo de Monte Carlo", "apuestas (cota alta)": "el resto de la mano con apuestas (cota alta)",
            "apuestas (cota baja)": "el resto de la mano con apuestas (cota baja)",
@@ -13,7 +13,7 @@ STEP_ES = {"rejection": "otro cálculo de Monte Carlo", "apuestas (cota alta)": 
 
 def _ex(it):
     try:
-        return it["id"], explain(it) if it["decision"] != "throw" else None
+        return it["id"], explain(it) if it["decision"] != "throw" else explain_throw(it)
     except Exception as e:
         return it["id"], None
 
