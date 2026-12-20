@@ -31,9 +31,42 @@ NAMES = {
     "subscription:deepseek/deepseek-v4.1-flash": "DeepSeek V4.1 Flash (no reasoning)",
     "subscription:deepseek/deepseek-v4.1-flash@high": "DeepSeek V4.1 Flash (reasoning)",
 }
+COST = json.loads((ROOT / "results/ordago-cost.json").read_text())
+
+
+def cost(n, dec="."):
+    """US cents per v2 decision at list price (results/ordago-cost.json); a range where the price is."""
+    c = COST.get(n)
+    if not c:
+        return ""
+    f = lambda x: (f"{x:.2f}" if x < 1 else f"{x:.1f}").replace(".", dec)
+    lo, hi = c["cents"]
+    return f(lo) + "¢" if abs(hi - lo) < 1e-9 else f"{f(lo)}–{f(hi)}¢"
+
+
 ICONS = json.loads((ROOT / "docs/ordago/icons/icons.json").read_text())
 PROVIDER = [("Claude", "claude"), ("GPT", "openai"), ("Mistral", "mistralai"), ("Qwen", "qwen"),
             ("DeepSeek", "deepseek"), ("Kimi", "kimi")]
+
+
+COST_NOTE_EN = (
+    "Cost per decision = mean input and output tokens per v2 decision × the vendor's list price, without cache or "
+    "batch discounts, so every model is priced the same way whatever route it ran on. Prices in USD per million "
+    "tokens (input/output): Fable 8/40, Opus 4/20, Sonnet 2/10, Haiku 0.10/0.50 (Anthropic); GPT-6 Sol 2/10 (OpenAI); "
+    "Mistral Large 4 0.70/2.10 (Mistral); DeepSeek V4.1 Flash 0.30/1.20 at peak hours, half off-peak (DeepSeek); "
+    "Qwen 3.8 27B 0.425/2.55 and Qwen 4 35B 0.06/0.36 (Alibaba Cloud on OpenRouter); Qwen 3.6 35B has no Alibaba "
+    "price, so its range spans the OpenRouter providers. Mistral and GPT-6 Sol ran through agent CLIs whose own "
+    "context adds 12,000–20,000 input tokens per decision, and the Codex route may not count GPT-6 Sol's reasoning. "
+    "Prices as of 2026-12-21.")
+COST_NOTE_ES = (
+    "Coste por decisión = tokens medios de entrada y salida por decisión de la v2 × el precio de lista del proveedor, "
+    "sin descuentos de caché ni de lote, para que todos se midan igual vayan por la vía que vayan. Precios en dólares "
+    "por millón de tokens (entrada/salida): Fable 8/40, Opus 4/20, Sonnet 2/10, Haiku 0,10/0,50; GPT-6 Sol 2/10; "
+    "Mistral Large 4 0,70/2,10; DeepSeek V4.1 Flash 0,30/1,20 en hora pico, la mitad fuera de ella; Qwen 3.8 27B "
+    "0,425/2,55 y Qwen 4 35B 0,06/0,36 (Alibaba Cloud en OpenRouter); Qwen 3.6 35B no tiene precio de Alibaba, así "
+    "que el rango cubre los proveedores de OpenRouter. Mistral y GPT-6 Sol corrieron por CLIs de agente que añaden "
+    "12.000–20.000 tokens de entrada por decisión, y la vía de Codex puede no contar el razonamiento de GPT-6 Sol. "
+    "Precios a 21-12-2026.")
 
 
 def provider(name):
@@ -154,18 +187,19 @@ def md(base="docs/ordago/icons"):
     o.append("### 2 · Exploiting a rival that learns\n")
     o.append("v2, every model. 30 órdagos in a row from a rival that adjusts its bluffs to your answers. "
              "Score: 0 = the cards-only rule, 1 = a planner that knows how the rival learns. "
-             "Points lost: match-win probability given away per órdago, lower is better.\n")
-    o.append("| # | Model | Score | 95% interval | Points lost per órdago |\n|---:|---|---:|---|---:|")
+             "Points lost: match-win probability given away per órdago, lower is better. Cost: US cents per "
+             "decision at each vendor's list price for the tokens the model used (see the note below the table).\n")
+    o.append("| # | Model | Score | 95% interval | Points lost per órdago | Cost per decision |\n|---:|---|---:|---|---:|---:|")
     i = 0
     for n, v, ref in merge(expl, expl_refs, lambda v: v["s4"]):
         ci = "" if ref else f"{v['lo']:+.2f} to {v['hi']:+.2f}"
         if ref:
             lost = f"*{v['lost']:.1f}*" if n == "cards-only rule" else ""
-            o.append(f"| | *{n}* | *{v['s4']:+.2f}* | | {lost} |")
+            o.append(f"| | *{n}* | *{v['s4']:+.2f}* | | {lost} | |")
         else:
             i += 1
-            o.append(f"| {i} | {ic(n)} | **{v['s4']:+.2f}** | {ci} | {v['lost']:.1f} |")
-    o.append("")
+            o.append(f"| {i} | {ic(n)} | **{v['s4']:+.2f}** | {ci} | {v['lost']:.1f} | {cost(n)} |")
+    o.append("\n" + COST_NOTE_EN + "\n")
     o.append("### 3 · Reading the rival\n")
     o.append(f"v1 on Órdago 1.3, {len(read)} models so far. The 193 situations where your own cards alone give the wrong "
              "answer, so only the rivals' history gets them right. Score: the mean of the accuracy where the "
@@ -217,19 +251,21 @@ def html():
     table(["#", "Modelo", "Aciertos"], rows)
     o.append("<h3>2 · Explotar a un rival que aprende</h3>")
     o.append("<p>v2, todos los modelos. 0 = la regla de las cartas, 1 = un planificador que sabe cómo "
-             "aprende el rival. Puntos perdidos: probabilidad de ganar regalada por órdago (menos es mejor).</p>")
+             "aprende el rival. Puntos perdidos: probabilidad de ganar regalada por órdago (menos es mejor). "
+             "Coste: céntimos de dólar por decisión, al precio de lista de cada proveedor por los tokens que gastó el modelo.</p>")
     rows, i = [], 0
     for n, v, ref in merge(expl, expl_refs, lambda v: v["s4"]):
-        n = tr(n)
+        n_en, n = n, tr(n)
         lost = f"{v['lost']:.1f}".replace(".", ",")
         if ref:
             lost = lost if n == "solo sus cartas" else ""
-            rows.append(f'<tr class="ref"><td></td><td>{n}</td><td>{num(v["s4"])}</td><td></td><td>{lost}</td></tr>')
+            rows.append(f'<tr class="ref"><td></td><td>{n}</td><td>{num(v["s4"])}</td><td></td><td>{lost}</td><td></td></tr>')
         else:
             i += 1
             rows.append(f"<tr><td>{i}</td><td>{icon_html(n)}</td><td><b>{num(v['s4'])}</b></td>"
-                        f"<td>{num(v['lo'])} a {num(v['hi'])}</td><td>{lost}</td></tr>")
-    table(["#", "Modelo", "Puntuación", "IC 95 %", "Pts. perdidos"], rows)
+                        f"<td>{num(v['lo'])} a {num(v['hi'])}</td><td>{lost}</td><td>{cost(n_en, ',')}</td></tr>")
+    table(["#", "Modelo", "Puntuación", "IC 95 %", "Pts. perdidos", "Coste por decisión"], rows)
+    o.append(f'<p class="note">{COST_NOTE_ES}</p>')
     o.append("<h3>3 · Leer al rival</h3>")
     o.append(f"<p>v1 sobre Órdago 1.3, {len(read)} modelos por ahora. Las 193 situaciones donde tus cartas solas llevan a la "
              "respuesta equivocada. Puntuación: la media de los aciertos donde tocaba no querer o pasar (156) y "

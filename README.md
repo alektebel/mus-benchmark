@@ -65,24 +65,26 @@ v2, every model. Right answers on the ~200 decisions per model where treating th
 
 ### 2 · Exploiting a rival that learns
 
-v2, every model. 30 órdagos in a row from a rival that adjusts its bluffs to your answers. Score: 0 = the cards-only rule, 1 = a planner that knows how the rival learns. Points lost: match-win probability given away per órdago, lower is better.
+v2, every model. 30 órdagos in a row from a rival that adjusts its bluffs to your answers. Score: 0 = the cards-only rule, 1 = a planner that knows how the rival learns. Points lost: match-win probability given away per órdago, lower is better. Cost: US cents per decision at each vendor's list price for the tokens the model used (see the note below the table).
 
-| # | Model | Score | 95% interval | Points lost per órdago |
-|---:|---|---:|---|---:|
-| | *planner that knows how the rival learns* | *+1.00* | |  |
-| | *knows the rival, no planning* | *+0.50* | |  |
-| | *cards-only rule* | *+0.00* | | *0.6* |
-| 1 | <img src="docs/ordago/icons/deepseek.svg" width="14" height="14" alt=""> DeepSeek V4.1 Flash (reasoning) | **-0.02** | -0.49 to +0.31 | 1.2 |
-| 2 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Sonnet 5.5 | **-0.08** | -0.52 to +0.26 | 2.0 |
-| 3 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Fable 5.2 | **-0.28** | -0.73 to +0.00 | 1.5 |
-| 4 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.6 35B | **-0.39** | -1.31 to +0.05 | 2.9 |
-| 5 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Haiku 5.5 | **-0.44** | -1.20 to +0.02 | 3.6 |
-| 6 | <img src="docs/ordago/icons/openai.svg" width="14" height="14" alt=""> GPT-6 Sol | **-0.46** | -1.00 to -0.08 | 2.2 |
-| 7 | <img src="docs/ordago/icons/mistralai.svg" width="14" height="14" alt=""> Mistral Large 4 | **-0.56** | -1.42 to -0.09 | 3.6 |
-| 8 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 4 35B | **-0.61** | -1.47 to -0.14 | 3.0 |
-| 9 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.8 27B | **-0.63** | -1.58 to -0.10 | 2.9 |
-| 10 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Opus 5.5 | **-0.94** | -1.87 to -0.40 | 2.9 |
-| 11 | <img src="docs/ordago/icons/deepseek.svg" width="14" height="14" alt=""> DeepSeek V4.1 Flash (no reasoning) | **-4.80** | -7.81 to -3.31 | 14.9 |
+| # | Model | Score | 95% interval | Points lost per órdago | Cost per decision |
+|---:|---|---:|---|---:|---:|
+| | *planner that knows how the rival learns* | *+1.00* | |  | |
+| | *knows the rival, no planning* | *+0.50* | |  | |
+| | *cards-only rule* | *+0.00* | | *0.6* | |
+| 1 | <img src="docs/ordago/icons/deepseek.svg" width="14" height="14" alt=""> DeepSeek V4.1 Flash (reasoning) | **-0.02** | -0.49 to +0.31 | 1.2 | 1.6¢ |
+| 2 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Sonnet 5.5 | **-0.08** | -0.52 to +0.26 | 2.0 | 1.4¢ |
+| 3 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Fable 5.2 | **-0.28** | -0.73 to +0.00 | 1.5 | 9.9¢ |
+| 4 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.6 35B | **-0.39** | -1.31 to +0.05 | 2.9 | 0.35–1.5¢ |
+| 5 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Haiku 5.5 | **-0.44** | -1.20 to +0.02 | 3.6 | 0.08¢ |
+| 6 | <img src="docs/ordago/icons/openai.svg" width="14" height="14" alt=""> GPT-6 Sol | **-0.46** | -1.00 to -0.08 | 2.2 | 4.4¢ |
+| 7 | <img src="docs/ordago/icons/mistralai.svg" width="14" height="14" alt=""> Mistral Large 4 | **-0.56** | -1.42 to -0.09 | 3.6 | 2.0¢ |
+| 8 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 4 35B | **-0.61** | -1.47 to -0.14 | 3.0 | 0.31¢ |
+| 9 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.8 27B | **-0.63** | -1.58 to -0.10 | 2.9 | 2.3¢ |
+| 10 | <img src="docs/ordago/icons/claude.svg" width="14" height="14" alt=""> Claude Opus 5.5 | **-0.94** | -1.87 to -0.40 | 2.9 | 2.5¢ |
+| 11 | <img src="docs/ordago/icons/deepseek.svg" width="14" height="14" alt=""> DeepSeek V4.1 Flash (no reasoning) | **-4.80** | -7.81 to -3.31 | 14.9 | 0.05¢ |
+
+Cost per decision = mean input and output tokens per v2 decision × the vendor's list price, without cache or batch discounts, so every model is priced the same way whatever route it ran on. Prices in USD per million tokens (input/output): Fable 8/40, Opus 4/20, Sonnet 2/10, Haiku 0.10/0.50 (Anthropic); GPT-6 Sol 2/10 (OpenAI); Mistral Large 4 0.70/2.10 (Mistral); DeepSeek V4.1 Flash 0.30/1.20 at peak hours, half off-peak (DeepSeek); Qwen 3.8 27B 0.425/2.55 and Qwen 4 35B 0.06/0.36 (Alibaba Cloud on OpenRouter); Qwen 3.6 35B has no Alibaba price, so its range spans the OpenRouter providers. Mistral and GPT-6 Sol ran through agent CLIs whose own context adds 12,000–20,000 input tokens per decision, and the Codex route may not count GPT-6 Sol's reasoning. Prices as of 2026-12-21.
 
 ### 3 · Reading the rival
 
