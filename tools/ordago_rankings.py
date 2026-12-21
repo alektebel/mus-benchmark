@@ -24,6 +24,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 NAMES = {
     "anthropic:claude-fable-5-2": "Claude Fable 5.2", "claude-cli:claude-sonnet-5-5": "Claude Sonnet 5.5",
+    "claude-cli:claude-sonnet-5-6": "Claude Sonnet 5.6", "codex-cli:gpt-6.3-astra@medium": "GPT-6.3 Astra",
     "claude-cli:claude-opus-5-5": "Claude Opus 5.5", "claude-cli:claude-haiku-5-5": "Claude Haiku 5.5",
     "vibe-cli:mistral-large-4-0": "Mistral Large 4", "codex-cli:gpt-6-sol": "GPT-6 Sol",
     "unlimited:qwen/qwen-3.8-27b": "Qwen 3.8 27B", "unlimited:qwen/qwen4-35b": "Qwen 4 35B",
@@ -52,21 +53,21 @@ PROVIDER = [("Claude", "claude"), ("GPT", "openai"), ("Mistral", "mistralai"), (
 COST_NOTE_EN = (
     "Cost per decision = mean input and output tokens per v2 decision × the vendor's list price, without cache or "
     "batch discounts, so every model is priced the same way whatever route it ran on. Prices in USD per million "
-    "tokens (input/output): Fable 8/40, Opus 4/20, Sonnet 2/10, Haiku 0.10/0.50 (Anthropic); GPT-6 Sol 2/10 (OpenAI); "
+    "tokens (input/output): Fable 8/40, Opus 4/20, Sonnet 5.6 and 5.5 2/10, Haiku 0.10/0.50 (Anthropic); GPT-6 Sol 2/10 and GPT-6.3 Astra 8/40 (OpenAI; Astra's as reported by third-party price lists); "
     "Mistral Large 4 0.70/2.10 (Mistral); DeepSeek V4.1 Flash 0.30/1.20 at peak hours, half off-peak (DeepSeek); "
     "Qwen 3.8 27B 0.425/2.55 and Qwen 4 35B 0.06/0.36 (Alibaba Cloud on OpenRouter); Qwen 3.6 35B has no Alibaba "
-    "price, so its range spans the OpenRouter providers. Mistral and GPT-6 Sol ran through agent CLIs whose own "
-    "context adds 12,000–20,000 input tokens per decision, and the Codex route may not count GPT-6 Sol's reasoning. "
-    "Prices as of 2026-12-21.")
+    "price, so its range spans the OpenRouter providers. Mistral and the two GPT ran through agent CLIs whose own "
+    "context adds 12,000–20,000 input tokens per decision, and the Codex route may not count their reasoning. "
+    "Prices as of 2026-12-22.")
 COST_NOTE_ES = (
     "Coste por decisión = tokens medios de entrada y salida por decisión de la v2 × el precio de lista del proveedor, "
     "sin descuentos de caché ni de lote, para que todos se midan igual vayan por la vía que vayan. Precios en dólares "
-    "por millón de tokens (entrada/salida): Fable 8/40, Opus 4/20, Sonnet 2/10, Haiku 0,10/0,50; GPT-6 Sol 2/10; "
+    "por millón de tokens (entrada/salida): Fable 8/40, Opus 4/20, Sonnet 5.6 y 5.5 2/10, Haiku 0,10/0,50; GPT-6 Sol 2/10; GPT-6.3 Astra 8/40 (según listas de terceros); "
     "Mistral Large 4 0,70/2,10; DeepSeek V4.1 Flash 0,30/1,20 en hora pico, la mitad fuera de ella; Qwen 3.8 27B "
     "0,425/2,55 y Qwen 4 35B 0,06/0,36 (Alibaba Cloud en OpenRouter); Qwen 3.6 35B no tiene precio de Alibaba, así "
-    "que el rango cubre los proveedores de OpenRouter. Mistral y GPT-6 Sol corrieron por CLIs de agente que añaden "
-    "12.000–20.000 tokens de entrada por decisión, y la vía de Codex puede no contar el razonamiento de GPT-6 Sol. "
-    "Precios a 21-12-2026.")
+    "que el rango cubre los proveedores de OpenRouter. Mistral y los dos GPT corrieron por CLIs de agente que añaden "
+    "12.000–20.000 tokens de entrada por decisión, y la vía de Codex puede no contar su razonamiento. "
+    "Precios a 22-12-2026.")
 
 
 def provider(name):
@@ -92,7 +93,7 @@ PASSIVE = ("no-quiero", "paso")
 # v1 is scored on Órdago 1.3: the 645 items whose answer survives the Monte Carlo defense
 V1_IDS = {json.loads(l)["id"] for l in (ROOT / "results/ordago-1.3/eval645.jsonl").open()}
 V1_MIN = 300                                                       # partial v1 runs shown from here
-V1_FILES = {"fable-5-2": "Claude Fable 5.2", "sonnet": "Claude Sonnet 5.5", "opus-5-5": "Claude Opus 5.5",
+V1_FILES = {"fable-5-2": "Claude Fable 5.2", "sonnet": "Claude Sonnet 5.5", "sonnet-5-6": "Claude Sonnet 5.6", "opus-5-5": "Claude Opus 5.5",
             "mistral-large": "Mistral Large 4", "haiku": "Claude Haiku 5.5",
             "qwen-3.8-27b": "Qwen 3.8 27B", "qwen4-35b": "Qwen 4 35B", "qwen3.6-35b": "Qwen 3.6 35B",
             "gpt-6.3-astra": "GPT-6.3 Astra", "codex": "GPT-6 Sol",
@@ -120,6 +121,8 @@ def v1_reading():
     out = {}
     for f, name in V1_FILES.items():
         path = ROOT / f"results/suite/v1-12-{f}.jsonl"
+        if not path.exists():                                  # runs made after 1.3: only the 645
+            path = ROOT / f"results/suite/v1-13-{f}.jsonl"
         if not path.exists():
             continue
         rows = [json.loads(l) for l in path.open() if l.strip()]

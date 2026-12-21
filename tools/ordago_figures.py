@@ -13,7 +13,9 @@ BLUE, GRAY, INK, MUTED, GRID, BG = "#257de0", "#7d848c", "#191919", "#666666", "
 FONT = 'font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif"'
 
 # v2 (arms-1.1 answers, corrected scoring 2026-12-19): name, score4, CI low, CI high, lookahead accuracy
-V2 = [("DeepSeek (reasoning)", -.02, -.49, .31, .79),
+V2 = [("GPT-6.3 Astra", .12, -.21, .35, .78),
+      ("Claude Sonnet 5.6", .06, -.38, .35, .59),
+      ("DeepSeek (reasoning)", -.02, -.49, .31, .79),
       ("Claude Sonnet 5.5", -.08, -.52, .26, .65),
       ("Claude Fable 5.2", -.28, -.73, .00, .92),
       ("Qwen 3.6 35B", -.39, -1.31, .05, .50),
@@ -29,7 +31,9 @@ V1 = [("GPT-6.3 Astra", [(-.04, -.31, .19), (.04, -.08, .14), (.46, .34, .55), (
       ("Claude Fable 5.2", [(-.07, -.32, .14), (.01, -.13, .13), (.45, .34, .53), (.56, .40, .70)]),
       ("DeepSeek (reasoning)", [(-.07, -.31, .12), (.00, -.15, .12), (.43, .33, .51), (.54, .39, .69)]),
       ("Claude Sonnet 5.5", [(-.21, -.49, .02), (-.12, -.25, -.01), (.35, .23, .46), (.74, .61, .85)]),
+      ("GPT-6 Sol", [(-.23, -.51, -.01), (-.15, -.32, -.01), (.34, .22, .44), (.53, .38, .67)]),
       ("Qwen 3.8 27B", [(-.25, -.51, -.03), (-.16, -.40, .02), (.28, .17, .38), (.65, .50, .79)]),
+      ("Claude Sonnet 5.6", [(-.26, -.54, -.02), (-.17, -.30, -.05), (.31, .19, .42), (.76, .64, .87)]),
       ("Claude Opus 5.5", [(-.26, -.56, -.02), (-.18, -.35, -.04), (.32, .20, .42), (.35, .21, .48)]),
       ("Qwen 3.6 35B", [(-.40, -.67, -.17), (-.30, -.57, -.09), (.20, .10, .29), (.62, .47, .77)]),
       ("Qwen 4 35B", [(-.40, -.65, -.19), (-.30, -.56, -.09), (.19, .09, .27), (.56, .42, .71)]),
@@ -92,8 +96,7 @@ def v2_figure():
                    BG if inside else INK, "end" if inside else "start", 600))
     b.append(t(R0, top + row * n - 4, "share right where the rest of", 11, MUTED))
     b.append(t(R0, top + row * n + 12, "the hand flips the answer", 11, MUTED))
-    b.append(t(28, H - 22, "No model reaches the cards-only reader (0). DeepSeek without reasoning declines almost every "
-               "órdago; with reasoning it does best.", 12, MUTED))
+    b.append(t(28, H - 22, "GPT-6.3 Astra and Sonnet 5.6 score above the cards-only reader (0), but their intervals include it.", 12, MUTED))
     (OUT / "v2-results.svg").write_text(svg(W, H, "".join(b), "Órdago v2 results"))
 
 
@@ -138,10 +141,13 @@ if __name__ == "__main__":
 #   reading   v1 reading score    (0 = naive frequency count, 1 = Bayesian reader)
 #   lookahead v1 lookahead score  (0 = treats the hand as over, 1 = Bayesian reader)
 #   exploit   v2 score4           (0 = cards-only reader, 1 = planner)
-OVERVIEW = [("Claude Sonnet 5.5", -.12, .74, -.08),
+OVERVIEW = [("GPT-6.3 Astra", .04, .74, .12),
+            ("Claude Sonnet 5.6", -.17, .76, .06),
+            ("Claude Sonnet 5.5", -.12, .74, -.08),
             ("DeepSeek (reasoning)", .00, .54, -.02),
             ("Claude Fable 5.2", .01, .56, -.28),
             ("Qwen 3.6 35B", -.30, .62, -.39),
+            ("GPT-6 Sol", -.15, .53, -.46),
             ("Qwen 3.8 27B", -.16, .65, -.63),
             ("Claude Haiku 5.5", -.35, .56, -.44),
             ("Mistral Large 4", -.33, .57, -.56),
@@ -153,7 +159,7 @@ CAPS = [("Reading the rival", "#257de0"), ("Lookahead", "#f47230"), ("Exploiting
 
 def overview_figure():
     bars = [(m, v, False) for m, *v in OVERVIEW] + [(m, v, True) for m, *v in OVERVIEW_REFS]
-    W, H = 900, 540
+    W, H = 1180, 540
     lo, hi = -.4, 1.0
     top, bot = 120, 380
     Y = lambda v: bot - (v - lo) / (hi - lo) * (bot - top)
@@ -204,7 +210,7 @@ def overview_figure():
         b.append(t(x + bw / 2, Y(max(up, total)) - 10, f"{total:+.2f}".replace("+1.00", "1"), 14, INK,
                    "middle", 700))
         wrapped = name.replace("Claude ", "Claude\n").replace(" (", "\n(").replace("Mistral ", "Mistral\n")
-        if wrapped.startswith("Qwen "):
+        if wrapped.startswith(("Qwen ", "GPT-")):
             wrapped = "\n".join(name.rsplit(" ", 1))
         words = wrapped.split("\n") if not ref else name.split(" ", 1)
         for j, w in enumerate(words):
@@ -234,23 +240,25 @@ if __name__ == "__main__":
 # ------------------------------------------------------ the benchmarks, separately ----
 # One panel per score; a model appears where its run is complete. The grey row is
 # the cards-only reader (exact odds from its own cards, rivals treated as random).
-THREE_MODELS = ["DeepSeek (reasoning)", "Claude Sonnet 5.5", "Claude Fable 5.2", "Claude Haiku 5.5", "Claude Opus 5.5",
+THREE_MODELS = ["GPT-6.3 Astra", "Claude Sonnet 5.6", "DeepSeek (reasoning)", "Claude Sonnet 5.5", "Claude Fable 5.2", "Claude Haiku 5.5", "Claude Opus 5.5",
                 "Mistral Large 4", "GPT-6 Sol (legacy)", "Qwen 3.8 27B", "Qwen 4 35B", "Qwen 3.6 35B",
-                "DeepSeek (no reasoning)", "GPT-6.3 Astra"]
+                "DeepSeek (no reasoning)"]
 CARDS_ROW = "Cards-only reader"
 THREE = [
     ("Reading the rival", "v1 · higher is better", (-1, 1),
-     {"GPT-6.3 Astra": (.04, -.08, .14), "Claude Fable 5.2": (.01, -.13, .13), "DeepSeek (reasoning)": (.00, -.15, .12), "Claude Sonnet 5.5": (-.12, -.25, -.01), "Claude Opus 5.5": (-.18, -.35, -.04), "Qwen 3.8 27B": (-.16, -.40, .02), "Qwen 4 35B": (-.30, -.56, -.09), "Qwen 3.6 35B": (-.30, -.57, -.09), "Mistral Large 4": (-.33, -.58, -.15), "Claude Haiku 5.5": (-.35, -.61, -.15), CARDS_ROW: (.07,)},
+     {"GPT-6.3 Astra": (.04, -.08, .14), "Claude Sonnet 5.6": (-.17, -.30, -.05), "GPT-6 Sol (legacy)": (-.15, -.32, -.01), "Claude Fable 5.2": (.01, -.13, .13), "DeepSeek (reasoning)": (.00, -.15, .12), "Claude Sonnet 5.5": (-.12, -.25, -.01), "Claude Opus 5.5": (-.18, -.35, -.04), "Qwen 3.8 27B": (-.16, -.40, .02), "Qwen 4 35B": (-.30, -.56, -.09), "Qwen 3.6 35B": (-.30, -.57, -.09), "Mistral Large 4": (-.33, -.58, -.15), "Claude Haiku 5.5": (-.35, -.61, -.15), CARDS_ROW: (.07,)},
      [(0, "counts freq."), (1, "Bayesian")]),
     ("Lookahead", "v1 · higher is better", (-.2, 1),
-     {"GPT-6.3 Astra": (.74, .62, .85), "Claude Fable 5.2": (.56, .40, .70), "DeepSeek (reasoning)": (.54, .39, .69), "Claude Sonnet 5.5": (.74, .61, .85), "Claude Opus 5.5": (.35, .21, .48), "Qwen 3.8 27B": (.65, .50, .79), "Qwen 4 35B": (.56, .42, .71), "Qwen 3.6 35B": (.62, .47, .77), "Mistral Large 4": (.57, .42, .71), "Claude Haiku 5.5": (.56, .41, .69), CARDS_ROW: (.69,)},
+     {"GPT-6.3 Astra": (.74, .62, .85), "Claude Sonnet 5.6": (.76, .64, .87), "GPT-6 Sol (legacy)": (.53, .38, .67), "Claude Fable 5.2": (.56, .40, .70), "DeepSeek (reasoning)": (.54, .39, .69), "Claude Sonnet 5.5": (.74, .61, .85), "Claude Opus 5.5": (.35, .21, .48), "Qwen 3.8 27B": (.65, .50, .79), "Qwen 4 35B": (.56, .42, .71), "Qwen 3.6 35B": (.62, .47, .77), "Mistral Large 4": (.57, .42, .71), "Claude Haiku 5.5": (.56, .41, .69), CARDS_ROW: (.69,)},
      [(0, "hand over"), (1, "Bayesian")]),
     ("Exploiting a learning rival", "v2 · higher is better", (-1.8, 1.1),
-     {"DeepSeek (reasoning)": (-.02, -.49, .31), "Claude Sonnet 5.5": (-.08, -.52, .26), "Claude Fable 5.2": (-.28, -.73, .00), "Qwen 3.6 35B": (-.39, -1.31, .05), "Claude Haiku 5.5": (-.44, -1.20, .02), "GPT-6 Sol (legacy)": (-.46, -1.00, -.08), "Mistral Large 4": (-.56, -1.42, -.09), "Qwen 4 35B": (-.61, -1.47, -.14), "Qwen 3.8 27B": (-.63, -1.58, -.10), "Claude Opus 5.5": (-.94, -1.87, -.40), "DeepSeek (no reasoning)": (-4.80, -7.81, -3.31), CARDS_ROW: (0,)},
+     {"GPT-6.3 Astra": (.12, -.21, .35), "Claude Sonnet 5.6": (.06, -.38, .35), "DeepSeek (reasoning)": (-.02, -.49, .31), "Claude Sonnet 5.5": (-.08, -.52, .26), "Claude Fable 5.2": (-.28, -.73, .00), "Qwen 3.6 35B": (-.39, -1.31, .05), "Claude Haiku 5.5": (-.44, -1.20, .02), "GPT-6 Sol (legacy)": (-.46, -1.00, -.08), "Mistral Large 4": (-.56, -1.42, -.09), "Qwen 4 35B": (-.61, -1.47, -.14), "Qwen 3.8 27B": (-.63, -1.58, -.10), "Claude Opus 5.5": (-.94, -1.87, -.40), "DeepSeek (no reasoning)": (-4.80, -7.81, -3.31), CARDS_ROW: (0,)},
      [(.50, "knows rival"), (1, "planner")]),
 ]
 # v2 points of match-win probability lost per órdago: (0-0, lo, hi), (36-36, lo, hi)
-LOSS = {"DeepSeek (reasoning)": ((1.31, 0.76, 1.96), (1.21, 0.82, 1.66)),
+LOSS = {"GPT-6.3 Astra": ((1.05, 0.51, 1.77), (1.00, 0.80, 1.21)),
+        "Claude Sonnet 5.6": ((1.47, 1.08, 1.86), (2.51, 1.84, 3.22)),
+        "DeepSeek (reasoning)": ((1.31, 0.76, 1.96), (1.21, 0.82, 1.66)),
         "Claude Sonnet 5.5": ((1.66, 1.15, 2.16), (2.21, 1.55, 2.95)),
         "Claude Fable 5.2": ((1.05, 0.57, 1.61), (1.75, 1.05, 2.54)),
         "Qwen 3.6 35B": ((2.79, 2.18, 3.43), (3.01, 2.11, 3.94)),
@@ -301,7 +309,7 @@ def three_figure():
             ref = m == CARDS_ROW
             b.append(f'<line x1="{L}" x2="{L+pw}" y1="{y}" y2="{y}" stroke="{GRID}" stroke-width=".6"/>')
             if m not in vals:
-                b.append(t(L + pw / 2, y + 4, "running", 11, MUTED, "middle"))
+                b.append(t(L + pw / 2, y + 4, "not run", 11, MUTED, "middle"))
                 continue
             if k == 3:
                 for (v, *ci), dy, hollow in ((vals[m][0], -5, True), (vals[m][1], 5, False)):

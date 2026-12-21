@@ -10,9 +10,11 @@ from musbench.probes import ordago_score as S
 
 SRC, OUT = "results/ordago-1.2/eval800.jsonl", "results/ordago-1.3"
 DEFENSE = "results/ordago-review/all800-defense.jsonl"
+# runs made after 1.3 answered only the 645 items (v1-13-*); earlier ones the 800 of 1.2 (v1-12-*)
+V1_13 = {"sonnet-5-6"}
 PASSIVE = ("no-quiero", "paso")
 MODELS = {"gpt-6.3-astra": "GPT-6.3 Astra", "fable-5-2": "Claude Fable 5.2",
-          "deepseek-v4.1-flash-high": "DeepSeek V4.1 Flash (reasoning)", "sonnet": "Claude Sonnet 5.5",
+          "deepseek-v4.1-flash-high": "DeepSeek V4.1 Flash (reasoning)", "sonnet-5-6": "Claude Sonnet 5.6", "sonnet": "Claude Sonnet 5.5", "codex": "GPT-6 Sol",
           "opus-5-5": "Claude Opus 5.5", "qwen-3.8-27b": "Qwen 3.8 27B", "qwen4-35b": "Qwen 4 35B",
           "qwen3.6-35b": "Qwen 3.6 35B", "mistral-large": "Mistral Large 4", "haiku": "Claude Haiku 5.5"}
 
@@ -50,7 +52,7 @@ def score():
     I = {it["id"]: it for it in map(json.loads, open(f"{OUT}/eval645.jsonl"))}
     out = {}
     for f, name in MODELS.items():
-        A = list(S.load_answers(f"results/suite/v1-12-{f}.jsonl", I).values())[0]
+        A = list(S.load_answers(f"results/suite/v1-{13 if f in V1_13 else 12}-{f}.jsonl", I).values())[0]
         v = S.verdict(I, A)
         out[name] = {k: v[k] for k in ("skill", "reading", "adaptation", "lookahead", "control", "answered", "n")}
         out[name]["accuracy"] = sum(A.get(i) == I[i]["optimal"] for i in I) / len(I)
