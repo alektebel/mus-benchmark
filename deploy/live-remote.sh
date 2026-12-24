@@ -2,7 +2,7 @@
 # Runs ON the live-table instance (piped over ssh): deploy one commit.
 #   ssh host 'bash -s' -- <sha> < deploy/live-remote.sh
 # Secrets never pass through here: on every start the service runs
-# deploy/fetch-secrets.sh, which reads AWS Secrets Manager `mus/live` with the
+# deploy/fetch-secrets.sh, which reads AWS Parameter Store `/mus/live` with the
 # instance role and writes /etc/mus/secrets.env (mode 600).
 set -euo pipefail
 SHA="${1:?commit sha}"
@@ -34,5 +34,8 @@ for i in $(seq 1 15); do
   sleep 1
 done
 systemctl is-active mus-table
+sudo journalctl -u mus-table --since "-2 min" -o cat | grep "loaded from Parameter Store" >/dev/null \
+  && echo "secrets: loaded from Parameter Store" \
+  || echo "::warning::secrets were not fetched on this start; the previous file is in use"
 curl -fsS http://127.0.0.1:8080/healthz && echo
 curl -fsS http://127.0.0.1:8080/api/status && echo

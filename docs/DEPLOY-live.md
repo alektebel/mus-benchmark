@@ -191,11 +191,11 @@ or `gh workflow run ci`.
 
 `deploy-live` pipes `deploy/live-remote.sh` over ssh: `git reset` to the
 commit, systemd drop-in, `pip install -r requirements.txt`, restart, health
-check. The API keys (`QDIV_key`, `ANTHROPIC_API_KEY`) live only in AWS Secrets
-Manager as `mus/live` (eu-west-1); the service's `ExecStartPre`
+check. The API keys (`QDIV_key`, `ANTHROPIC_API_KEY`) live only in AWS Parameter
+Store as `/mus/live` (eu-west-1, encrypted); the service's `ExecStartPre`
 (`deploy/fetch-secrets.sh`) reads it with the instance role `mus-table-role`
-(inline policy `read-mus-live-secret`, that one secret) into
-`/etc/mus/secrets.env`. Rotate a key: update the secret, restart `mus-table`.
+(inline policy `read-mus-live-parameter`, that one parameter) into
+`/etc/mus/secrets.env`. Rotate a key: update the parameter, restart `mus-table`.
 The job runs only when the `live` variable `MUS_DEPLOY_ENABLED` is `true`.
 
 Claude spend on the public table is capped at 10 EUR in total

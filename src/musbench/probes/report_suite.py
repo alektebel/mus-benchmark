@@ -371,8 +371,9 @@ def print_verdict(paths):
         t = v.get("throw")
         if t:
             b = t["bluff"]
+            upd = "-" if t["update"] is None else f"{t['update']:+.2f}"
             print(f"{'':34} THROW the órdago: skill {f(t['skill'])}  sensitivity {f(t['static'])}  "
-                  f"vs changing rivals {'-' if t['update'] is None else f'{t["update"]:+.2f}'}  "
+                  f"vs changing rivals {upd}  "
                   f"bluffs found {'-' if b is None else f'{b[0]:.2f} of {b[1]}'}  n {t['n']}")
         if v["calibration"]:
             e = "  ".join(f"h{h} {'-' if x is None else f'{x:.2f}'}" for h, x in v["by_hist"].items())

@@ -33,8 +33,10 @@ jobs:
         env:
           PYTHONPATH: src
         run: |
-          python -m musbench.leaderboard score
-          git diff --exit-code -- README.md docs/leaderboard.svg docs/speed.svg docs/heatmap.svg docs/skills.svg docs/fastest.svg docs/banner.svg benchmark/leaderboard.json \
+          # master's README opens with Órdago; the Elo block lives on branch elo
+          touch /tmp/elo-readme.md
+          python -m musbench.leaderboard score --readme /tmp/elo-readme.md
+          git diff --exit-code -- docs/leaderboard.svg docs/speed.svg docs/heatmap.svg docs/skills.svg docs/fastest.svg docs/banner.svg benchmark/leaderboard.json \
             || { echo "::error::run 'python -m musbench.leaderboard score' and commit"; exit 1; }
 
       - name: Static page build dry-run
@@ -46,7 +48,7 @@ jobs:
 
   # Deploy the live table (diegoatencia.dev/mus/ backend) after the tests pass
   # on master. The API keys are not here: the instance reads them from AWS
-  # Secrets Manager (`mus/live`) on every start. Environment "live" holds the
+  # Parameter Store (`/mus/live`) on every start. Environment "live" holds the
   # secret MUS_EC2_SSH_KEY and the variables MUS_EC2_HOST, MUS_EC2_HOST_KEY;
   # the job runs once the variable MUS_DEPLOY_ENABLED is "true".
   deploy-live:
