@@ -1,0 +1,21 @@
+PRIMARY: every decision scored with the value of the answer given
+player                                       eps  done               score4      L1      L2      EQ  accept  pts lost per órdago: all        0-0  36-36   lookahead
+cards                                         30  100%  +0.00 [+0.00,+0.00]  -0.100  -0.121  -1.530  0.63     0.62 [0.41,0.84]   0.45   0.73   0.95 of 214
+myopic                                        30  100%  +0.50 [+0.34,+0.71]  +0.213  +0.208  -1.188  0.53     0.00 [0.00,0.00]   0.00   0.00   1.00 of 223
+planner                                       30  100%  +1.00 [+1.00,+1.00]  +0.772  +0.452  -1.188  0.46     0.66 [0.34,1.01]   0.06   1.06   0.65 of 220
+always-no                                     30  100%  -4.83 [-7.74,-3.36]  -3.209  -3.008  -5.135  0.00    15.11 [12.87,17.46]   9.63  18.76   0.10 of 203
+always-yes                                    30  100%  -5.45 [-10.01,-3.29]  -3.993  -4.272  -3.044  1.00    11.15 [8.73,13.48]  16.43   7.63   0.92 of 208
+subscription:deepseek/deepseek-v4.1-flash@high  30  100%  -0.02 [-0.49,+0.31]  -0.236  -0.013  -1.547  0.57     1.25 [0.93,1.60]   1.31   1.21   0.79 of 218
+subscription:deepseek/deepseek-v4.1-flash-1214@high  30  100%  +0.07 [-0.30,+0.35]  +0.078  -0.184  -1.534  0.55     1.11 [0.85,1.39]   0.86   1.28   0.77 of 222
+
+SECONDARY (neutralized): lookahead decisions credited at the best value for every player and left out of the loss
+player                                       eps               score4      L1      L2      EQ  pts lost per counted órdago: all    0-0  36-36
+cards                                         30  +0.00 [+0.00,+0.00]  -0.098  -0.098  -1.514   0.75   0.45   1.08
+myopic                                        30  +0.39 [+0.25,+0.56]  +0.213  +0.208  -1.188   0.00   0.00   0.00
+planner                                       30  +1.00 [+1.00,+1.00]  +0.948  +0.705  -1.188   0.12   0.05   0.19
+always-no                                     30  -3.17 [-5.53,-1.98]  -2.654  -2.435  -4.490  17.01   9.99  23.93
+always-yes                                    30  -4.30 [-8.14,-2.54]  -3.899  -4.226  -2.951  14.18  16.57  11.64
+subscription:deepseek/deepseek-v4.1-flash@high  30  +0.08 [-0.28,+0.32]  -0.109  +0.016  -1.413   1.26   1.34   1.17
+subscription:deepseek/deepseek-v4.1-flash-1214@high  30  +0.16 [-0.12,+0.38]  +0.208  -0.129  -1.418   1.04   0.87   1.23
+
+(L1/L2/EQ: mean advantage per episode, in match-win probability summed over 30 órdagos; score4 = 0 cards reader, 1 planner, with bootstrap 95% interval over episodes; pts lost = mean of best minus chosen value, in points of match-win probability; done = share of the 30 episodes with 30 valid answers, the only ones scored; lookahead = right answers where the rest of the hand flips the answer. Values are Monte Carlo estimates, the rival's classes weighted by their distribution given the model's cards.)

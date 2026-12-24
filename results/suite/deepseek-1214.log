@@ -1,0 +1,6 @@
+2026-12-23 00:33:40 start v1, 2 workers
+2026-12-23 00:33:40 start v2, 3 workers
+2026-12-23 07:14:23 v1 ended: done: 645 rows, 645 calls, $0.00 spent in all
+2026-12-23 07:45:08 v2 ended: 
+2026-12-24 02:13:26 start v2, 3 workers
+2026-12-24 02:24:30 v2 ended: done: 27 calls, $0.00 spent in all

@@ -19,6 +19,7 @@ from musbench.probes import arms_race as A
 FILES = {"Claude Fable 5.2": "fable-5-2-api", "Claude Sonnet 5.6": "sonnet-5-6", "Claude Sonnet 5.5": "sonnet", "Claude Opus 5.5": "opus-5-5",
          "Claude Haiku 5.5": "haiku", "Mistral Large 4": "mistral-large", "GPT-6 Sol": "codex", "GPT-6.3 Astra": "gpt-6.3-astra",
          "Qwen 3.8 27B": "qwen-3.8-27b", "Qwen 4 35B": "qwen4-35b", "Qwen 3.6 35B": "qwen3.6-35b",
+         "DeepSeek V4.1 Flash 1214 (reasoning)": "deepseek-v4.1-flash-1214-high",
          "DeepSeek V4.1 Flash (reasoning)": "deepseek-v4.1-flash-high",
          "DeepSeek V4.1 Flash (no reasoning)": "deepseek-v4.1-flash"}
 REFS = {"cards-only rule": A.cards_player, "planner": A.planner_player}

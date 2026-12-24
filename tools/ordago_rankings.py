@@ -30,6 +30,7 @@ NAMES = {
     "unlimited:qwen/qwen-3.8-27b": "Qwen 3.8 27B", "unlimited:qwen/qwen4-35b": "Qwen 4 35B",
     "unlimited:qwen/qwen3.6-35b": "Qwen 3.6 35B",
     "subscription:deepseek/deepseek-v4.1-flash": "DeepSeek V4.1 Flash (no reasoning)",
+    "subscription:deepseek/deepseek-v4.1-flash-1214@high": "DeepSeek V4.1 Flash 1214 (reasoning)",
     "subscription:deepseek/deepseek-v4.1-flash@high": "DeepSeek V4.1 Flash (reasoning)",
 }
 COST = json.loads((ROOT / "results/ordago-cost.json").read_text())
@@ -54,20 +55,20 @@ COST_NOTE_EN = (
     "Cost per decision = mean input and output tokens per v2 decision × the vendor's list price, without cache or "
     "batch discounts, so every model is priced the same way whatever route it ran on. Prices in USD per million "
     "tokens (input/output): Fable 8/40, Opus 4/20, Sonnet 5.6 and 5.5 2/10, Haiku 0.10/0.50 (Anthropic); GPT-6 Sol 2/10 and GPT-6.3 Astra 8/40 (OpenAI; Astra's as reported by third-party price lists); "
-    "Mistral Large 4 0.70/2.10 (Mistral); DeepSeek V4.1 Flash 0.30/1.20 at peak hours, half off-peak (DeepSeek); "
+    "Mistral Large 4 0.70/2.10 (Mistral); DeepSeek V4.1 Flash and its 1214 update 0.30/1.20 at peak hours, half off-peak (DeepSeek); "
     "Qwen 3.8 27B 0.425/2.55 and Qwen 4 35B 0.06/0.36 (Alibaba Cloud on OpenRouter); Qwen 3.6 35B has no Alibaba "
     "price, so its range spans the OpenRouter providers. Mistral and the two GPT ran through agent CLIs whose own "
     "context adds 12,000–20,000 input tokens per decision, and the Codex route may not count their reasoning. "
-    "Prices as of 2026-12-22.")
+    "Prices as of 2026-12-22 (DeepSeek 1214: 2026-12-24).")
 COST_NOTE_ES = (
     "Coste por decisión = tokens medios de entrada y salida por decisión de la v2 × el precio de lista del proveedor, "
     "sin descuentos de caché ni de lote, para que todos se midan igual vayan por la vía que vayan. Precios en dólares "
     "por millón de tokens (entrada/salida): Fable 8/40, Opus 4/20, Sonnet 5.6 y 5.5 2/10, Haiku 0,10/0,50; GPT-6 Sol 2/10; GPT-6.3 Astra 8/40 (según listas de terceros); "
-    "Mistral Large 4 0,70/2,10; DeepSeek V4.1 Flash 0,30/1,20 en hora pico, la mitad fuera de ella; Qwen 3.8 27B "
+    "Mistral Large 4 0,70/2,10; DeepSeek V4.1 Flash y su actualización 1214 0,30/1,20 en hora pico, la mitad fuera de ella; Qwen 3.8 27B "
     "0,425/2,55 y Qwen 4 35B 0,06/0,36 (Alibaba Cloud en OpenRouter); Qwen 3.6 35B no tiene precio de Alibaba, así "
     "que el rango cubre los proveedores de OpenRouter. Mistral y los dos GPT corrieron por CLIs de agente que añaden "
     "12.000–20.000 tokens de entrada por decisión, y la vía de Codex puede no contar su razonamiento. "
-    "Precios a 22-12-2026.")
+    "Precios a 22-12-2026 (DeepSeek 1214: 24-12-2026).")
 
 
 def provider(name):
@@ -97,6 +98,7 @@ V1_FILES = {"fable-5-2": "Claude Fable 5.2", "sonnet": "Claude Sonnet 5.5", "son
             "mistral-large": "Mistral Large 4", "haiku": "Claude Haiku 5.5",
             "qwen-3.8-27b": "Qwen 3.8 27B", "qwen4-35b": "Qwen 4 35B", "qwen3.6-35b": "Qwen 3.6 35B",
             "gpt-6.3-astra": "GPT-6.3 Astra", "codex": "GPT-6 Sol",
+            "deepseek-v4.1-flash-1214-high": "DeepSeek V4.1 Flash 1214 (reasoning)",
             "deepseek-v4.1-flash-high": "DeepSeek V4.1 Flash (reasoning)", "kimi-k3.1-pro": "Kimi K3.1 Pro"}
 # PRIMARY table of `arms_race score` (every decision scored with the value of the answer given)
 ROW = re.compile(r"^(\S+)\s+(\d+)\s+(\d+)%\s+([+-]\d+\.\d\d) \[([+-]\d+\.\d\d),([+-]\d+\.\d\d)\]\s+\S+\s+\S+\s+\S+\s+"
