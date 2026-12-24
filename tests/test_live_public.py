@@ -364,11 +364,16 @@ class QdivLivePoolTest(unittest.TestCase):
             os.environ["QDIV_key"] = self._key
         live_public.clear_bad_models()
 
+    def test_no_nan_seats_in_the_default_pool(self):
+        with mock.patch.dict(os.environ, {"QDIV_key": "k", "MUS_MODEL_POOL": ""}):
+            pool = live_public.list_chat_models(force=True) + live_public._FALLBACK_CHAT
+        self.assertFalse([s for s in pool if s.startswith("nan:")])
+
     def test_qdiv_seated_only_with_key(self):
         self.assertFalse(any(s.startswith("qdiv:") for s in live_public.list_chat_models()))
         os.environ["QDIV_key"] = "test"
         pool = live_public.list_chat_models()
-        self.assertIn("qdiv:unlimited:qwen/qwen4-35b", pool)
+        self.assertIn("qdiv:unlimited:qwen/qwen4-35b@none", pool)
         self.assertTrue(all(s.startswith("qdiv:unlimited:") for s in pool if s.startswith("qdiv:")))
 
     def test_pool_env_accepts_qdiv(self):

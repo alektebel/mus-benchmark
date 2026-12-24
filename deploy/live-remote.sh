@@ -22,6 +22,8 @@ ExecStartPre=+/opt/mus/app/deploy/fetch-secrets.sh
 EnvironmentFile=-/etc/mus/secrets.env
 Environment=MUS_ANTHROPIC_SPEND_STATE=/var/lib/mus/anthropic-spend.json
 Environment=MUS_ANTHROPIC_BUDGET_EUR=10
+# Claude sits out until mus/live has a working key; delete this line to seat it
+Environment=MUS_ANTHROPIC_POOL=
 CONF
 sudo systemctl daemon-reload
 

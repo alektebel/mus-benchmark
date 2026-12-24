@@ -60,17 +60,16 @@ _NON_CHAT = re.compile(
 _NVIDIA_OK = re.compile(r"(kimi|mistral|mixtral|nemotron)", re.I)
 _OFFLINE_SEAT = re.compile(r"^(human|heuristic|random|eps:.+)$", re.I)
 _FALLBACK_CHAT = [
-    "nan:glm5.3-flash", "nan:deepseek-v4-flash", "nan:qwen3.6",
-    "nan:qwen3.8-flash", "nan:gemma4", "nan:mimo-v2.6-flash",
+    "qdiv:unlimited:qwen/qwen4-35b@none", "qdiv:unlimited:qwen/qwen-3.8-27b@none",
+    "qdiv:unlimited:qwen/qwen3.6-35b@none",
 ]
 # NVIDIA seats are too slow for the live table; opt back in with MUS_ALLOW_NVIDIA=1.
 ALLOW_NVIDIA_LIVE = os.environ.get("MUS_ALLOW_NVIDIA", "0").strip().lower() \
     in ("1", "true", "yes")
-# Probed live (2026-11-07): specs that answer with the keys we have.
+# Specs that answer with the keys we have. nan.builders left the table on
+# 2026-12-24 (its key is rejected); QDivZero's unlimited routes took its place.
 # Catalog listings ≠ account entitlement.
 _VERIFIED_LIVE = [
-    "nan:glm5.3-flash", "nan:deepseek-v4-flash", "nan:gemma4",
-    "nan:qwen3.6", "nan:qwen3.8-flash", "nan:mimo-v2.6-flash",
     "typesafe:jev-latest", "typesafe:jev-preview",
 ]
 # OpenRouter: default to :free models so the live table stays cheap.
@@ -82,11 +81,11 @@ USE_VERIFIED_LIVE_POOL = os.environ.get("MUS_USE_VERIFIED_POOL", "1").strip().lo
 _models_cache: dict = {"at": 0.0, "ids": []}
 _models_lock = threading.Lock()
 # QDivZero subscription routes fast enough for a live table (measured
-# 2026-12-07: 4-16 s per decision). Seated only when QDIV_key is set; only
+# 2026-12-24 without reasoning: 1-2 s per decision). Seated only when QDIV_key is set; only
 # unlimited:* routes, which QdivAgent enforces as well.
 QDIV_LIVE = [s.strip() for s in os.environ.get(
     "MUS_QDIV_POOL",
-    "qdiv:unlimited:qwen/qwen4-35b,qdiv:unlimited:qwen/qwen-3.8-27b").split(",")
+    ",".join(_FALLBACK_CHAT)).split(",")
     if s.strip()]
 # Specs that failed to construct or answer sit out for BAD_MODEL_TTL seconds;
 # a permanent ban let one bad minute of a provider empty the pool for good.
@@ -145,6 +144,8 @@ def agent_spec(agent) -> str:
         return str(getattr(agent, "model", "heuristic"))
     provider = getattr(agent, "provider", None) or "nan"
     model = getattr(agent, "model", "")
+    if provider == "qdiv" and getattr(agent, "effort", ""):
+        model = f"{model}@{agent.effort}"    # same spec as the pool, so a ban matches
     return f"{provider}:{model}"
 
 

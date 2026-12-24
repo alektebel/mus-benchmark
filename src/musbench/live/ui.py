@@ -655,7 +655,7 @@ const FAMILIES = [
   [/heuristic|random|offline/i,'offline','var(--color-neutral-400)',null]
 ];
 /* Default table lineup (matches live MUS_SEATS) so empty chairs still show logos. */
-const DEFAULT_SEATS = ['human', 'nan:glm5.3-flash', 'nan:deepseek-v4-flash', 'nan:qwen3.6'];
+const DEFAULT_SEATS = ['human', 'qdiv:unlimited:qwen/qwen4-35b', 'qdiv:unlimited:qwen/qwen-3.8-27b', 'qdiv:unlimited:qwen/qwen3.6-35b'];
 const OFFLINE_RE = /^(heuristic|random|offline)$/i;
 let LAST_LINEUP = null;
 function family(name){ const n = String(name || ''); for(const f of FAMILIES) if(f[0].test(n)) return {lab:f[1], color:f[2], icon:f[3] ? ICONS[f[3]] || '' : '', mono:f[3] === 'openai'}; return {lab:'', color:'var(--color-text)', icon:'', mono:false}; }
@@ -978,7 +978,7 @@ function renderCenter(){
     inp.onkeydown = e => { if(e.key === 'Enter') startGame(); };
     lab.appendChild(inp);
     const b = el('button', 'cta', 'Sentarse'); b.id = 'startbtn'; b.onclick = startGame;
-    C.append(lab, b, el('div', 'note', esc(NOTE || 'Tres modelos al azar: uno de compañero, dos enfrente. Cada “Otros rivales” baraja el pool (nan, jev, Claude…). Una vaca, a 40 piedras.')));
+    C.append(lab, b, el('div', 'note', esc(NOTE || 'Tres modelos al azar: uno de compañero, dos enfrente. Cada “Otros rivales” baraja el pool (Qwen y jev). Una vaca, a 40 piedras.')));
     return;
   }
   const finished = S.status !== 'running';
