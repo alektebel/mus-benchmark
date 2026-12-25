@@ -438,7 +438,7 @@ footer.foot a{color:var(--color-neutral-400)}
 .center .turn.mine{font-size:14px;font-weight:500;color:var(--color-bg);background:var(--color-accent-300);padding:4px 14px;border-radius:999px}
 .recap .jg{display:grid;grid-template-columns:repeat(4,auto);gap:var(--space-4);font-size:13px;letter-spacing:0;text-transform:none}
 .recap .jg b{display:block}
-.btns{position:sticky;bottom:0;z-index:4;padding:var(--space-1) 0;min-height:52px}
+.btns{padding:var(--space-1) 0;min-height:52px}
 .pill{background:#0d0b15;font-size:13px;letter-spacing:.04em;text-transform:none;height:44px}
 .pill.main{background:var(--color-accent-300);border-color:var(--color-accent-300);color:#14111f;font-weight:500}
 .pill.main:hover{background:var(--color-accent-200);color:#14111f}
@@ -495,7 +495,7 @@ footer.foot a{color:var(--color-neutral-400)}
   .me .handrow{grid-column:1/-1;grid-row:2;justify-self:center}
   .me .voice{grid-column:2;grid-row:1;padding:0;max-width:none;align-items:flex-end;text-align:right}
   .me .call{display:none}
-  .btns{min-height:58px;gap:6px;width:calc(100% + 8px);padding:7px 0;background:linear-gradient(transparent,#000 10px)}
+  .btns{min-height:58px;gap:6px;width:calc(100% + 8px);padding:7px 0}
   .btns .pill{flex:1 1 auto;padding:0 6px;letter-spacing:0;font-size:13px}
   /* "por defecto" sits by your name, so the choices keep one full row */
   #dflt .linkbtn{margin:-8px 0;padding:6px 0 6px 16px}
@@ -519,6 +519,41 @@ footer.foot a{color:var(--color-neutral-400)}
   .recap .jg{line-height:1.35}
   .you{gap:2px}
 }
+/* short phones, and the browsers inside other apps (X, Instagram), which lend the page about 500px:
+   the three players share one row, so the hand and the choices fit without scrolling */
+@media (max-width:559px) and (max-height:680px),(max-width:720px) and (min-height:501px) and (max-height:680px){
+  .grid{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto minmax(min-content,1fr) auto;grid-template-areas:'left top right' 'center center center' 'you you you';gap:4px 6px}
+  .grid .oval{inset:calc(var(--rival-w,34px)*.9 + 24px) 8px calc(var(--my-w,54px)*.8 + 60px);border-radius:90px}
+  .seat[data-area]{position:relative;flex-direction:column;justify-content:flex-start;gap:4px;margin-top:0}
+  .seat .who{gap:5px;width:100%;justify-content:center}
+  .seat .avatar{width:24px;height:24px;flex:none}
+  .seat .who .nm{min-width:0}
+  .seat .who .name,.seat .who .role{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .seat .who .name{font-size:12px}
+  .seat .who .role{font-size:10px}
+  /* what they say goes over their face-down cards */
+  .seat[data-area] .voice{position:absolute;inset:calc(100% - var(--rival-w,34px)*1.618) 0 auto;width:auto;max-width:none;min-height:0;z-index:2;align-items:center}
+  .seat[data-area] .say{width:auto;min-height:0;justify-content:center;text-align:center}
+  .seat[data-area] .say .line{max-width:100%;padding:0 5px;border:3px solid #2b2741;font-size:11px;line-height:1.2;-webkit-line-clamp:4;border-radius:10px;background:#2b2741;box-shadow:0 4px 12px rgba(0,0,0,.5)}
+  .seat[data-area] .call{display:none}
+  .seat[data-area] .call.on{display:block;min-height:0;padding:1px 8px;border-radius:999px;background:#0d0b15;letter-spacing:.04em;text-transform:none}
+  .grid:has(.recap) .seat .voice{display:none}
+  /* five choices still make one row */
+  .btns:has(.pill:nth-child(5)){gap:4px}
+  .btns:has(.pill:nth-child(5)) .pill{padding:0 3px;font-size:12px}
+}
+@media (max-width:559px) and (max-height:530px){
+  .mesa-head{padding:0 16px 2px}
+  .grid{row-gap:2px}
+  .btns{min-height:50px;padding:3px 0}
+  .btns .pill{height:40px}
+}
+@media (max-width:559px) and (max-height:480px){
+  .center:has(.ln){flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px 10px}
+  .nick{padding-bottom:0}.nick input{font-size:20px;padding:2px 0}
+  .cta{padding:8px 26px}
+}
+@media (max-width:340px){ .score .meta{display:none} }
 @media (min-width:721px),(min-width:560px) and (max-height:500px){
   .me:not(.is-mano) .voice{padding-left:0}
   .seat[data-area=right] .deckmark{left:auto;right:calc(100% + 16px)}
