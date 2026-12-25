@@ -1,34 +1,58 @@
 {
  "source": "mesa en vivo, diegoatencia.dev/mus/",
- "games": 13,
- "wins": 4,
- "losses": 9,
+ "games": 14,
+ "wins": 7,
+ "losses": 7,
  "hands": 43,
- "moves": 157,
- "sessions": 5,
- "partner_llm": 13,
+ "moves": 150,
+ "sessions": 10,
+ "partner_llm": 14,
  "first": "2026-11-07",
- "last": "2026-11-16",
+ "last": "2026-12-24",
+ "through": 1798139669,
  "skipped": {
-  "a rival without LLM": 10,
-  "the person barely played": 38,
-  "not finished": 11
+  "a rival without LLM": 8,
+  "the person barely played": 39,
+  "saved twice": 19,
+  "no winner": 2,
+  "not finished": 12
  },
  "min_moves": 5,
  "by_rival": [
   {
    "model": "glm5.3-flash",
-   "games": 9,
-   "wins": 4,
-   "losses": 5,
+   "games": 5,
+   "wins": 2,
+   "losses": 3,
    "provider": "NaN API"
+  },
+  {
+   "model": "jev-latest",
+   "games": 3,
+   "wins": 3,
+   "losses": 0,
+   "provider": "TypeSafe"
   },
   {
    "model": "qwen3.6",
    "games": 3,
-   "wins": 0,
-   "losses": 3,
+   "wins": 1,
+   "losses": 2,
    "provider": "NaN API"
+  },
+  {
+   "model": "claude-haiku-5-5",
+   "games": 2,
+   "wins": 2,
+   "losses": 0,
+   "provider": "Anthropic"
+  },
+  {
+   "model": "claude-sonnet-5-5",
+   "games": 2,
+   "wins": 1,
+   "losses": 1,
+   "provider": "Anthropic"
   },
   {
    "model": "deepseek-v4-flash",
@@ -38,20 +62,6 @@
    "provider": "NaN API"
   },
   {
-   "model": "gemma4",
-   "games": 2,
-   "wins": 0,
-   "losses": 2,
-   "provider": "NaN API"
-  },
-  {
-   "model": "jev-latest",
-   "games": 2,
-   "wins": 2,
-   "losses": 0,
-   "provider": "TypeSafe"
-  },
-  {
    "model": "jev-preview",
    "games": 2,
    "wins": 0,
@@ -59,11 +69,39 @@
    "provider": "TypeSafe"
   },
   {
-   "model": "mimo-v2.6-flash",
+   "model": "qwen3.8-flash",
+   "games": 2,
+   "wins": 1,
+   "losses": 1,
+   "provider": "NaN API"
+  },
+  {
+   "model": "qwen4-35b",
    "games": 2,
    "wins": 2,
    "losses": 0,
+   "provider": "QDivZero"
+  },
+  {
+   "model": "gemma4",
+   "games": 1,
+   "wins": 0,
+   "losses": 1,
    "provider": "NaN API"
+  },
+  {
+   "model": "mimo-v2.6-flash",
+   "games": 1,
+   "wins": 1,
+   "losses": 0,
+   "provider": "NaN API"
+  },
+  {
+   "model": "qwen-3.8-27b",
+   "games": 1,
+   "wins": 1,
+   "losses": 0,
+   "provider": "QDivZero"
   }
  ]
 }

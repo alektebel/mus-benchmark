@@ -16,8 +16,11 @@ move there. So the numbers say how people fared, not where they rank.
 A game counts when it finished with a winner, both rivals were LLMs, and the
 person made at least MIN_MOVES moves themselves with timeouts on at most half
 of their turns (a timed-out turn is played by the table, not by the person).
-Session ids listed in benchmark/live_humans/exclude.txt (one per line, e.g.
+A game saved twice is counted once. Session ids listed in benchmark/live_humans/exclude.txt (one per line, e.g.
 the owner's own test games) are left out.
+
+Games that end after this file was built are added by the live server itself
+(musbench.live.people), which serves the total at GET /api/people.
 """
 from __future__ import annotations
 
@@ -55,6 +58,8 @@ def provider(spec: str) -> str:
 def decode(items: list[dict]) -> list[dict]:
     games = []
     for it in items:
+        if "gz" not in it:           # the live board's own rows (musbench.live.people)
+            continue
         raw = it["gz"].get("B") or it["gz"].get("S")
         g = json.loads(gzip.decompress(base64.b64decode(raw)))
         g["_sid"] = it["pk"]["S"]
@@ -88,9 +93,48 @@ def counts(g: dict) -> tuple[bool, str]:
     return True, ""
 
 
+def row(g: dict) -> dict:
+    """One counted game without anything personal in it."""
+    specs = [str(s) for s in g["specs"]]
+    return {"ts": int(g["_ts"]), "won": (g.get("vacas_a") or 0) > (g.get("vacas_b") or 0),
+            "hands": g.get("hands_played") or 0, "moves": human_turns(g)[0],
+            "partner_llm": specs[2].lower() not in OFFLINE,
+            "rivals": sorted({specs[1], specs[3]})}
+
+
+def merge(base: dict, rows: list[dict]) -> dict:
+    """The published aggregate plus the games that ended after it was built."""
+    out = json.loads(json.dumps(base))
+    rival = {r["model"]: r for r in out["by_rival"]}
+    day = lambda t: dt.datetime.fromtimestamp(t, dt.timezone.utc).strftime("%Y-%m-%d")  # noqa: E731
+    for r in sorted(rows, key=lambda r: r["ts"]):
+        if r["ts"] <= (base.get("through") or 0):
+            continue
+        res = "wins" if r["won"] else "losses"
+        out["games"] += 1
+        out[res] += 1
+        out["hands"] += r["hands"]
+        out["moves"] += r["moves"]
+        out["partner_llm"] += bool(r["partner_llm"])
+        out["first"] = out["first"] or day(r["ts"])
+        out["last"] = day(r["ts"])
+        for spec in r["rivals"]:
+            m = rival.setdefault(model_id(spec), {"model": model_id(spec), "games": 0, "wins": 0,
+                                                  "losses": 0, "provider": provider(spec)})
+            m["games"] += 1
+            m[res] += 1
+    out["by_rival"] = sorted(rival.values(), key=lambda r: (-r["games"], r["model"]))
+    return out
+
+
 def aggregate(games: list[dict], exclude: set[str] = frozenset()) -> dict:
-    kept, skipped = [], defaultdict(int)
+    kept, skipped, seen = [], defaultdict(int), set()
     for g in games:
+        key = (g["_sid"], g.get("seed"), tuple(map(str, g.get("specs") or [])), len(g.get("events") or []))
+        if g.get("seed") is not None and key in seen:
+            skipped["saved twice"] += 1
+            continue
+        seen.add(key)
         if g["_sid"] in exclude:
             skipped["excluded session"] += 1
             continue
@@ -114,7 +158,7 @@ def aggregate(games: list[dict], exclude: set[str] = frozenset()) -> dict:
             r["provider"] = provider(spec)
             r["games"] += 1
             r["wins" if won else "losses"] += 1
-    day = lambda t: dt.datetime.fromtimestamp(t, dt.UTC).strftime("%Y-%m-%d")  # noqa: E731
+    day = lambda t: dt.datetime.fromtimestamp(t, dt.timezone.utc).strftime("%Y-%m-%d")  # noqa: E731
     return {
         "source": "mesa en vivo, diegoatencia.dev/mus/",
         "games": len(kept), "wins": wins, "losses": len(kept) - wins,
@@ -123,6 +167,7 @@ def aggregate(games: list[dict], exclude: set[str] = frozenset()) -> dict:
         "partner_llm": partner_llm,
         "first": day(min(g["_ts"] for g in kept)) if kept else None,
         "last": day(max(g["_ts"] for g in kept)) if kept else None,
+        "through": max((g["_ts"] for g in games), default=0),
         "skipped": dict(skipped),
         "min_moves": MIN_MOVES,
         "by_rival": sorted(({"model": m, **v} for m, v in rival.items()),
