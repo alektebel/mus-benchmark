@@ -571,9 +571,11 @@ runs, so we keep the published grading. Code and results: `tools/ordago_betting.
 Not changed, stated as limits: the planner is a class-level dynamic program, a strong
 reference and not a proven optimum; the EQ rival is the maximin of a class-level model;
 values come from a continuation model fitted on 824 hands; the rules are a variant (a
-declined opening órdago pays 2 and the rest of the hand is played out); and no history
-ablation has been run yet, so the results speak about decisions in these situations, not
-about a specific Bayesian mechanism.
+declined opening órdago pays 2 and the rest of the hand is played out); and the history
+ablation covers one model. On the 229 history items of 1.2, Sonnet 5.5's balanced accuracy is
+56% with the true record, 50% with none and 42% with the record of another style
+(`results/ordago-ablation/`), so it does use the record. For the other models the results
+speak about decisions in these situations, not about a specific Bayesian mechanism.
 
 ---
 
