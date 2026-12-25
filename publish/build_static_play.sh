@@ -13,7 +13,8 @@ OUT="${1:-${PAGES_DIR:-$HOME/Github/alektebel.github.io}/mus/index.html}"
 
 PYTHONPATH=src python3 -c "from musbench.live.ui import INDEX_HTML; import sys; sys.stdout.write(INDEX_HTML)" \
   | sed "s|^const API = '';|const API = '${BACKEND}';|;
-         s|^const CARDS = '/cards/';|const CARDS = '/mus/cards/';|" \
+         s|^const CARDS = '/cards/';|const CARDS = '/mus/cards/';|;
+         s|url(/cards/|url(/mus/cards/|g" \
   > "$OUT"
 
 grep -q "^const API = '${BACKEND}';" "$OUT" || { echo "API rewrite failed" >&2; exit 1; }

@@ -198,10 +198,8 @@ nav.views a:hover{color:var(--color-accent-200)}
 .pc{position:relative;border-radius:calc(var(--radius-md) - 1px);overflow:hidden;background:#fbfbf7;box-shadow:0 4px 14px rgba(9,10,18,.5);flex:0 0 auto}
 .pc img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;user-select:none;-webkit-user-drag:none}
 .pc::after{content:"";position:absolute;inset:0;border:1px solid #d9cfb8;border-radius:inherit;pointer-events:none}
-.pc.back{background:linear-gradient(150deg,#2b2741,#423a6a 60%,#2b2741);display:flex;align-items:center;justify-content:center}
-.pc.back::before{content:"";position:absolute;inset:0;opacity:.5;background:repeating-linear-gradient(45deg,rgba(181,171,252,.16) 0 2px,transparent 2px 7px)}
-.pc.back::after{inset:3px;border:1px solid rgba(210,206,253,.35);border-radius:calc(var(--radius-md) - 3px)}
-.pc.back .dia{width:44%;aspect-ratio:1;border:1px solid rgba(210,206,253,.55);transform:rotate(45deg)}
+.pc.back{background:#fff url(/cards/card_back.svg) center/100% 100% no-repeat}
+.pc.back::after,.pc.back .dia{display:none}
 .deal{animation:rise .7s var(--ease) both}
 .flipin{animation:flip .45s var(--ease) both}
 
@@ -362,7 +360,7 @@ footer.foot a{color:var(--color-neutral-400)}
 @media (max-width:980px){
   .mesa-body{flex-direction:column}
 }
-@media (max-width:720px){
+@media (max-width:559px),(max-width:720px) and (min-height:501px){
   header.top{gap:var(--space-3);padding:13px 16px;flex-wrap:wrap;background:#000;border-bottom:1px solid var(--color-neutral-900)}
   nav.views{gap:var(--space-2);justify-content:space-between;flex-wrap:wrap;row-gap:6px;font-size:10px;letter-spacing:.08em;order:3;width:100%;margin-left:0}
   .status{margin-left:auto}
@@ -399,6 +397,181 @@ footer.foot a{color:var(--color-neutral-400)}
   .stake{align-items:flex-start}
   .board{padding-top:110px}
 }
+
+/* ── mesa: the table fits one screen, phones included ── */
+#mesa{padding-top:74px}
+.mesa-head{align-items:center;padding-top:0;padding-bottom:var(--space-3)}
+.side{display:flex;flex-direction:column;align-items:center;gap:6px}
+/* 40 piedras = 8 amarracos: one segment each */
+.tally{width:92px;height:4px;background:linear-gradient(var(--color-accent-400),var(--color-accent-400)) 0 0/calc(var(--p,0)*1%) 100% no-repeat,var(--color-neutral-900);
+  -webkit-mask:repeating-linear-gradient(90deg,#000 0 9.5px,transparent 9.5px 11.8px);mask:repeating-linear-gradient(90deg,#000 0 9.5px,transparent 9.5px 11.8px);transition:background-size .6s var(--ease)}
+.tally.them{background-image:linear-gradient(var(--color-neutral-400),var(--color-neutral-400))}
+.felt{padding:var(--space-3) clamp(13px,4vw,55px)}
+.grid{grid-template-rows:auto minmax(min-content,1fr) auto;min-height:0;gap:var(--space-2) var(--space-4)}
+.grid .oval{grid-area:1/1/-1/-1;z-index:-1;inset:calc(var(--rival-w,55px)*.9 + 20px) 3% calc(var(--my-w,89px)*.8 + 54px);border:1px solid #4a4275;
+  background:radial-gradient(ellipse at 50% 42%,#262042,#14111f 62%,#0c0a14);
+  box-shadow:0 0 0 7px #0d0b15,0 0 0 8px #2b2741,inset 0 0 60px rgba(0,0,0,.45);transition:border-color .4s,box-shadow .4s}
+.grid:has(.my-turn) .oval{border-color:var(--color-accent-500);box-shadow:0 0 0 7px #0d0b15,0 0 0 8px var(--color-accent-700),inset 0 0 60px rgba(0,0,0,.45)}
+.seat[data-area]{flex-direction:column;justify-self:center;gap:var(--space-2);padding:0}
+.seat .meta{display:contents}
+.seat .who{order:0}.seat .handrow{order:1}.seat .voice{order:2}
+.seat[data-area=top]{position:relative}
+.seat[data-area=top] .voice{position:absolute;left:calc(100% + 60px);bottom:0;width:220px;align-items:flex-start;text-align:left}
+.seat[data-area=top] .say{justify-content:flex-start;text-align:left}
+.handrow{position:relative}
+.avatar{background:#0d0b15}
+.who .role,.me .mywho .role{font-size:11px;letter-spacing:.06em;text-transform:none;color:var(--color-neutral-400)}
+/* the pile next to whoever is mano; out of flow so hands stay centred */
+.deckmark{position:absolute;left:calc(100% + 12px);bottom:8px;width:calc(var(--rival-w,55px)*.6);height:calc(var(--rival-w,55px)*.6*var(--card-ratio))}
+.deckmark span{background:url(/cards/card_back.svg) center/100% 100%;border-color:#d9cfb8;border-radius:4px}
+.deckmark span::before,.deckmark span::after{display:none}
+.deckmark .cap{font-size:11px;font-style:normal;letter-spacing:.04em;text-transform:none;bottom:-18px}
+.you{gap:var(--space-2);padding-top:0}
+.me .myrow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:var(--space-4);width:100%}
+.me .mywho{justify-self:end}
+.me .voice{min-height:0;align-items:flex-start;text-align:left;padding-left:54px}
+.me .say{justify-content:flex-start;text-align:left}
+.me .fxlayer{left:50%;top:-10px;transform:translate(-50%,-100%)}
+.err:empty,.myinfo:empty{display:none}
+.center{padding:var(--space-2)}
+.center .note a{color:var(--color-accent-200);text-decoration:underline;text-underline-offset:3px}
+.center .turn.mine{font-size:14px;font-weight:500;color:var(--color-bg);background:var(--color-accent-300);padding:4px 14px;border-radius:999px}
+.recap .jg{display:grid;grid-template-columns:repeat(4,auto);gap:var(--space-4);font-size:13px;letter-spacing:0;text-transform:none}
+.recap .jg b{display:block}
+.btns{position:sticky;bottom:0;z-index:4;padding:var(--space-1) 0;min-height:52px}
+.pill{background:#0d0b15;font-size:13px;letter-spacing:.04em;text-transform:none;height:44px}
+.pill.main{background:var(--color-accent-300);border-color:var(--color-accent-300);color:#14111f;font-weight:500}
+.pill.main:hover{background:var(--color-accent-200);color:#14111f}
+.linkbtn{font-size:12px;letter-spacing:.02em;text-transform:none;color:var(--color-neutral-500);min-height:44px;padding:6px 10px}
+@media (max-width:559px),(max-width:720px) and (min-height:501px){
+  header.top{padding:7px 16px 5px;row-gap:3px}
+  header.top .ghost{padding:0 11px;height:26px;font-size:11px;letter-spacing:.02em;text-transform:none}
+  nav.views{flex-wrap:nowrap;white-space:nowrap;letter-spacing:.04em;overflow-x:auto;scrollbar-width:none}
+  #mesa{padding-top:76px}
+  .mesa-head{padding:6px 16px;justify-content:center}
+  .mesa-head .eyebrow,.lineup{display:none}
+  .score{align-items:center}
+  .score .k{font-size:12px;letter-spacing:.02em;text-transform:none}
+  .score .meta{font-size:12px;letter-spacing:0;margin-left:0}
+  .score{gap:8px;flex-wrap:nowrap}
+  .score .dash,.vdots:empty{display:none}
+  .vdots{margin:0}
+  .score .meta{white-space:nowrap}
+  .side{gap:4px}
+  .felt{padding:var(--space-2) 10px 0}
+  .grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto minmax(min-content,1fr) auto;gap:6px 8px}
+  .grid .oval{inset:calc(var(--rival-w,42px)*1.5) 8px calc(var(--my-w,72px)*.8 + 62px);border-radius:120px}
+  .seat[data-area]{width:100%}
+  .seat[data-area=top]{flex-direction:row;justify-content:center;gap:var(--space-3)}
+  .seat[data-area=top] .voice{position:absolute;left:0;right:0;width:auto;max-width:none;top:calc(100% + 1px);bottom:auto;min-height:0;z-index:2;align-items:center}
+  .seat[data-area=top] .say{justify-content:center;text-align:center}
+  .seat[data-area=top] .call{display:none}
+  .seat[data-area=top] .say{width:auto}
+  .seat[data-area=top] .say .line{max-width:280px;padding:4px 12px;border-radius:13px;background:#2b2741;box-shadow:0 6px 18px rgba(0,0,0,.5)}
+  .mycard.sel{transform:translateY(-9px)}
+  .tfx .sub{letter-spacing:.08em}
+  .seat[data-area=left],.seat[data-area=right]{margin-top:20px;gap:5px}
+  .seat .voice{gap:0;min-height:38px}
+  .say .line{font-size:13px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .who{max-width:100%}
+  .who .name{font-size:13px;max-width:124px}
+  .who .role{max-width:124px;font-size:11px;letter-spacing:0}
+  .avatar{width:28px;height:28px}
+  /* no room for the pile: mano becomes a tag on the hand */
+  .deckmark{left:auto;right:-8px;bottom:-7px;width:auto;height:auto;filter:none;z-index:2}
+  .deckmark span{display:none}
+  .deckmark .cap{position:static;display:block;transform:none;background:var(--color-accent-300);color:#14111f;font-weight:500;padding:1px 8px;border-radius:999px}
+  .center{gap:4px;padding:0}
+  .center .ph{display:none}
+  .center .recap .ph{display:block}
+  .center .note{font-size:12px;line-height:1.4}
+  .cta{padding:12px 30px}
+  .nick{padding-bottom:4px}
+  .recap .jg{gap:var(--space-3)}
+  .you{gap:5px}
+  .me .myrow{grid-template-columns:auto minmax(0,1fr);gap:6px var(--space-3)}
+  .me .mywho{justify-self:start;gap:var(--space-2)}
+  .me .mywho .avatar{width:30px;height:30px}
+  .me .handrow{grid-column:1/-1;grid-row:2;justify-self:center}
+  .me .voice{grid-column:2;grid-row:1;padding:0;max-width:none;align-items:flex-end;text-align:right}
+  .me .call{display:none}
+  .btns{min-height:58px;gap:6px;width:calc(100% + 8px);padding:7px 0;background:linear-gradient(transparent,#000 10px)}
+  .btns .pill{flex:1 1 auto;padding:0 6px;letter-spacing:0;font-size:13px}
+  /* "por defecto" sits by your name, so the choices keep one full row */
+  #dflt .linkbtn{margin:-8px 0;padding:6px 0 6px 16px}
+  .voice:has(#dflt:not(:empty)) .say{display:none}
+  .grid:has(.cta) .oval{inset-block-end:14px}
+}
+/* before sitting down and once the game is over there is no hand to play: free the room */
+@media (max-width:720px),(max-height:760px){ .grid:has(.cta) .you{display:none} }
+@media (max-width:559px) and (max-height:720px),(max-width:720px) and (min-height:501px) and (max-height:720px){
+  .mesa-head{padding:3px 16px 5px}
+  .score .v{font-size:22px}
+  .grid{gap:3px 8px}
+  .grid .oval{inset-block-end:calc(var(--my-w,72px)*.8 + 60px)}
+  .seat[data-area=left],.seat[data-area=right]{margin-top:16px;gap:3px}
+  .seat .voice{min-height:33px}
+  .center{gap:2px}
+  .center .ln{font-size:28px}
+  .center .bet:empty,.center .turn:empty{display:none}
+  .recap{gap:2px}
+  .recap .gain{font-size:24px;line-height:1.3}
+  .recap .jg{line-height:1.35}
+  .you{gap:2px}
+}
+@media (min-width:721px),(min-width:560px) and (max-height:500px){
+  .me:not(.is-mano) .voice{padding-left:0}
+  .seat[data-area=right] .deckmark{left:auto;right:calc(100% + 16px)}
+}
+@media (min-width:721px) and (max-width:980px),(min-width:560px) and (max-width:980px) and (max-height:500px){
+  nav.views{gap:var(--space-4);letter-spacing:.1em;white-space:nowrap}
+}
+/* phone on its side */
+@media (min-width:560px) and (max-height:500px){
+  header.top{padding-top:8px;padding-bottom:4px}
+  #mesa{padding-top:38px}
+  .mesa-head{padding-bottom:4px}
+  .mesa-head .eyebrow,.lineup{display:none}
+  header.top .ghost{padding:3px 10px;letter-spacing:.02em;text-transform:none}
+  .score .v{font-size:20px}
+  .felt{padding-top:6px;padding-bottom:0}
+  .grid{gap:2px var(--space-3)}
+  .grid .oval{inset:30px 3% 84px}
+  .seat[data-area]{gap:3px}
+  .seat[data-area=top]{flex-direction:row}
+  .seat[data-area=top] .voice{left:50%;top:calc(100% + 2px);bottom:auto;transform:translateX(-50%);width:max-content;max-width:330px;z-index:2}
+  .seat[data-area=top] .say{min-height:0}
+  .seat[data-area=top] .say .line{padding:3px 12px;border-radius:13px;background:#2b2741;box-shadow:0 6px 18px rgba(0,0,0,.5)}
+  .seat .call,.me .call{display:none}
+  .say .line{font-size:12px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .cta{padding:8px 26px}
+  .nick{padding-bottom:4px}.nick input{font-size:20px;padding:2px 0}
+  .center .note{font-size:12px;line-height:1.35;max-width:52ch;padding-top:6px}
+  .recap{gap:0}.recap .ph{display:none}
+  .recap .gain{font-size:22px;line-height:1.3}
+  .recap .jg{line-height:1.3;font-size:12px}
+  .seat[data-area=left],.seat[data-area=right]{grid-row:1/3;align-self:center}
+  .seat .voice{min-height:0}
+  .center{padding:0;gap:0}
+  .center .ph{display:none}
+  .center .ln{font-size:24px}
+  .center .turn.mine{padding:1px 12px}
+  .you{gap:0}
+  .btns{min-height:50px;padding:3px 0}
+}
+@media (min-width:560px) and (max-width:760px) and (max-height:500px){
+  header.top{gap:var(--space-3);padding-left:16px;padding-right:16px}
+  .status{font-size:0;gap:0}
+  nav.views{gap:var(--space-3);font-size:10px;letter-spacing:.04em}
+  .mesa-head{padding-left:16px;padding-right:16px}
+  .felt{padding-left:8px;padding-right:8px}
+  .grid{column-gap:6px}
+  .who .name{font-size:12px;max-width:112px}
+  .who .role{max-width:112px;letter-spacing:0}
+  .avatar{width:26px;height:26px}
+  .me .myrow{gap:var(--space-2)}
+  .btns .pill{height:40px;padding:0 13px}
+}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
 }
@@ -427,18 +600,18 @@ footer.foot a{color:var(--color-neutral-400)}
     <div class="lineup" id="lineup"></div>
     <div class="score" aria-live="polite">
       <span class="k">Nosotros</span><span class="vdots" id="vus"></span>
-      <span class="v" id="sus">0</span>
+      <span class="side"><span class="v" id="sus">0</span><i class="tally" id="tus" aria-hidden="true"></i></span>
       <span class="dash">—</span>
-      <span class="v" id="sthem">0</span>
+      <span class="side"><span class="v" id="sthem">0</span><i class="tally them" id="tthem" aria-hidden="true"></i></span>
       <span class="vdots" id="vthem"></span><span class="k">Ellos</span>
       <span class="meta">a 40</span>
     </div>
   </div>
   <div class="mesa-body">
     <div class="felt" id="felt">
-      <div class="oval"></div>
       <div id="tfxlayer"></div>
       <div class="grid">
+        <div class="oval"></div>
         <div class="seat" data-area="left" id="seat-left"></div>
         <div class="seat" data-area="top" id="seat-top"></div>
         <div class="seat" data-area="right" id="seat-right"></div>
@@ -453,10 +626,11 @@ footer.foot a{color:var(--color-neutral-400)}
               <div class="myhand" id="myhand"><div class="fxlayer" id="myfx"></div></div>
               <div class="deckmark" id="mydeck" title="Mano" aria-hidden="true"><span></span><span></span><span></span><i class="cap">mano</i></div>
             </div>
-          </div>
-          <div class="voice">
+            <div class="voice">
             <div class="say" id="mysay"></div>
             <div class="call" id="mycall" aria-live="polite"></div>
+              <div id="dflt"></div>
+            </div>
           </div>
           <div class="myinfo" id="myinfo"></div>
           <div class="err" id="err" role="alert"></div>
@@ -772,8 +946,12 @@ let selected = new Set();
 let recap = null;          // {hand, until, data}
 let lastRevealHand = null;
 
-function rivalCardW(){ return innerWidth < 720 ? 42 : innerWidth < 1100 ? 52 : 55; }
-function myCardW(){ return innerWidth < 420 ? 72 : innerWidth < 720 ? 80 : 89; }
+/* sized by height too, so the whole table fits one screen */
+const clampPx = (lo, v, hi) => Math.round(Math.max(lo, Math.min(hi, v)));
+/* same split as the CSS: upright phone vs. everything else (phones on their side included) */
+const PHONE = matchMedia('(max-width:559px),(max-width:720px) and (min-height:501px)');
+function rivalCardW(){ return PHONE.matches ? clampPx(34, innerHeight * .055, 46) : clampPx(innerHeight <= 500 ? 32 : 44, innerHeight * .066, 66); }
+function myCardW(){ return PHONE.matches ? clampPx(54, Math.min((innerWidth - 56) / 4, innerHeight * .104), 96) : clampPx(innerHeight <= 500 ? 50 : 64, Math.min(innerHeight * .105, innerWidth * .1), 112); }
 function syncCardVars(){
   const felt = $('felt'); if(!felt) return;
   felt.style.setProperty('--rival-w', rivalCardW() + 'px');
@@ -812,7 +990,7 @@ function renderSeat(area){
       E.name.textContent = label;
       E.name.style.color = f.color || 'var(--color-neutral-500)';
       E.name.title = key || '';
-      E.role.textContent = [area === 'top' ? 'compañero' : 'rival', f.lab, 'por sentarse'].filter(Boolean).join(' · ');
+      E.role.textContent = [area === 'top' ? 'compañero' : 'rival', f.lab].filter(Boolean).join(' · ');
       E.hand.querySelectorAll('.slot').forEach(n => n.remove());
       for(let i = 0; i < 4; i++){ const sl = el('div','slot'); sl.appendChild(cardNode(null, rivalCardW())); E.hand.appendChild(sl); }
       E.hand.style.opacity = .35; }
@@ -836,7 +1014,7 @@ function renderSeat(area){
     E.name.textContent = name; E.name.style.color = f.color; E.name.title = (s.model || key || '') + (offline ? ' (offline)' : '');
   }
   const decl = s.declared === true ? (S.lance ? 'con ' + S.lance.toLowerCase() : 'tengo') : s.declared === false ? (S.lance ? 'sin ' + S.lance.toLowerCase() : 'no tengo') : '';
-  E.role.textContent = [partner ? 'compañero' : 'rival', f.lab, offline ? 'offline' : '', isMano ? 'mano' : '', s.folded ? 'fuera' : '', decl].filter(Boolean).join(' · ');
+  E.role.textContent = [partner ? 'compañero' : 'rival', f.lab, offline ? 'offline' : '', s.folded ? 'fuera' : '', decl].filter(Boolean).join(' · ');
   // cards sit to the right of the player (left of the right-side seat via row-reverse)
   let cards = null, mode = 'back';
   const rv = recapShowing() ? recap.data : null;
@@ -893,13 +1071,14 @@ function renderMe(){
   const f = family(meKey);
   const isMano = !!(S && S.mano === mySeat());
   E.root.classList.toggle('is-mano', isMano);
+  E.root.classList.toggle('my-turn', legal.length > 0);
   if(E.deck) E.deck.setAttribute('aria-hidden', isMano ? 'false' : 'true');
   const head = meName + '|' + (f.icon ? '1' : '0') + '|' + isMano;
   if(E.head !== head){ E.head = head;
     paintAvatar(E.avatar, meName, f.icon ? f : {color:'var(--color-accent-200)', icon:'', mono:false, lab:''});
     E.name.textContent = meName; E.name.style.color = f.color || 'var(--color-accent-200)';
   }
-  E.role.textContent = ['tú', isMano ? 'mano' : '', hand.length ? paresOf(hand) : '',
+  E.role.textContent = [hand.length ? paresOf(hand) : '',
     hand.length ? ((sumOf(hand) >= 31 ? 'juego ' : 'punto ') + sumOf(hand)) : ''].filter(Boolean).join(' · ');
   $('myinfo').textContent = '';
   $('err').textContent = S && S.you && S.you.error ? 'Acción rechazada: ' + S.you.error : '';
@@ -915,16 +1094,16 @@ function toggleCard(w){
 const LABELS = {mus:'Mus', no:'No hay mus', ordago:'Órdago', perete:'¡Perete!', tengo:'Tengo', 'no-tengo':'No tengo', paso:'Paso',
   envido:'Envido · 2', 'y-yo':'Y yo · +2', reenvido:'Reenvido · ×2', quiero:'Quiero', 'no-quiero':'No quiero'};
 const SOFT = new Set(['paso','no-quiero','no-tengo']);
-const ORDER = ['perete','mus','no','tengo','no-tengo','paso','envido','y-yo','reenvido','quiero','no-quiero','ordago'];
+const ORDER = ['perete','mus','no','tengo','no-tengo','paso','envido','quiero','no-quiero','y-yo','reenvido','ordago'];
 let btnSig = null, armTimer = null;
 function renderButtons(legal){
   const sig = legal.join(',') + '|' + selected.size + '|' + (S && S.lance);
   if(sig === btnSig) return; btnSig = sig;
-  const box = $('btns'); box.replaceChildren();
+  const box = $('btns'); box.replaceChildren(); $('dflt').replaceChildren();
   if(!legal.length) return;
   if(legal.includes('discard')){
     const n = selected.size;
-    const b = el('button', 'pill' + (n ? '' : ' soft'), n ? 'Descartar ' + n : 'Elige qué tirar'); b.disabled = !n;
+    const b = el('button', 'pill' + (n ? ' main' : ' soft'), n ? 'Descartar ' + n : 'Elige qué tirar'); b.disabled = !n;
     b.onclick = () => act({action:'discard', cards:[...selected]});
     const all = el('button', 'pill soft', 'Las cuatro'); all.onclick = () => act({action:'discard', cards:S.you.hand.slice()});
     box.append(b, all);
@@ -934,10 +1113,10 @@ function renderButtons(legal){
     shown = shown.filter(a => a !== 'tengo' && a !== 'no-tengo');
     if(!shown.length) return;
     shown.sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)).forEach(a => {
-      const b = el('button', 'pill' + (a === 'ordago' || a === 'perete' ? ' hot' : SOFT.has(a) ? ' soft' : ''), esc(LABELS[a] || a));
+      const b = el('button', 'pill' + (a === 'ordago' || a === 'perete' ? ' hot' : a === 'quiero' ? ' main' : SOFT.has(a) ? ' soft' : ''), esc(LABELS[a] || a));
       b.onclick = () => {
         if(a === 'ordago' && !b.classList.contains('arm')){
-          b.classList.add('arm'); b.textContent = '¿Órdago? Confirma';
+          b.classList.add('arm'); b.textContent = '¿Seguro?';
           clearTimeout(armTimer); armTimer = setTimeout(() => { b.classList.remove('arm'); b.textContent = LABELS.ordago; }, 3000);
           return;
         }
@@ -947,7 +1126,7 @@ function renderButtons(legal){
     });
   }
   const d = el('button', 'linkbtn', 'por defecto'); d.title = 'Juega la acción legal por defecto';
-  d.onclick = () => act({action:'__default__'}); box.appendChild(d);
+  d.onclick = () => act({action:'__default__'}); (PHONE.matches ? $('dflt') : box).appendChild(d);
 }
 function declTruth(){
   if(!S || S.phase !== 'DECLARE' || !S.lance || !S.you) return null;
@@ -958,7 +1137,7 @@ function declTruth(){
   return null;
 }
 function act(obj){
-  btnSig = null; $('btns').querySelectorAll('button').forEach(b => b.disabled = true);
+  btnSig = null; document.querySelectorAll('#btns button, #dflt button').forEach(b => b.disabled = true);
   post('/api/action', obj).then(d => { if(!d.ok){ flash(d.error || 'error'); btnSig = null; if(S) renderMe(); } });
 }
 function flash(t){ $('err').textContent = t; setTimeout(() => { if($('err').textContent === t) $('err').textContent = ''; }, 4500); }
@@ -966,6 +1145,8 @@ function flash(t){ $('err').textContent = t; setTimeout(() => { if($('err').text
 const PHASES = {MUS_REQUEST:'Mus', MUS_DRAW:'Descarte', DECLARE:'Declaración', ENVITE:'Lance', ORDAGO_RESPONSE:'Órdago', DONE:'Recuento'};
 function recapShowing(){ return recap && Date.now() < recap.until; }
 let centerSig = null;
+const BOARD_WHY = {'the person barely played':'hacen falta al menos 5 jugadas tuyas, y no más turnos agotados que jugados',
+  'a rival without LLM':'un rival jugaba sin modelo', 'no winner':'no hubo ganador'};
 function renderCenter(){
   const C = $('center');
   if(!S){
@@ -992,7 +1173,9 @@ function renderCenter(){
     C.appendChild(el('div', 'ph', 'Fin de la partida'));
     C.appendChild(el('div', 'ln', esc(va + ' – ' + vb)));
     const b = el('button', 'cta', 'Otros rivales'); b.onclick = startGame;
-    C.append(b, el('div', 'note', esc(msg + ' Nueva mesa, otros modelos.')));
+    const bd = S.board;
+    C.append(b, el('div', 'note', esc(msg) + (bd ? ' ' + esc(bd.counts ? 'Cuenta en la clasificación.' : 'No cuenta en la clasificación: ' + (BOARD_WHY[bd.why] || 'no cumple las reglas') + '.') : '') +
+      (S.status === 'finished' ? ' <a href="#clasificacion">Ver clasificación</a>' : '')));
     return;
   }
   if(recapShowing()){
@@ -1001,8 +1184,8 @@ function renderCenter(){
     const gu = myTeam() === 0 ? r.gain.a : r.gain.b, gt = myTeam() === 0 ? r.gain.b : r.gain.a;
     C.innerHTML = '<div class="recap"><div class="ph">Mano ' + r.hand + ' · recuento</div>' +
       '<div class="gain">+' + gu + ' <span class="muted" style="font-size:18px">nosotros</span> · +' + gt + ' <span class="muted" style="font-size:18px">ellos</span></div>' +
-      '<div class="jg">' + (r.jugadas || []).map(j => j.name + ' <b class="' + (j.winner === myTeam() ? 'us' : '') + '">' +
-        (j.winner == null ? '—' : teamWord(j.winner)) + '</b>').join('') + '</div></div>';
+      '<div class="jg">' + (r.jugadas || []).map(j => '<span>' + esc(j.name) + ' <b class="' + (j.winner === myTeam() ? 'us' : '') + '">' +
+        (j.winner == null ? '—' : teamWord(j.winner)) + '</b></span>').join('') + '</div></div>';
     return;
   }
   const ph = PHASES[S.phase] || '';
@@ -1024,7 +1207,7 @@ function renderCenter(){
   const lnChanged = !centerSig || centerSig.split('|')[1] !== ln;
   centerSig = sig;
   C.innerHTML = '<div class="ph">' + esc(ph) + '</div><div class="ln"' + (lnChanged ? ' style="animation:rise .5s var(--ease) both"' : '') + '>' + esc(ln) + '</div>' +
-    '<div class="bet">' + esc(bet) + '</div><div class="turn">' + esc(turn) + '</div>' +
+    '<div class="bet">' + esc(bet) + '</div><div class="turn' + (myTurn ? ' mine' : '') + '">' + esc(turn) + '</div>' +
     (caught.length ? '<div class="chips">' + caught.map(c => '<span class="chip" title="' + esc(c.gesture) + '">' + esc(c.meaning) + '</span>').join('') + '</div>' : '');
 }
 
@@ -1036,6 +1219,8 @@ function renderScore(){
   [['sus', us[0], 0], ['sthem', th[0], 1]].forEach(([id, v, i]) => {
     const e = $(id); if(e.textContent !== String(v)){ e.textContent = v; if(v > lastPts[i]){ e.classList.add('bump'); setTimeout(() => e.classList.remove('bump'), 900); } lastPts[i] = v; }
   });
+  $('tus').style.setProperty('--p', Math.min(100, us[0] / 40 * 100));
+  $('tthem').style.setProperty('--p', Math.min(100, th[0] / 40 * 100));
   const dots = n => '<i></i>'.repeat(Math.min(n, 6));
   if($('vus').dataset.n !== String(us[1])){ $('vus').dataset.n = us[1]; $('vus').innerHTML = dots(us[1]); }
   if($('vthem').dataset.n !== String(th[1])){ $('vthem').dataset.n = th[1]; $('vthem').innerHTML = dots(th[1]); }
@@ -1290,7 +1475,7 @@ function render(){
 }
 function renderMeEmpty(){
   const E = seatEls.me;
-  E.root.classList.remove('is-mano');
+  E.root.classList.remove('is-mano', 'my-turn');
   if(E.deck) E.deck.setAttribute('aria-hidden', 'true');
   paintAvatar(E.avatar, NICK || 'tú', {color:'var(--color-neutral-500)', icon:'', mono:false, lab:''});
   if(E.name){ E.name.textContent = NICK || 'tú'; E.name.style.color = 'var(--color-neutral-500)'; }
@@ -1298,7 +1483,7 @@ function renderMeEmpty(){
   setTimer(E.avatar, null);
   if(E.hand.querySelector('.mycard')) return;
   for(let i = 0; i < 4; i++){ const w = el('div', 'mycard'); w.appendChild(cardNode(null, myCardW())); w.style.opacity = .3; E.hand.appendChild(w); }
-  $('myinfo').textContent = ''; $('btns').replaceChildren(); btnSig = null;
+  $('myinfo').textContent = ''; $('btns').replaceChildren(); $('dflt').replaceChildren(); btnSig = null;
 }
 
 function applySnapshot(d){
@@ -1361,7 +1546,7 @@ function startGame(){
 }
 $('newvaca').onclick = startGame;
 let rsz = null;
-addEventListener('resize', () => { clearTimeout(rsz); rsz = setTimeout(() => { Object.values(seatEls).forEach(E => E.sig = null); seatEls.me.hand.querySelectorAll('.mycard').forEach(n => n.remove()); render(); }, 200); });
+addEventListener('resize', () => { clearTimeout(rsz); rsz = setTimeout(() => { Object.values(seatEls).forEach(E => E.sig = null); seatEls.me.hand.querySelectorAll('.mycard').forEach(n => n.remove()); btnSig = null; render(); }, 200); });
 
 /* ── results bookkeeping (this browser) ── */
 function recordResult(){
@@ -1486,11 +1671,10 @@ function loadBench(){
   return viaApi.catch(() => fetch(BENCH_URL, {cache:'no-store'}).then(r => r.json()))
     .then(d => { bench = d; return d; }).catch(() => null);
 }
-let people = null, peopleTried = false;
+/* the server adds each finished game; the published copy covers it being down */
 function loadPeople(){
-  if(peopleTried) return Promise.resolve(people); peopleTried = true;
-  return fetch(PEOPLE_URL, {cache:'no-store'}).then(r => r.ok ? r.json() : null)
-    .then(d => { people = d; return d; }).catch(() => null);
+  const get = u => fetch(u, {cache:'no-store'}).then(r => r.ok ? r.json() : Promise.reject());
+  return get(API + '/api/people').catch(() => get(PEOPLE_URL)).catch(() => null);
 }
 function tableHTML(title, rows, emptyMsg){
   let h = '<div class="hd"><span></span><span>' + esc(title) + '</span><span>G</span><span>P</span><span>±</span></div>';

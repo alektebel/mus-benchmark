@@ -44,6 +44,7 @@ from musbench.agents.core import _make_agent, _default_legal, SeatBase
 from musbench.agents.baselines import HeuristicPolicy
 from musbench.mus.senas import SENAS, is_valid_sena, sena_truthful
 import musbench.observe.trace_store as trace_store
+from musbench.live import people
 import musbench.observe.signal_bus as signal_bus
 from musbench.observe.signal_bus import SignalBus
 from musbench.observe.signal_manager import (SignalManager, partner_of, silent_policy,
@@ -700,6 +701,7 @@ class LiveGame:
         finally:
             # one trace per game, however it ended (disk always; Dynamo when set)
             trace_store.persist_game(self)
+            people.record(self)      # the public board, when the game counts
 
     def _run_match(self):
         if self.vaca_limit:
@@ -993,6 +995,9 @@ class LiveGame:
                         "declined_by": sorted(engine.ordago_declined_by)}
                        if engine.phase == Phase.ORDAGO_RESPONSE else None),
             "you": None,
+            # once over: does it count on the public people board
+            "board": (people.verdict(self)
+                      if self.match_status == "finished" and self.human_agents else None),
             "reveal": self.reveal,
             "history": self.history[-20:],
             "config": {"seats": self.specs,
@@ -1170,6 +1175,11 @@ class LiveHTTP(BaseHTTPRequestHandler):
                 self._json({"error": f"snapshot failed: {e}"}, 500)
         elif parsed.path == "/api/results":
             self._json(aggregate_results(RESULTS_DIR))
+        elif parsed.path == "/api/people":
+            try:
+                self._json(people.board())
+            except Exception as e:  # noqa: BLE001 -- the page has a published copy
+                self._json({"error": f"people board: {e}"}, 503)
         elif parsed.path == "/api/status":
             self._json(_status_payload())
         elif parsed.path == "/healthz":
