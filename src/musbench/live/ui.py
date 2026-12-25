@@ -833,7 +833,8 @@ const DEFAULT_SEATS = ['human', 'qdiv:unlimited:qwen/qwen4-35b', 'qdiv:unlimited
 const OFFLINE_RE = /^(heuristic|random|offline)$/i;
 let LAST_LINEUP = null;
 function family(name){ const n = String(name || ''); for(const f of FAMILIES) if(f[0].test(n)) return {lab:f[1], color:f[2], icon:f[3] ? ICONS[f[3]] || '' : '', mono:f[3] === 'openai'}; return {lab:'', color:'var(--color-text)', icon:'', mono:false}; }
-const cleanModel = m => String(m || '').replace(/^[a-z]+:/i, '');
+/* 'qdiv:unlimited:qwen/qwen4-35b' -> 'qwen4-35b': same short name the people board uses */
+const cleanModel = m => String(m || '').replace(/@.*$/, '').replace(/^.*[:\/]/, '');
 function rememberLineup(cfg){
   if(!cfg) return;
   const src = cfg.lineup || cfg.seats;
@@ -1694,7 +1695,7 @@ function renderBoards(){
   if(games.length){
     const w = games.filter(g => g.won).length;
     you.push({name:(NICK || 'tú') + ' · total', w, l:games.length - w, color:'var(--color-accent-200)', bar:'var(--color-accent-400)', icon:''});
-    games.forEach(g => (g.rivals || []).forEach(m => { const a = per[m] = per[m] || {w:0, l:0}; if(g.won) a.w++; else a.l++; }));
+    games.forEach(g => (g.rivals || []).map(cleanModel).forEach(m => { const a = per[m] = per[m] || {w:0, l:0}; if(g.won) a.w++; else a.l++; }));
     Object.entries(per).sort((a, b) => (b[1].w - b[1].l) - (a[1].w - a[1].l)).forEach(([m, a]) => {
       const f = family(m); you.push({name:'contra ' + m, w:a.w, l:a.l, color:f.color, bar:f.color, icon:iconImg(m, 18)});
     });
