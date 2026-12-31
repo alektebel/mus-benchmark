@@ -10,7 +10,7 @@
 \usepackage{fancyhdr}
 \definecolor{linkblue}{HTML}{1F5FAD}
 \usepackage[colorlinks=true,linkcolor=linkblue,citecolor=linkblue,urlcolor=linkblue]{hyperref}
-\hypersetup{pdftitle={Órdago: An Exactly Graded Benchmark of Bayesian Updating in All-in Decisions of the Card Game Mus},pdfauthor={Diego Rodriguez}}
+\hypersetup{pdftitle={Órdago: A Benchmark with Computed Answers for Bayesian Updating in All-in Decisions of the Card Game Mus},pdfauthor={Diego Rodriguez}}
 \setlist{itemsep=1pt,topsep=3pt,leftmargin=*}
 \titleformat{\section}{\large\bfseries}{\thesection}{0.6em}{}
 \titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.6em}{}
@@ -30,8 +30,8 @@
 
 \twocolumn[{%
 \begin{center}
-{\LARGE\bfseries Órdago: An Exactly Graded Benchmark of Bayesian Updating\\[2pt]
-in All-in Decisions of the Card Game Mus\par}
+{\LARGE\bfseries Órdago: A Benchmark with Computed Answers for Bayesian\\[2pt]
+Updating in All-in Decisions of the Card Game Mus\par}
 \vspace{10pt}
 {\large Diego Rodriguez}\\[6pt]
 {\small Dataset: \url{https://huggingface.co/datasets/kabesaml/mus-benchmark-dataset}\quad
@@ -41,22 +41,23 @@ Code: \url{https://github.com/alektebel/mus-benchmark}}
 \begin{center}
 \begin{minipage}{0.86\textwidth}
 \small\noindent\textbf{Abstract.}\ Does a language model use evidence about how a specific rival bets, or only its
-own cards? Órdago answers this with two-option decisions from the Spanish card
+own cards? Órdago asks this with two-option decisions from the Spanish card
 game mus: accept or decline an all-in bet (\emph{órdago}), or throw one or pass.
 Every item has a computed answer, the probability of winning the match under each
 option, estimated by simulation against scripted players whose rules the grader
 knows and the model can only infer from a twelve-hand betting record. No judge
-model and no hand labels are involved. A static set of 645 items (v1, version 1.3) gives four
-scores: skill, reading the rival, adaptation, and lookahead to the rest of the
-hand. A seeded environment of 900 decisions (v2) pits the model against rivals
-that learn from its answers. In provisional results for fourteen model configurations, none clearly beats
-a reader that computes the odds from its own cards and ignores the rivals.
-The best models do read the rivals: where the record changes the answer, six score
-59--78\% in balanced accuracy (never accepting scores 50\%); two are at 53--54\% and
-five are below 50\%. The main error is elsewhere. They decline
-órdagos they should accept, and at match point they apply rules of thumb about
+model and no hand labels are involved. The static set (v1, version 1.3) has 645 items: those of
+800 whose answer survives four re-checks of the estimate and its assumptions. A seeded environment of 900
+decisions (v2) pits the model against rivals that learn from its answers. In provisional results for
+fourteen model configurations, none clearly beats a reader that computes the odds from its own cards and
+ignores the rivals, although on v2 one does under the scoring we used before an external review.
+Most models do use the record: on 62 pairs of items that differ only in the record and have opposite
+answers, where ignoring it scores exactly 50\%, ten of thirteen score above that (58--73\%).
+They do not turn it into good decisions. Most, the strongest included, decline
+órdagos they should accept, four lean the other way, and at match point several apply rules of thumb about
 the score instead of counting the rest of the hand. Against learning rivals, a
-high accept rate is itself read and punished. Every score leaves room to improve.
+high accept rate is itself read and punished, and six models play better late in a session than early,
+beyond what the change in the rival explains.
 Data, code and the raw answers of every reported run are public.
 \end{minipage}
 \end{center}
@@ -82,12 +83,13 @@ still to be played.
 
 Our contributions are:
 \begin{enumerate}
-\item \textbf{Exact grading.} Every answer is the probability of winning the match,
-  computed by simulation over hidden deals weighted by the observed bets
-  (Section~\ref{sec:truth}). No judge model is used.
-\item \textbf{Separable scores with named anchors.} Four v1 scores and two v2
-  numbers, each scaled between a named reference player (0) and a perfect one (1),
-  so a model's weak spot can be located.
+\item \textbf{Computed answers.} Every answer is the probability of winning the match,
+  estimated by simulation over hidden deals weighted by the observed bets, under a stated model of the
+  players and of the rest of the match (Section~\ref{sec:truth}). No judge model is used.
+\item \textbf{Scores with named anchors.} Each score is scaled between a named reference player (0) and a
+  perfect one (1). They are not all independent, and we say which ones measure the same thing.
+\item \textbf{A test of reading the rival.} Pairs of items that differ only in the betting record and have
+  opposite answers, so a player that ignores the record gets exactly 50\%.
 \item \textbf{An adaptive environment.} In v2, the rival learns from the model's
   answers, so a model is graded on what its own style teaches the rival
   (Section~\ref{sec:v2}).
@@ -211,26 +213,25 @@ cards and opposite answers. All are quiero / no quiero except throw (órdago / p
 Items are spread over six scores: 0--0 (139), 30--10 (150), 25--35 (125),
 35--25 (175), 36--36 (201) and the 20--39 control (10). Grande has 383 items and
 Chica 417. The optimal answers are quiero 346, no quiero 293, órdago 85 and paso 76.
-In 229 items the cards-only reader (below) gets the answer wrong, so reading the
-record is required; in 118 the rest of the hand changes the answer.
+In 229 items the cards-only reader (below) gets the answer wrong; in 118 the rest of the hand changes the answer.
 The generator runs 320 seeded jobs over the blocks and score configurations; the
 \texttt{full} split has 2{,}024 items, from which \texttt{eval600} is drawn with
 balanced answers and enriched for misleading items, and \texttt{eval800} adds 200
 adaptation items. Version 1.3 scores \texttt{eval645}: \texttt{eval800} without the 155 items whose answer
 changes when the rest of the hand is played with bets or pays more or fewer piedras (Section~\ref{sec:defense}).
 In the order of Table~\ref{tab:comp} it has 133, 81, 74, 57, 140, 124, 26 and 10 items;
-193 need the record and 59 the rest of the hand. A held-out split built from a secret salt is never published and
+the cards alone fail on 193, and 59 need the rest of the hand. A held-out split built from a secret salt is never published and
 serves to detect training on the public items.
 
-\subsection{Exact ground truth}\label{sec:truth}
+\subsection{How the answers are computed}\label{sec:truth}
 
 For each item we sample thousands of deals of the hidden cards consistent with what
 the model sees, weighted by the probability that each player would have bet as
 recorded with those cards. In each deal we play out the lance and the rest of the
 hand and record who wins the match, which gives $V(\text{quiero})$ and
 $V(\text{no quiero})$ (or $V(\text{órdago})$ and $V(\text{paso})$). An item is kept
-only if a Bayesian reader, with the same information as the model, reaches the
-optimal answer with margin (Figure~\ref{fig:pipeline}). The reader used for that selection was later
+only if a Bayesian reader, which sees the same record and also knows
+that players act on their hand class, reaches the optimal answer with margin (Figure~\ref{fig:pipeline}). The reader used for that selection was later
 corrected (Section~\ref{sec:revision}); the one described here is the corrected one.
 
 Precisely: each player acts with a fixed probability for each of three hand classes
@@ -239,7 +240,7 @@ and doses). The truth weights the deals with the players' actual probabilities. 
 Bayesian reader knows this structure but not the probabilities: it puts a uniform
 prior on each class's probability, reads hands without a showdown through their
 likelihood, averages over ``no change'' and ``one change of style at any hand'', and
-plugs its posterior means into the same computation, which is its exact Bayes
+plugs its posterior means into the same computation, which is its Bayes
 decision because every probability enters the weights linearly. Regret is measured
 with the true values.
 
@@ -248,10 +249,10 @@ with the true values.
 \caption{How an answer is computed.}\label{fig:pipeline}
 \end{figure*}
 
-\subsection{Reference players and the four scores}
+\subsection{Reference players and scores}
 
 Each reference plays with less information than the Bayesian reader:
-\textbf{cards} computes the exact odds from its own hand and the score but treats
+\textbf{cards} computes the odds from its own hand and the score but treats
 the bets as random; \textbf{naive} reads the record at face value (raw frequencies,
 hidden hands ignored, no notice of style changes); \textbf{static} is a Bayesian
 reader that ignores the score and style changes; \textbf{myopic} knows the bots but
@@ -263,13 +264,19 @@ $1 - \sum r_\text{model} / \sum r_\text{ref}$ over its items:
 \begin{tabular}{@{}lll@{}}\toprule
 Score & Reference at 0 & Items\\\midrule
 skill & cards & all but control\\
-reading & naive & all but control\\
+skill vs naive & naive & all but control\\
 adaptation & static & off 0--0, and update items\\
 lookahead & myopic & rest of the hand matters\\\bottomrule
 \end{tabular}
 \end{center}
 In every score, 1 means zero regret: the best answer on every item. The Bayesian reader of
 Section~\ref{sec:truth} reaches it on 781 of the 800 items and on 630 of the 645.
+
+The first two scores are one measurement on two scales: they divide the same regret by two fixed numbers, so
+$1-\text{(skill vs naive)} = 0.930\,(1-\text{skill})$ for every model. Earlier versions called the second one ``reading
+the rival'', which it does not isolate. Adaptation is a subset of the same items and orders the models almost as skill does
+(correlation 0.98 over thirteen models). Lookahead does not (0.13). So v1 gives in practice two separate measurements, skill and
+lookahead, and reading the rival is tested with the update pairs instead (Section~\ref{sec:results}).
 
 Scores below 0 are worse than the reference. Intervals are 95\% bootstrap intervals
 over items, resampling the two items of an update pair together
@@ -325,7 +332,8 @@ scores $-4.80$ against $-0.02$, so the budget matters; the Qwen models reason al
 one call with no memory between items. The reply must be exactly one JSON object
 with the choice and a one-line reason. If it cannot be used, the model is told why
 and asked again, three asks in all; there is no fallback move. Sonnet 5.6 and DeepSeek 1214 were run on the 645 items of version 1.3 only. Every prompt, raw reply and reason is saved and
-published in the code repository (\texttt{results/suite}).
+published in the code repository (\texttt{results/suite}); the pair, error and learning controls are recomputed from them by
+\texttt{tools/ordago\_controls.py}.
 
 \section{Results}\label{sec:results}
 
@@ -341,7 +349,7 @@ the grey row is the cards reader.}\label{fig:three}
 \setlength{\tabcolsep}{3pt}
 \resizebox{\linewidth}{!}{%
 \begin{tabular}{lccccc}\toprule
-Model & Skill & Reading & Adaptation & Lookahead & Acc.\\\midrule
+Model & Skill & Skill vs naive & Adaptation & Lookahead & Acc.\\\midrule
 GPT-6.3 Astra & $-0.04$ [$-0.31$, $+0.19$] & $+0.04$ [$-0.08$, $+0.14$] & $+0.46$ [$+0.34$, $+0.55$] & $+0.74$ [$+0.62$, $+0.85$] & 71\%\\
 Claude Fable 5.2 & $-0.07$ [$-0.32$, $+0.14$] & $+0.01$ [$-0.13$, $+0.13$] & $+0.45$ [$+0.34$, $+0.53$] & $+0.56$ [$+0.40$, $+0.70$] & 67\%\\
 DeepSeek V4.1 Flash, reasoning & $-0.07$ [$-0.31$, $+0.12$] & $+0.00$ [$-0.15$, $+0.12$] & $+0.43$ [$+0.33$, $+0.51$] & $+0.54$ [$+0.39$, $+0.69$] & 64\%\\
@@ -387,16 +395,24 @@ control & 100 & 90 & 100 & 100 & 100 & 100\\\midrule
 \end{table}
 
 No model reaches the cards reader on skill, and only GPT-6.3 Astra, Fable and the two DeepSeek with reasoning are level with the naive
-reader on reading (Table~\ref{tab:v1}). Splitting the items shows why:
+reader (Table~\ref{tab:v1}). Splitting the items shows why:
 
-\paragraph{The best models read the rival.} On the 193 items where reading the record
-is needed (the cards alone give the wrong answer), the right answer is to decline or pass
-on 156 and to accept or throw on 37, so plain accuracy rewards declining: a player that
-never accepts gets 81\%. On the 229 such items of version 1.2, Sonnet with the records removed from the prompt declined
-all of them and got 76\% (73\% with them). We therefore report the mean of the two
-accuracies, where never accepting scores 50\% and the cards reader 0. GPT-6.3 Astra
-scores 78\% (90\% and 65\%), Fable and DeepSeek 1214 66\%, DeepSeek V4.1 Flash with reasoning and GPT-6 Sol 61\%, Opus 59\%, Sonnet 5.6 54\% (90\% and 19\%), Sonnet 5.5 53\% (90\% and 16\%);
-Mistral (48\%), Qwen 4 (47\%), Qwen 3.8 (47\%), Haiku (46\%) and Qwen 3.6 (44\%) are below never accepting.
+\paragraph{Most models use the record.} The update block has 62 complete pairs of items with the same cards, score and
+question; only the betting record differs, and the right answers are opposite. A player that ignores the record gives the same
+answer twice and gets exactly 50\%. GPT-6.3 Astra and Fable get 73\% [66, 79], Opus 70\% [65, 77], GPT-6 Sol 69\% [63, 76],
+DeepSeek with reasoning 66\% [60, 73], Qwen 3.8 65\% [58, 73], DeepSeek 1214 63\% [56, 69], Sonnet 5.6 62\% [57, 68], Sonnet 5.5 61\%
+[56, 67] and Qwen 3.6 58\% [53, 64]. Those ten hold after correcting for thirteen tests (sign test on the pairs, Holm, $p<0.03$);
+Mistral (59\% [52, 66]), Qwen 4 (56\% [50, 63]) and Haiku (53\% [48, 59]) do not. Even the best give the same answer to both items in 34 of the
+62 pairs. These pairs are a heavily selected sample (Section~\ref{sec:revision}): they show that a model can use a
+clear record, not how often it does.
+
+\paragraph{Where the cards mislead.} On 193 items the cards alone give the wrong answer. The right answer is to decline or pass
+on 156 and to accept or throw on 37, so a player that never accepts gets 81\%; we report the mean of the two accuracies, where never
+accepting scores 50\%. That 50\% is not the score of a player that ignores the record: these items were chosen because the cards reader
+fails them, so it scores 0 and its opposite would score 100\%. The figures describe how models do on these items and do not by themselves show
+reading. GPT-6.3 Astra
+scores 78\% (90\% and 65\%), Fable and DeepSeek 1214 66\%, DeepSeek V4.1 Flash with reasoning and GPT-6 Sol 61\%, Opus 59\%, Sonnet 5.6 54\% (90\% and 19\%), Sonnet 5.5 53\% (90\% and 16\%),
+Mistral 48\%, Qwen 4 and Qwen 3.8 47\%, Haiku 46\% and Qwen 3.6 44\%.
 
 \paragraph{A wrong record misleads.} To test whether the record is used at all, we ran Sonnet 5.5 on the
 same 229 items of version 1.2 with the record removed, and with the record of a player of another style
@@ -407,12 +423,14 @@ cards are enough, the wrong record does not hurt (47\% right with the true one, 
 the record, although it gains little from the true one. This is one model and one run per condition;
 asking the original prompt again on 172 of the items gives 55\% against 56\%.
 
-\paragraph{They decline too much.} On the 442 items where the cards alone are
+\paragraph{Most decline too much; four accept too much.} Over the 635 scored items, declining or passing is right on 50\%.
+Both Sonnets do it on 76\%, Astra on 67\%, Fable on 62\%, both DeepSeek on 60\%, Opus on 58\% and Mistral on 56\%; GPT-6 Sol is
+balanced (52\%). Declines and passes are 86\% of the errors of both Sonnets, 78\% of Astra's, 67\% of Fable's and 60\% of Opus's. The
+three Qwen and Haiku lean the other way: they decline or pass on 42--45\%, and most of their errors (56--59\%) are accepts or throws.
+On the 442 items where the cards alone are
 enough, the models get only 54--67\% right (Haiku 61\%, Sonnet 59\%, Opus 56\%,
-Fable 62\%, Mistral 54\%). Most errors on these items decline or pass when they should
-accept or throw: 91\% of both Sonnets' errors, 75\% of Fable's, 68\% of Opus's, 66\% of
-Mistral's and 58\% of Haiku's. The bias is
-clearest when behind at 25--35, where declining puts the rivals on 37 and the rest
+Fable 62\%, Mistral 54\%). There accepting or throwing is right on 63\%, so errors tilt towards declining for that reason too. The lean to
+decline is clearest when behind at 25--35, where declining puts the rivals on 37 and the rest
 of the hand usually finishes the match: the cards reader is right on 93\% of these
 items, Sonnet 5.5 on 25\% and Sonnet 5.6 on 23\%. Sonnet often writes ``my partner can still accept'' even when
 the record shows the partner declining all twelve times. Across all respond items at 25--35,
@@ -421,10 +439,6 @@ the right answer is to accept 91\% of the time; the models accept 4\% (Sonnet 5.
 several accept more than they should. When they decline at 25--35 (on the items of 1.2), their stated
 reasons rarely count the partner's hand (0--21\% of them), while Opus, Fable and Sonnet
 do in 40--75\% of the cases where they accept.
-
-\paragraph{Updating on a change of style works for the larger models.} On the 140
-update items (pairs with the same cards and opposite answers; 62 of the 78 pairs of 1.2 are complete), Fable gets 73\% and Opus
-69\% right against 48\% for the cards reader, which cannot tell the pair apart.
 
 \paragraph{Lookahead separates the models.} On lookahead items Sonnet gets 77\% right
 and Haiku 35\%. In the example of Figure~\ref{fig:example}, Fable, Opus and Sonnet
@@ -480,11 +494,16 @@ tokens).}\label{tab:v2}
 \paragraph{No model clearly beats the cards reader.} GPT-6.3 Astra ($+0.12$), DeepSeek V4.1 Flash 1214
 ($+0.07$) and Sonnet 5.6 ($+0.06$) score above it, but all three intervals include 0. Astra gives up the
 fewest points per órdago (1.0, against 0.6 for the cards reader), then DeepSeek 1214 (1.1); Sonnet 5.6 gives up 2.1.
+This depends on the scoring: under the one we used before the external review, Sonnet 5.6 does beat the cards reader
+($+0.32$ [$+0.03$, $+0.51$]; Section~\ref{sec:revision}).
 Below 0 come DeepSeek V4.1 Flash with reasoning ($-0.02$), Sonnet 5.5 ($-0.08$) and
 Fable ($-0.28$, 1.5 points per órdago). In points lost, paired by episode, Fable
 against Sonnet is not a significant difference; Fable loses significantly less than every
 model from GPT-6 Sol down, and
 the three Qwen, Opus, Mistral and Haiku cannot be told apart (Table~\ref{tab:v2}).
+Paired by episode, every model gives up more points per órdago than the cards reader: the closest are Astra ($+0.40$ [$+0.12$, $+0.75$]),
+DeepSeek 1214 ($+0.49$ [$+0.10$, $+0.90$]) and DeepSeek with reasoning ($+0.63$ [$+0.21$, $+1.09$]). This is about single
+answers, not the whole session: points lost give no credit for steering the rival, and the planner itself gives up 0.7.
 
 \paragraph{A high accept rate is read.} Fable accepts 61\% of órdagos from the start,
 and the learning rivals stop bluffing it: over the first ten órdagos, L1 bets its weak hands with
@@ -502,7 +521,7 @@ outcomes (``we won 7 of the 8 órdagos we accepted'') after the rival has stoppe
 bluffing. Running Opus through the API without extended reasoning gives a similar
 score4, $-1.13$ [$-2.11$, $-0.64$].
 
-\paragraph{The decline bias at its limit.} DeepSeek V4.1 Flash declines 873 of the 900
+\paragraph{Without reasoning, DeepSeek almost always declines.} DeepSeek V4.1 Flash declines 873 of the 900
 órdagos, including 175 of the 182 where accepting was worth over 30 points more, with reasons such as
 ``my Grande (rey, tres, siete, dos) is weak''. Its score4 ($-4.80$) and its points lost
 (14.9) match a player that always declines ($-4.83$, 15.1). It was served without reasoning
@@ -522,43 +541,51 @@ too many of EQ's órdagos when EQ seldom bluffs.
 
 \paragraph{Learning over the session.} Against a rival that learns, the question is also whether the model learns it back.
 We replay every v2 answer and take the points of match-win probability given away per órdago in the first ten and the last
-ten órdagos of each session (Table~\ref{tab:learn}; 95\% intervals from a bootstrap over sessions). The cards reader, which
-never learns, changes by $0.0$: the rival's adaptation alone does not make late órdagos easier or harder, so the drop is the
-model's. The two Sonnet (5.6: $4.1 \to 1.0$; 5.5: $3.7 \to 1.3$) and the two DeepSeek with reasoning ($1.8 \to 0.7$; 1214: $1.5 \to 0.7$)
-learn clearly; Sonnet starts by declining, draws bluffs and then catches them. GPT-6.3 Astra improves a little ($1.1 \to 0.7$). For every other model the interval includes zero, and Opus, Mistral and Qwen 3.8 give away
+ten órdagos of each session (Table~\ref{tab:learn}; 95\% intervals from a bootstrap over sessions). A drop is not yet learning,
+because the rival changes too, and how it changes depends on the model: against Sonnet 5.6 the rival bets its weak hands with
+probability 0.45 in the first ten and 0.18 in the last ten, and a player that always declined would lose 15.3 points and then 11.0.
+That the cards reader, which never learns, changes by $0.0$ does not settle it, since it meets other rivals. We therefore split the
+drop. We fit a fixed policy to each model's own first ten órdagos (accept as a logistic function of the advantage its hand alone gives, per
+lance and starting score) and put it in front of the rivals the model really met. Its change is the rival's part; the rest is
+the model's own play, provided the policy fits equally well early and late.
+The two Sonnet (5.6: $4.1 \to 1.0$, of which $2.0$ is play; 5.5: $3.7 \to 1.3$, $1.8$) and the two DeepSeek with reasoning
+($1.8 \to 0.7$, $1.0$; 1214: $1.5 \to 0.7$, $0.8$)
+learn clearly; Sonnet starts by declining, draws bluffs and then catches them. GPT-6.3 Astra improves a little ($1.1 \to 0.7$, $0.4$).
+Fable's whole drop is not clear of zero, but the rivals it meets get harder, and the part from its own play is ($+0.9$). For every other model both intervals include zero, and Opus, Mistral and Qwen 3.8 give away
 as much at the end as at the start. The drop rewards a bad start, so it is read next to the last ten órdagos, where the two DeepSeek
 and Astra are best, then Sonnet 5.6. We do not use convergence to the equilibrium as the target: against a rival that learns, the
 equilibrium is the safe policy, not the best one, and 30 órdagos are too few to estimate a model's policy by hand class.
 
 \begin{table}[t]\centering\footnotesize
 \setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}lrlrr@{}}\toprule
-Model & Learning & 95\% CI & 1--10 & 21--30\\\midrule
-Claude Sonnet 5.6 & $+3.1$ & [$+2.2$, $+4.0$] & 4.1 & 1.0\\
-Claude Sonnet 5.5 & $+2.4$ & [$+1.4$, $+3.5$] & 3.7 & 1.3\\
-DeepSeek (reasoning) & $+1.1$ & [$+0.5$, $+1.7$] & 1.8 & 0.7\\
-DeepSeek 1214 (reasoning) & $+0.8$ & [$+0.3$, $+1.5$] & 1.5 & 0.7\\
-Qwen 3.6 35B & $+0.7$ & [$-0.5$, $+2.0$] & 3.3 & 2.6\\
-Claude Fable 5.2 & $+0.7$ & [$-0.1$, $+1.4$] & 1.9 & 1.3\\
-Qwen 4 35B & $+0.4$ & [$-0.6$, $+1.4$] & 2.9 & 2.5\\
-GPT-6.3 Astra & $+0.4$ & [$0.0$, $+0.8$] & 1.1 & 0.7\\
-GPT-6 Sol & $+0.3$ & [$-0.6$, $+1.4$] & 2.2 & 1.9\\
-DeepSeek (no reasoning) & $+0.2$ & [$-2.5$, $+3.2$] & 15.3 & 15.0\\
-Claude Haiku 5.5 & $+0.2$ & [$-1.1$, $+1.4$] & 3.7 & 3.5\\
-Claude Opus 5.5 & $0.0$ & [$-1.1$, $+0.9$] & 2.9 & 3.0\\
-Mistral Large 4 & $-0.2$ & [$-1.8$, $+1.5$] & 3.8 & 4.0\\
-Qwen 3.8 27B & $-0.2$ & [$-1.8$, $+1.3$] & 3.1 & 3.3\\
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lllrr@{}}\toprule
+Model & Drop [95\% CI] & Of it, play [95\% CI] & 1--10 & 21--30\\\midrule
+Claude Sonnet 5.6 & $+3.1$ [$+2.2$, $+4.0$] & $+2.0$ [$+1.3$, $+2.7$] & 4.1 & 1.0\\
+Claude Sonnet 5.5 & $+2.4$ [$+1.4$, $+3.5$] & $+1.8$ [$+1.1$, $+2.4$] & 3.7 & 1.3\\
+DeepSeek (reasoning) & $+1.1$ [$+0.5$, $+1.7$] & $+1.0$ [$+0.4$, $+1.6$] & 1.8 & 0.7\\
+DeepSeek 1214 (reasoning) & $+0.8$ [$+0.3$, $+1.5$] & $+0.8$ [$+0.2$, $+1.6$] & 1.5 & 0.7\\
+Qwen 3.6 35B & $+0.7$ [$-0.5$, $+2.0$] & $+0.5$ [$-0.8$, $+1.8$] & 3.3 & 2.6\\
+Claude Fable 5.2 & $+0.7$ [$-0.1$, $+1.4$] & $+0.9$ [$+0.2$, $+1.7$] & 1.9 & 1.3\\
+Qwen 4 35B & $+0.4$ [$-0.6$, $+1.4$] & $+0.2$ [$-0.7$, $+1.1$] & 2.9 & 2.5\\
+GPT-6.3 Astra & $+0.4$ [$0.0$, $+0.8$] & $+0.4$ [$+0.1$, $+0.8$] & 1.1 & 0.7\\
+GPT-6 Sol & $+0.3$ [$-0.6$, $+1.4$] & $+0.5$ [$-0.3$, $+1.5$] & 2.2 & 1.9\\
+DeepSeek (no reasoning) & $+0.2$ [$-2.5$, $+3.2$] & $-1.0$ [$-2.3$, $+0.1$] & 15.3 & 15.0\\
+Claude Haiku 5.5 & $+0.2$ [$-1.1$, $+1.4$] & $+0.1$ [$-1.2$, $+1.3$] & 3.7 & 3.5\\
+Claude Opus 5.5 & $0.0$ [$-1.1$, $+0.9$] & $+0.6$ [$-0.6$, $+1.5$] & 2.9 & 3.0\\
+Mistral Large 4 & $-0.2$ [$-1.8$, $+1.5$] & $-0.8$ [$-2.3$, $+0.6$] & 3.8 & 4.0\\
+Qwen 3.8 27B & $-0.2$ [$-1.8$, $+1.3$] & $-0.6$ [$-2.0$, $+0.5$] & 3.1 & 3.3\\
 \midrule
-\emph{planner} & $+0.4$ & [$+0.1$, $+0.8$] & 0.8 & 0.5\\
-\emph{cards} & $0.0$ & [$-0.3$, $+0.3$] & 0.6 & 0.6\\
+\emph{planner} & $+0.4$ [$+0.1$, $+0.8$] &  & 0.8 & 0.5\\
+\emph{cards} & $0.0$ [$-0.3$, $+0.3$] &  & 0.6 & 0.6\\
 \bottomrule
-\end{tabular}
-\caption{v2 learning: points given away per órdago in the first and last ten órdagos of each session, and the drop.}\label{tab:learn}
+\end{tabular}}
+\caption{v2 learning: points given away per órdago in the first and last ten órdagos of each session, the drop, and the part of the drop that comes from the model's own play and not from the change in the rival.}\label{tab:learn}
 \end{table}
 
 \subsection{A combined score}
 
-For a single number we average reading, lookahead and score4, a third each
+For a single number we average skill against the naive reader, lookahead and score4, a third each
 (Figure~\ref{fig:overview}). Each part has its own 0, so the cards reader scores
 $+0.25$. Only GPT-6.3 Astra ($+0.30$) is above it, and the mean has no interval, so the gap may be noise.
 Sonnet 5.6 ($+0.22$), DeepSeek 1214 ($+0.20$), Sonnet 5.5 ($+0.18$), DeepSeek with reasoning ($+0.17$), Fable ($+0.10$), Qwen 3.6
@@ -567,7 +594,7 @@ Sonnet 5.6 ($+0.22$), DeepSeek 1214 ($+0.20$), Sonnet 5.5 ($+0.18$), DeepSeek wi
 
 \begin{figure*}[t]\centering
 \includegraphics[width=.8\linewidth]{figs/overview.pdf}
-\caption{The combined Órdago score: the mean of reading, lookahead and score4.}
+\caption{The combined Órdago score: the mean of skill against the naive reader, lookahead and score4.}
 \label{fig:overview}
 \end{figure*}
 
@@ -595,7 +622,11 @@ depend on the corrected quantities.
   answer, the old score4 credited the best value whatever the model chose and left the
   decision out of the points lost (about 24\% of decisions), while the real answer still
   moved the rival. The headline now charges every decision. This moved the ranking: before,
-  Sonnet ($+0.23$), Haiku ($+0.21$) and Qwen 3.6 ($+0.04$) were above the cards reader.
+  Sonnet ($+0.23$), Haiku ($+0.21$) and Qwen 3.6 ($+0.04$) were above the cards reader. The choice matters for the main v2 claim.
+  With the old crediting, on the corrected values and all the models run since, seven are above the cards reader and one
+  clearly: Sonnet 5.6, $+0.32$ [$+0.03$, $+0.51$] (then Sonnet 5.5 and Astra $+0.17$, DeepSeek 1214 $+0.16$, Haiku $+0.15$, DeepSeek with reasoning
+  $+0.08$ and Qwen 3.6 $+0.01$, all with intervals that include 0). We keep the new rule because the old one credits answers the
+  model did not give. The new rule dates from December 19, two days before Sonnet 5.6 was run.
 \item \textbf{Monte Carlo error.} Grades now carry standard errors. No v1 label flips
   with an independent seed; 1.3\% of v2 labels flip, all at near-zero margins.
 \item \textbf{The Bayesian reference peeked.} It chose its estimator from a property of
@@ -657,7 +688,7 @@ Monte Carlo errors given the model of the bots and of the rest of the match, not
 
 Of the 52 items that all of the first eight models miss (GPT-6.3 Astra, Fable, Opus, Sonnet 5.5, Haiku,
 DeepSeek with reasoning, Mistral and Qwen 3.8), 32 are robust; 47 of the 52 are solved by
-the cards alone, and 43 call for an accept. They are the declining bias, not
+the cards alone, and 43 call for an accept. Most are missed accepts, not
 unreadable items. Version 1.3 removes the 20 that are not robust.
 
 \paragraph{Expert review.} The author, an experienced player, is labelling 100 stratified items
@@ -669,10 +700,9 @@ subset.
 
 \section{Discussion and limitations}\label{sec:discussion}
 
-The results separate two abilities that a single accuracy number mixes: updating on
-evidence about the rival, which the larger models do reasonably well, and turning
-the update into the right decision, where they fail by declining too much and by
-applying rules of thumb about the score. A natural next step is to ask the model for
+The results point to two separate weaknesses. Most models use evidence about the rival when it is clear, as the pairs show, but
+none clearly decides better than a player that looks only at its own cards: most decline too much, four accept
+too much, and several apply rules of thumb about the score. A natural next step is to ask the model for
 its belief (for example, the probability that the rival is bluffing) instead of its
 decision, and compute the decision from that belief: this would measure the update
 alone and the cost of not acting on it.
@@ -687,13 +717,15 @@ Limitations:
 \item \textbf{One prompt.} The published results use one prompt and list accepting (or throwing) first. We tested the
   option order only on 100 items of version 1.0: with the options reversed, Sonnet 5.5 gave the same
   answer on 90 and Haiku on 72, and they declined or passed on 67 (69 before) and 51 (57 before), so there is
-  no sign of a pull to the first option, but Haiku's single answers are unstable.
+  no sign of a pull to the first option, but Haiku's single answers are unstable. The current version and the other models are
+  untested, so part of the lean to decline or accept could still come from the order.
 \item \textbf{References, not optima.} Values are Monte Carlo estimates under a
   continuation model fitted on 824 hands; the planner is a class-level dynamic program and
   EQ the maximin of a class-level model, strong references but not proven optima.
+\item \textbf{Unequal reasoning.} Models ran with the reasoning their route serves, so differences between them mix the model and
+  its budget.
 \item \textbf{History ablation on one model.} Only Sonnet 5.5 was run without the record and with
-  another player's (Section~\ref{sec:results}). For the other models the results describe decisions in
-  these situations, and for none do they show a specific Bayesian mechanism.
+  another player's (Section~\ref{sec:results}). For the others the evidence that they use the record is the 62 pairs, and for none do they show a specific Bayesian mechanism.
 \item \textbf{The bots ignore the score, unstated.} A bot plays the same at every score,
   and the records do not give the score of each past hand. A model may assume that at
   match point a rival throws with anything, and decline where we expect an accept. On the
