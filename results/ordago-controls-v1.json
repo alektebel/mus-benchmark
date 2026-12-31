@@ -1,0 +1,212 @@
+{
+ "reading_from_skill": [
+  0.93017
+ ],
+ "corr_with_skill": {
+  "reading": 1.0000000000000002,
+  "adaptation": 0.9800946365383018,
+  "lookahead": 0.12824104928269844
+ },
+ "models": {
+  "GPT-6.3 Astra": {
+   "pairs": 0.7258064516129032,
+   "pairs_ci": [
+    0.6612903225806451,
+    0.7903225806451613
+   ],
+   "both_right": 28,
+   "same_answer": 34,
+   "errors": 190,
+   "errors_passive": 0.7789473684210526,
+   "plays_passive": 0.6677165354330709,
+   "neither_right": 0,
+   "sign_p": 7.450580596923828e-09,
+   "holm_p": 9.685754776000977e-08
+  },
+  "Claude Fable 5.2": {
+   "pairs": 0.7258064516129032,
+   "pairs_ci": [
+    0.6612903225806451,
+    0.7903225806451613
+   ],
+   "both_right": 28,
+   "same_answer": 34,
+   "errors": 212,
+   "errors_passive": 0.6745283018867925,
+   "plays_passive": 0.6173228346456693,
+   "neither_right": 0,
+   "sign_p": 7.450580596923828e-09,
+   "holm_p": 9.685754776000977e-08
+  },
+  "DeepSeek V4.1 Flash (reasoning)": {
+   "pairs": 0.6612903225806451,
+   "pairs_ci": [
+    0.5967741935483871,
+    0.7258064516129032
+   ],
+   "both_right": 22,
+   "same_answer": 38,
+   "errors": 235,
+   "errors_passive": 0.6297872340425532,
+   "plays_passive": 0.5968503937007874,
+   "neither_right": 2,
+   "sign_p": 3.5881996154785156e-05,
+   "holm_p": 0.0003229379653930664
+  },
+  "DeepSeek V4.1 Flash 1214 (reasoning)": {
+   "pairs": 0.6290322580645161,
+   "pairs_ci": [
+    0.5645161290322581,
+    0.6935483870967742
+   ],
+   "both_right": 18,
+   "same_answer": 42,
+   "errors": 233,
+   "errors_passive": 0.6351931330472103,
+   "plays_passive": 0.6,
+   "neither_right": 2,
+   "sign_p": 0.0004024505615234375,
+   "holm_p": 0.002414703369140625
+  },
+  "Claude Sonnet 5.6": {
+   "pairs": 0.6209677419354839,
+   "pairs_ci": [
+    0.5725806451612904,
+    0.6774193548387096
+   ],
+   "both_right": 15,
+   "same_answer": 47,
+   "errors": 229,
+   "errors_passive": 0.8558951965065502,
+   "plays_passive": 0.75748031496063,
+   "neither_right": 0,
+   "sign_p": 6.103515625e-05,
+   "holm_p": 0.00048828125
+  },
+  "Claude Sonnet 5.5": {
+   "pairs": 0.6129032258064516,
+   "pairs_ci": [
+    0.5564516129032258,
+    0.6693548387096774
+   ],
+   "both_right": 15,
+   "same_answer": 46,
+   "errors": 228,
+   "errors_passive": 0.8552631578947368,
+   "plays_passive": 0.7559055118110236,
+   "neither_right": 1,
+   "sign_p": 0.000518798828125,
+   "holm_p": 0.002593994140625
+  },
+  "GPT-6 Sol": {
+   "pairs": 0.6935483870967742,
+   "pairs_ci": [
+    0.6290322580645161,
+    0.7580645161290323
+   ],
+   "both_right": 26,
+   "same_answer": 34,
+   "errors": 258,
+   "errors_passive": 0.5271317829457365,
+   "plays_passive": 0.5228346456692914,
+   "neither_right": 2,
+   "sign_p": 3.032386302947998e-06,
+   "holm_p": 3.032386302947998e-05
+  },
+  "Claude Opus 5.5": {
+   "pairs": 0.7016129032258065,
+   "pairs_ci": [
+    0.6451612903225806,
+    0.7661290322580645
+   ],
+   "both_right": 25,
+   "same_answer": 37,
+   "errors": 254,
+   "errors_passive": 0.6023622047244095,
+   "plays_passive": 0.5826771653543307,
+   "neither_right": 0,
+   "sign_p": 5.960464477539063e-08,
+   "holm_p": 6.556510925292969e-07
+  },
+  "Qwen 3.8 27B": {
+   "pairs": 0.6532258064516129,
+   "pairs_ci": [
+    0.5806451612903226,
+    0.7258064516129032
+   ],
+   "both_right": 23,
+   "same_answer": 35,
+   "errors": 242,
+   "errors_passive": 0.4297520661157025,
+   "plays_passive": 0.44881889763779526,
+   "neither_right": 4,
+   "sign_p": 0.000310748815536499,
+   "holm_p": 0.002175241708755493
+  },
+  "Qwen 4 35B": {
+   "pairs": 0.5645161290322581,
+   "pairs_ci": [
+    0.5,
+    0.6290322580645161
+   ],
+   "both_right": 14,
+   "same_answer": 42,
+   "errors": 257,
+   "errors_passive": 0.42412451361867703,
+   "plays_passive": 0.4393700787401575,
+   "neither_right": 6,
+   "sign_p": 0.11531829833984375,
+   "holm_p": 0.2306365966796875
+  },
+  "Qwen 3.6 35B": {
+   "pairs": 0.5806451612903226,
+   "pairs_ci": [
+    0.532258064516129,
+    0.6370967741935484
+   ],
+   "both_right": 11,
+   "same_answer": 50,
+   "errors": 261,
+   "errors_passive": 0.4061302681992337,
+   "plays_passive": 0.42362204724409447,
+   "neither_right": 1,
+   "sign_p": 0.00634765625,
+   "holm_p": 0.025390625
+  },
+  "Mistral Large 4": {
+   "pairs": 0.5887096774193549,
+   "pairs_ci": [
+    0.5161290322580645,
+    0.6612903225806451
+   ],
+   "both_right": 17,
+   "same_answer": 39,
+   "errors": 287,
+   "errors_passive": 0.5609756097560976,
+   "plays_passive": 0.5559055118110237,
+   "neither_right": 6,
+   "sign_p": 0.03468966484069824,
+   "holm_p": 0.10406899452209473
+  },
+  "Claude Haiku 5.5": {
+   "pairs": 0.532258064516129,
+   "pairs_ci": [
+    0.47580645161290325,
+    0.5887096774193549
+   ],
+   "both_right": 8,
+   "same_answer": 50,
+   "errors": 272,
+   "errors_passive": 0.4411764705882353,
+   "plays_passive": 0.4503937007874016,
+   "neither_right": 4,
+   "sign_p": 0.3876953125,
+   "holm_p": 0.3876953125
+  }
+ },
+ "pairs": 62,
+ "items": 635,
+ "right_passive": 0.5007874015748032,
+ "easy": 442,
+ "easy_right_active": 0.6334841628959276
+}
