@@ -22,7 +22,7 @@
 \setlength{\dbltextfloatsep}{10pt plus 2pt}
 \pagestyle{fancy}\fancyhf{}
 \fancyhead[L]{\footnotesize\textsc{Órdago: Bayesian updating in all-in decisions}}
-\fancyhead[R]{\footnotesize Preprint --- December 25, 2026}
+\fancyhead[R]{\footnotesize Preprint --- December 31, 2026}
 \fancyfoot[C]{\footnotesize\thepage}
 \renewcommand{\headrulewidth}{0.4pt}
 
@@ -49,7 +49,7 @@ knows and the model can only infer from a twelve-hand betting record. No judge
 model and no hand labels are involved. A static set of 645 items (v1, version 1.3) gives four
 scores: skill, reading the rival, adaptation, and lookahead to the rest of the
 hand. A seeded environment of 900 decisions (v2) pits the model against rivals
-that learn from its answers. In provisional results for fourteen models, none clearly beats
+that learn from its answers. In provisional results for fourteen model configurations, none clearly beats
 a reader that computes the odds from its own cards and ignores the rivals.
 The best models do read the rivals: where the record changes the answer, six score
 59--78\% in balanced accuracy (never accepting scores 50\%); two are at 53--54\% and
@@ -118,6 +118,10 @@ another between belief and action. In poker, \citet{toolpoker2026} describe acti
 diverge from the stated reasoning, and \citet{lin2026readable} find that opponent models emerge only in
 agents with persistent memory. LLM-Hanabi \citep{llmhanabi2025} scores the inference of a partner's
 reasons in a cooperative game, and \citet{cardgames2025} fine-tune models on eight card games.
+In heads-up poker, \citet{ilanyan2026} compare the beliefs that one model states with a Bayesian oracle and find
+its updates only weakly tied to the evidence.
+GENSTRAT \citep{genstrat2026} generates new two-player betting games and ranks models by their matches
+against each other.
 Órdago differs in grading each single decision against a computed value, with the evidence
 about the rival fixed and written in the prompt.
 
@@ -214,7 +218,7 @@ The generator runs 320 seeded jobs over the blocks and score configurations; the
 balanced answers and enriched for misleading items, and \texttt{eval800} adds 200
 adaptation items. Version 1.3 scores \texttt{eval645}: \texttt{eval800} without the 155 items whose answer
 changes when the rest of the hand is played with bets or pays more or fewer piedras (Section~\ref{sec:defense}).
-It has 133 rival, 81 partner, 74 shared, 57 mus, 140 update, 124 throw, 26 lookahead and 10 control items;
+In the order of Table~\ref{tab:comp} it has 133, 81, 74, 57, 140, 124, 26 and 10 items;
 193 need the record and 59 the rest of the hand. A held-out split built from a secret salt is never published and
 serves to detect training on the public items.
 
@@ -226,7 +230,8 @@ recorded with those cards. In each deal we play out the lance and the rest of th
 hand and record who wins the match, which gives $V(\text{quiero})$ and
 $V(\text{no quiero})$ (or $V(\text{órdago})$ and $V(\text{paso})$). An item is kept
 only if a Bayesian reader, with the same information as the model, reaches the
-optimal answer with margin (Figure~\ref{fig:pipeline}).
+optimal answer with margin (Figure~\ref{fig:pipeline}). The reader used for that selection was later
+corrected (Section~\ref{sec:revision}); the one described here is the corrected one.
 
 Precisely: each player acts with a fixed probability for each of three hand classes
 (for Grande, two or more reyes or treses, one, or none; for Chica, the same with ases
@@ -263,7 +268,8 @@ adaptation & static & off 0--0, and update items\\
 lookahead & myopic & rest of the hand matters\\\bottomrule
 \end{tabular}
 \end{center}
-In every score 1 is the Bayesian reader.
+In every score, 1 means zero regret: the best answer on every item. The Bayesian reader of
+Section~\ref{sec:truth} reaches it on 781 of the 800 items and on 630 of the 645.
 
 Scores below 0 are worse than the reference. Intervals are 95\% bootstrap intervals
 over items, resampling the two items of an update pair together
@@ -481,8 +487,8 @@ model from GPT-6 Sol down, and
 the three Qwen, Opus, Mistral and Haiku cannot be told apart (Table~\ref{tab:v2}).
 
 \paragraph{A high accept rate is read.} Fable accepts 61\% of órdagos from the start,
-and the learning rivals stop bluffing it: their bluff rate against Fable and Opus starts
-at 0.23, against Sonnet at 0.51. So Fable loses few points per órdago but has fewer bluffs
+and the learning rivals stop bluffing it: over the first ten órdagos, L1 bets its weak hands with
+probability 0.23 on average against Fable and Opus, and 0.51 against Sonnet 5.5. So Fable loses few points per órdago but has fewer bluffs
 to catch. Sonnet starts by declining, draws bluffs, and then catches them.
 
 \paragraph{Opus: one miscount, amplified.} Much of Opus's deficit comes from Chica at
@@ -497,7 +503,7 @@ bluffing. Running Opus through the API without extended reasoning gives a simila
 score4, $-1.13$ [$-2.11$, $-0.64$].
 
 \paragraph{The decline bias at its limit.} DeepSeek V4.1 Flash declines 873 of the 900
-órdagos, including 175 of the 182 where accepting was clearly right, with reasons such as
+órdagos, including 175 of the 182 where accepting was worth over 30 points more, with reasons such as
 ``my Grande (rey, tres, siete, dos) is weak''. Its score4 ($-4.80$) and its points lost
 (14.9) match a player that always declines ($-4.83$, 15.1). It was served without reasoning
 (a median of 52 output tokens, against thousands for the other open models), and its
@@ -595,7 +601,7 @@ depend on the corrected quantities.
 \item \textbf{The Bayesian reference peeked.} It chose its estimator from a property of
   the hidden rule. It now averages over ``no change'' and ``one change'' from the records
   alone and still reaches 781 of the 800 v1 answers.
-\item \textbf{Selection.} Items are kept only if that reader reaches the oracle answer:
+\item \textbf{Selection.} Items were kept only if the earlier reader reached the oracle answer:
   2--4\% of candidates are discarded in most blocks, but two thirds of candidate pairs in
   the update block, which is therefore a heavily selected sample.
 \end{itemize}
@@ -644,12 +650,13 @@ Haiku 5.5 & $-0.60$ & $-0.45$ \\
 \paragraph{Sample size.} Each respond grade uses 6{,}000 deals weighted by the bots' actions in the hand. Most bots never
 act with some hands, so the weights are close to all or nothing and the effective sample size $(\sum w)^2/\sum w^2$ is about
 the number of deals that fit the hand: median about 4{,}000, minimum 521, all 54 below 1{,}000 in the change-of-style block.
-Throw grades use 6{,}000 unweighted deals. Every answer of 1.3 is at least 6 standard errors from the tie (median 24); of the
+Throw grades use 6{,}000 unweighted deals. Every answer of 1.3 is at least 5.6 standard errors from the tie (median 24); of the
 800 of 1.2 only two were under 5 (4.7 and 4.8), both removed in 1.3. An independent regrade of the 645 items with 60{,}000
 deals and another seed changes no answer (every margin at least 13.7 standard errors from the tie; median 74). These are
 Monte Carlo errors given the model of the bots and of the rest of the match, not the uncertainty of that model.
 
-Of the 52 items that all of the first eight models miss, 32 are robust; 47 of the 52 are solved by
+Of the 52 items that all of the first eight models miss (GPT-6.3 Astra, Fable, Opus, Sonnet 5.5, Haiku,
+DeepSeek with reasoning, Mistral and Qwen 3.8), 32 are robust; 47 of the 52 are solved by
 the cards alone, and 43 call for an accept. They are the declining bias, not
 unreadable items. Version 1.3 removes the 20 that are not robust.
 
@@ -707,20 +714,25 @@ Limitations:
   lance can be bet with órdagos (threshold strategies by iterated best response, reported at the
   bound that favours each team) changes the right answer in 60 of 800 items under both bounds,
   mostly accepts at 36--36 that become declines. No model passes the cards-only reader under
-  either bound, but skill falls for most (Opus from $-0.33$ to between $-0.48$ and $-1.05$), and
+  either bound. Under the upper one skill falls for all eight models we re-graded (Opus from $-0.33$ to
+  $-1.05$); under the lower one it falls for four (Opus to $-0.48$), rises for three and does not move for one. And
   in v2 the models that accept a lot lose more per órdago (Opus 2.9 to 5.0--6.0, Fable 1.5 to
   3.6--4.3). Stating the betting rule does not fix it: on five such items Opus and Fable, three
   runs each, got 9 of 30 right with it and 7 of 30 with the published prompt. Grading with bets
   would need new prompts and runs.
 \item \textbf{Contamination.} The public items may enter training data; the private
   split exists to detect it.
-\item \textbf{Reproducibility.} Items are seeded and their hashes are published, but a
-  byte-identical rebuild of the dataset has not been checked yet.
+\item \textbf{Reproducibility.} Items are seeded, their hashes are published and all 800 grades are
+  reproduced from their seeds, but a byte-identical rebuild of the dataset has not been checked yet.
 \end{itemize}
 
 Every score has headroom: no model reaches the cards reader on v1 skill or on points
 lost per órdago, and on v2 none
 reaches the 0.50 of a player that knows the rival and does not plan.
+
+\paragraph{Use of AI tools.} Claude (Anthropic), one of the model families evaluated here, was used through
+Claude Code to write much of the code and to draft and edit this text. No language model grades any answer.
+The author takes responsibility for all the content.
 
 \small
 \bibliographystyle{plainnat}
