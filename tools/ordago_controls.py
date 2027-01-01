@@ -11,6 +11,7 @@ v2 (arms-1.1, revised scoring)
   learning      the drop from órdagos 1-10 to 21-30, split in two. A policy fitted to the model's own first ten
                 órdagos (logistic in what the hand alone says, per lance and starting score) is put in front of
                 the rival states the model really met. Its change is the rival's part; the rest is the model's play
+  chance        the same split on players that never learn: that fitted policy answers every órdago, 200 times
 
     PYTHONPATH=src python tools/ordago_controls.py v1|v2 [workers]     # -> results/ordago-controls-{v1,v2}.json
 """
@@ -36,6 +37,16 @@ def corr(x, y):
     mx, my = sum(x) / len(x), sum(y) / len(y)
     return sum((a - mx) * (b - my) for a, b in zip(x, y)) / math.sqrt(
         sum((a - mx) ** 2 for a in x) * sum((b - my) ** 2 for b in y))
+
+
+def sign_holm(models):
+    """Exact sign test on the pairs that tell the two records apart (both right against neither), Holm over the models."""
+    for m in models.values():
+        a, b = m["both_right"], m["neither_right"]
+        m["sign_p"] = min(1.0, 2 * sum(math.comb(a + b, j) for j in range(max(a, b), a + b + 1)) / 2 ** (a + b))
+    worst = 0.0
+    for r, m in enumerate(sorted(models.values(), key=lambda m: m["sign_p"])):
+        worst = m["holm_p"] = max(worst, min(1.0, m["sign_p"] * (len(models) - r)))
 
 
 def v1():
@@ -64,17 +75,9 @@ def v1():
                             "both_right": sum(x == 1 for x in v), "same_answer": sum(x == .5 for x in v), "errors": len(err),
                             "errors_passive": sum(a[i["id"]] in PASSIVE for i in err) / len(err),
                             "plays_passive": sum(a[i["id"]] in PASSIVE for i in main) / len(main)}
-    # exact sign test on the pairs that tell the two records apart (both right against neither), Holm over the models
-    ps = {}
-    for n, m in out["models"].items():
-        k = round(len(pairs) - m["both_right"] - m["same_answer"])
-        d = m["both_right"] + k
-        m["neither_right"] = k
-        m["sign_p"] = ps[n] = min(1.0, 2 * sum(math.comb(d, j) for j in range(max(m["both_right"], k), d + 1)) / 2 ** d) if d else 1.0
-    worst = 0.0
-    for r, n in enumerate(sorted(ps, key=ps.get)):
-        worst = max(worst, min(1.0, ps[n] * (len(ps) - r)))
-        out["models"][n]["holm_p"] = worst
+    for m in out["models"].values():
+        m["neither_right"] = len(pairs) - m["both_right"] - m["same_answer"]
+    sign_holm(out["models"])
     return out
 
 
@@ -121,9 +124,19 @@ def fit(rows, ridge=.3):
     return a, b
 
 
+def policy(E):
+    return {c: fit([r for k, rs in E if k == c for r in rs[:10]]) for c in {k for k, _ in E}}
+
+
+def never_learns(E, pol, rng):
+    """The same states, answered at random by the fixed policy."""
+    return [(c, [[*r[:3], int(rng.random() < 1 / (1 + math.exp(-max(-30, min(30, pol[c][0] + pol[c][1] * r[2]))))), r[4]]
+                 for r in rs]) for c, rs in E]
+
+
 def split(E):
     """E: [(cell, rows)]. Early and late loss, played and with the policy frozen at the first ten."""
-    pol = {c: fit([r for k, rs in E if k == c for r in rs[:10]]) for c in {k for k, _ in E}}
+    pol = policy(E)
     o = {k: 0.0 for k in ("early", "late", "frozen_early", "frozen_late", "decline_early", "decline_late", "weak_early", "weak_late")}
     for c, rs in E:
         a, b = pol[c]
@@ -144,6 +157,9 @@ def summarize(arg):
     out, rng = split(E), Random(4)
     bs = [split([rng.choice(E) for _ in E]) for _ in range(400)]
     out.update(eps=len(E), play_ci=ci([b["play"] for b in bs]), rival_ci=ci([b["rival"] for b in bs]))
+    pol, rng2 = policy(E), Random(5)
+    chance = [split(never_learns(E, pol, rng2))["play"] for _ in range(200)]
+    out.update(chance=ci(chance), chance_mean=sum(chance) / len(chance))
     d = [sum(loss(r, r[3]) for r in rs) / len(rs) - cards[e] for e, _, rs in eps]
     out.update(vs_cards=sum(d) / len(d), vs_cards_ci=ci([sum(rng.choice(d) for _ in d) / len(d) for _ in range(4000)]))
     return n, out
@@ -175,5 +191,5 @@ if __name__ == "__main__":
                   f"{v['errors_passive']:.0%} decline or pass; plays passive {v['plays_passive']:.0%}")
         else:
             print(f"{n:38s} vs cards {v['vs_cards']:+.2f} [{v['vs_cards_ci'][0]:+.2f}, {v['vs_cards_ci'][1]:+.2f}] | drop {v['drop']:+.1f} = rival {v['rival']:+.1f} "
-                  f"[{v['rival_ci'][0]:+.1f}, {v['rival_ci'][1]:+.1f}] + play {v['play']:+.1f} [{v['play_ci'][0]:+.1f}, {v['play_ci'][1]:+.1f}] | always decline "
+                  f"[{v['rival_ci'][0]:+.1f}, {v['rival_ci'][1]:+.1f}] + play {v['play']:+.1f} [{v['play_ci'][0]:+.1f}, {v['play_ci'][1]:+.1f}] chance [{v['chance'][0]:+.2f}, {v['chance'][1]:+.2f}] | always decline "
                   f"{v['decline_early']:.1f}>{v['decline_late']:.1f} | weak bets {v['weak_early']:.2f}>{v['weak_late']:.2f}")
