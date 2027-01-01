@@ -5,7 +5,7 @@
 # Órdago
 
 **Does a language model read the rival, or only its own cards?**<br>
-A benchmark of órdago decisions in mus, the Spanish card game, for evaluating Bayesian updating in language models. Every answer is exact.
+A benchmark of órdago decisions in mus, the Spanish card game, for evaluating Bayesian updating in language models. Every answer is computed, not judged.
 
 [![Dataset on Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97%20dataset-mus--benchmark--dataset-ffcc4d)](https://huggingface.co/datasets/kabesaml/mus-benchmark-dataset)
 [![Version](https://img.shields.io/badge/dataset-ordago--1.3-257de0)](#reproducibility)
@@ -30,6 +30,11 @@ clearly beats a rule that looks only at its own cards: in v1 (Órdago 1.3) it ge
 best model (GPT-6.3 Astra, 71%), and no model has positive skill against it; and in v2 it gives away 0.6 points of match-win probability per
 órdago against 1.0 for the best model (Astra). In v2 GPT-6.3 Astra (+0.12), DeepSeek V4.1 Flash 1214 (+0.07) and
 Claude Sonnet 5.6 (+0.06) are the only models above it since the scoring was revised, but all three intervals include 0.
+Under the scoring used before that revision, Sonnet 5.6 does beat it (+0.32, interval +0.03 to +0.51).
+
+> **Read the v1 ranking with care (2026-12-31).** The v1 scores charge each answer with the bots' real rules, which nobody can learn
+> from twelve past hands. Graded with what those hands support, the cards-only rule loses 1.0 points per item and the models 3.8 to 5.2:
+> all thirteen are clearly worse than the rule, and their order changes (Qwen 3.8 first, Haiku level with Astra). Code: `tools/ordago_posterior.py`.
 
 > **New on 2026-12-24:** DeepSeek V4.1 Flash 1214 with reasoning (v1 and v2). It plays level with the previous DeepSeek V4.1 Flash:
 > skill −0.09 against −0.07 in v1, +0.07 against −0.02 in v2, with intervals that overlap almost entirely. It writes 43% fewer
@@ -123,7 +128,7 @@ v1 on Órdago 1.3, 13 models so far. The 193 situations where your own cards alo
 
 ### 4 · Learning the rival over the session
 
-v2, every model. Points of match-win probability given away per órdago in the first ten órdagos of each 30-órdago session and in the last ten. Learning = the drop between them; ranked by it. The cards-only rule never learns: its own change (0.0) shows that the rival's adaptation alone does not make the late órdagos easier or harder. 95% intervals from a bootstrap over the 30 sessions.
+v2, every model. Points of match-win probability given away per órdago in the first ten órdagos of each 30-órdago session and in the last ten. Learning = the drop between them; ranked by it. The drop is not all learning, because the rival changes too; the text below the table separates the two. 95% intervals from a bootstrap over the 30 sessions.
 
 | # | Model | Learning | 95% interval | Órdagos 1–10 | Órdagos 21–30 |
 |---:|---|---:|---|---:|---:|
@@ -144,7 +149,7 @@ v2, every model. Points of match-win probability given away per órdago in the f
 | 13 | <img src="docs/ordago/icons/mistralai.svg" width="14" height="14" alt=""> Mistral Large 4 | **−0.2** | −1.8 to +1.5 | 3.8 | 4.0 |
 | 14 | <img src="docs/ordago/icons/qwen.svg" width="14" height="14" alt=""> Qwen 3.8 27B | **−0.2** | −1.8 to +1.3 | 3.1 | 3.3 |
 
-The two Sonnet and the two DeepSeek V4.1 Flash with reasoning learn clearly: Sonnet 5.6 starts by declining and gives away 4.1 points per órdago, then 1.0 once the rival starts bluffing into it (Sonnet 5.5: 3.7, then 1.3); DeepSeek goes from 1.8 to 0.7 and its 1214 update from 1.5 to 0.7, near the cards-only rule. GPT-6.3 Astra improves a little (+0.4, interval just above 0) from a much better start. For the rest the interval includes 0, and Opus, Mistral and Qwen 3.8 give away as much at the end as at the start. The drop rewards a bad start, so read it next to the last-ten column: there the two DeepSeek and Astra (0.7) are best, then Sonnet 5.6 (1.0). Code: `tools/ordago_learning.py`.
+Only the two Sonnet clearly learn; the two DeepSeek V4.1 Flash with reasoning improve, but not clearly beyond chance: Sonnet 5.6 starts by declining and gives away 4.1 points per órdago, then 1.0 once the rival starts bluffing into it (Sonnet 5.5: 3.7, then 1.3); DeepSeek goes from 1.8 to 0.7 and its 1214 update from 1.5 to 0.7, near the cards-only rule. GPT-6.3 Astra improves a little (+0.4, interval just above 0) from a much better start. For the rest the interval includes 0, and Opus, Mistral and Qwen 3.8 give away as much at the end as at the start. The drop rewards a bad start, so read it next to the last-ten column: there the two DeepSeek and Astra (0.7) are best, then Sonnet 5.6 (1.0). Part of a drop can be the rival's, so we put a policy fixed at the model's first ten órdagos in front of the same rivals and take its change away. What is left as the model's own play is 2.0 of 3.1 points for Sonnet 5.6, 1.8 of 2.4 for Sonnet 5.5, 1.0 of 1.1 and 0.8 of 0.8 for the two DeepSeek, 0.4 of 0.4 for Astra, and 0.9 for Fable, whose rivals get harder; for the rest the interval includes 0. Players that never learn reach about ±1 point by chance in this test, so only the two Sonnet are well outside it and DeepSeek V4.1 Flash is just outside. Code: `tools/ordago_learning.py`, `tools/ordago_controls.py`.
 
 Below, the same scores with their 95% intervals, and one combined number. On that combined number GPT-6.3 Astra (+0.30) is the first
 model above the cards-only reader (+0.25); it is a plain mean, without an interval, so do not read much into the gap.
@@ -159,7 +164,7 @@ Kimi K3.1 Pro is left out: NVIDIA's free endpoint, the only route we had for it,
 
 An **órdago** is an all-in bet: if it is accepted, that one lance decides the match. It is
 the most expensive decision in mus, and it has a property that makes it a good test for a
-model: **an exact answer**. If you know how the rivals bet, you can compute the probability
+model: **a computed answer**. If you know how the rivals bet, you can compute the probability
 of winning the match whether you accept or decline. Nobody grades the answers: no human
 judges and no model judges.
 
@@ -324,7 +329,8 @@ far:
 
 - Hands and the rivals' dice depend only on the episode seed, so every model meets the
   same hands. Only the rival's policy follows play.
-- Every decision is graded exactly, because the rival's policy at that moment is known.
+- Every decision is graded with the rival's real policy at that moment, which the grader knows and the model does not.
+- Each órdago is one call, and its prompt carries the whole session so far (bets, answers and the cards shown).
 - `score4` sums the advantage over the session, scaled so the cards-only reader is 0 and
   the planner is 1. The planner knows the learning rule and plans the whole session by
   dynamic programming.
@@ -375,7 +381,7 @@ GPT-6.3 Astra was run through Codex at medium effort; both DeepSeek V4.1 Flash a
 
 **Where the points go: reading versus the easy cases**
 
-The v1 *reading* score has the naive history counter at 0 and weighs every error by its cost, so a model can read the rival well and still score near 0 there. Splitting the 645 items shows why: the large models get most history-dependent items right, and lose most of their points where the cards alone give the answer, nearly always by declining or passing.
+The v1 *reading* score does not isolate reading: it is the *skill* score with the naive history counter at 0 instead of the cards-only rule. Splitting the 645 items shows why: the large models get most history-dependent items right, and lose most of their points where the cards alone give the answer, nearly always by declining or passing.
 
 | Model | History needed (193): balanced score ¹ | Cards suffice (442): right | Share of points lost on cards-suffice items | Of those errors, declines or passes |
 |---|---|---|---|---|
@@ -467,9 +473,14 @@ The two v2 numbers answer different questions:
 
 ### What the results show
 
-1. **The best models read the rival; all of them misjudge what declining costs.**
-   - Where reading the rival is needed (the cards alone give the wrong answer), the balanced
-     score (never accepting gets 50%) is 78% for GPT-6.3 Astra, 66% for Fable and DeepSeek 1214, 61% for the previous
+1. **Most models react to the record, and most decline too much.**
+   - 62 pairs of items differ only in the betting record and have opposite answers, so ignoring the record gets exactly 50%.
+     Ten of thirteen models do better (58–73%; Astra and Fable 73%); Mistral, Qwen 4 and Haiku do not, after correcting for thirteen tests.
+     The pairs are a heavily selected sample.
+   - Over the 635 scored items, declining or passing is right on 50%. Both Sonnets do it on 76%, Astra 67%, Fable 62%; the three
+     Qwen and Haiku lean the other way (42–45%). Accepting was always listed first, and the order is untested on this version.
+   - On the 193 items where the cards alone give the wrong answer, the balanced
+     score (never accepting gets 50%; this is not what ignoring the record gets) is 78% for GPT-6.3 Astra, 66% for Fable and DeepSeek 1214, 61% for the previous
      DeepSeek with reasoning and GPT-6 Sol, and 59% for Opus. The two Sonnet get 53–54%: they are right 90% of the time when they
      should decline but 16% (5.5) and 19% (5.6) when they should accept. Mistral, Qwen 4, Qwen 3.8, Haiku and Qwen 3.6 are
      below a player that never accepts.
@@ -481,8 +492,8 @@ The two v2 numbers answer different questions:
      75% of Fable's, 68% of Opus's, 66% of Mistral's and 58% of Haiku's.
    - DeepSeek V4.1 Flash, served without reasoning, takes this to the limit in v2: it
      declines 873 of 900 órdagos, calling a hand with rey and tres "weak", and scores like a
-     player that always declines. With reasoning it got right the case we checked, so this
-     may be a no-reasoning effect; a run with reasoning is pending.
+     player that always declines. With reasoning its score4
+     is −0.02 instead of −4.80, so the effect goes away.
    - The pattern is clearest when behind, at 25–35: declining puts the rivals on 37 and
      the rest of the hand finishes the vaca, yet Sonnet 5.5 answers only 25% of those items right, and Sonnet 5.6 23%.
    - Sonnet often writes "my partner can still accept", even when the record shows the
@@ -532,7 +543,7 @@ rescored; no model was run again, because prompts and rival behaviour do not cha
   independent seed. v2: 1.3% flip, all at near-zero margins.
 - **The Bayesian reference no longer peeks.** It used a property of the hidden rule to
   pick its estimator; it now averages over "no change" and "one change" from the records
-  alone. It still matches 781 of the 800 v1 answers; the 19 misses are one-style bots where
+  alone. On the grade's own simulated deals it still matches 781 of the 800 v1 answers (768 on fresh deals); the 19 misses are one-style bots where
   it suspects a change that is not there.
 - **Selection, stated.** An item is kept only if that reader reaches the oracle answer. This
   discards about 2–4% of candidates in most blocks but two thirds of candidate pairs in the
@@ -541,9 +552,9 @@ rescored; no model was run again, because prompts and rival behaviour do not cha
 **The bots ignore the score, and the prompt does not say so.** A bot plays the same at
 0-0 and at 36-36, and the records do not say at what score each past hand was played. A
 model may reasonably assume that at match point a rival throws an órdago with anything,
-and then decline where the grading expects an accept. On the 229 history items, the
-models score 4–16 points lower away from 0-0 than at 0-0 (Astra is the exception). But
-it does not explain the errors: on those 172 items, Sonnet with one sentence added ("these
+and then decline where the grading expects an accept. We see no general sign of it: on
+the 193 items where the cards mislead, the balanced score away from 0-0 is higher than at 0-0 for eight models, equal for
+Haiku and lower for four. Stating it does not help either: on the 172 items asked twice, Sonnet with one sentence added ("these
 players' habits do not depend on the score") scores 47% on the balanced score, against
 56% with the original prompt and 55% on a second run of it (paired difference −9 points,
 95% interval −14 to −4). Between two runs of the same prompt, 12% of its answers change
@@ -815,7 +826,7 @@ benchmark, its leaderboard, ratings and match replays now live on the
 
 ```bibtex
 @misc{ordago2026,
-  title  = {Órdago: reading opponents in mus, exactly graded},
+  title  = {Órdago: A Benchmark with Computed Answers for Bayesian Updating in All-in Decisions of the Card Game Mus},
   author = {Rodriguez, Diego},
   year   = {2026},
   url    = {https://huggingface.co/datasets/kabesaml/mus-benchmark-dataset}
